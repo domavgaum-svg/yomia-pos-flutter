@@ -13,6 +13,7 @@ import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
+import '../features/shifts/presentation/widgets/shift_guard_widget.dart';
 import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
@@ -113,10 +114,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/',
-                builder: (context, state) => const _PlaceholderScreen(
-                  title: 'نقطة البيع (Sale)',
-                  subtitle: 'امسح الباركود أو اختر المنتج لبدء البيع',
-                  icon: Icons.point_of_sale,
+                builder: (context, state) => const ShiftGuardWidget(
+                  child: _PlaceholderScreen(
+                    title: 'نقطة البيع (Sale)',
+                    subtitle: 'امسح الباركود أو اختر المنتج لبدء البيع',
+                    icon: Icons.point_of_sale,
+                  ),
                 ),
               ),
             ],

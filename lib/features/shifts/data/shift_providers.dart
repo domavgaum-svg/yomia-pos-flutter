@@ -7,6 +7,7 @@ import '../../../core/settings/settings_keys.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/utils/providers.dart';
 import '../domain/models/shift_models.dart';
+import '../domain/services/shift_guard.dart';
 import '../domain/services/shift_service.dart';
 import 'shift_repository.dart';
 
@@ -33,6 +34,11 @@ final shiftServiceProvider = Provider<ShiftService>((ref) {
     clock: clock,
     uuidGenerator: uuid,
   );
+});
+
+final shiftGuardProvider = Provider<ShiftGuard>((ref) {
+  final shiftService = ref.watch(shiftServiceProvider);
+  return ShiftGuard(shiftService: shiftService);
 });
 
 /// Reactive stream of currently open shift on this device.

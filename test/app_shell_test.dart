@@ -3,14 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kashir_pos/app/app.dart';
 import 'package:kashir_pos/app/router.dart';
+import 'package:kashir_pos/core/db/app_database.dart';
 import 'package:kashir_pos/core/widgets/app_button.dart';
 import 'package:kashir_pos/core/widgets/confirm_dialog.dart';
 import 'package:kashir_pos/core/widgets/empty_state.dart';
 import 'package:kashir_pos/core/widgets/money_text.dart';
 import 'package:kashir_pos/features/auth/presentation/lock_screen.dart';
 import 'package:kashir_pos/features/catalog/presentation/products_list_screen.dart';
+import 'package:kashir_pos/features/shifts/data/shift_providers.dart';
 
 void main() {
+  final testShift = Shift(
+    id: 1,
+    uuid: 'shift-1',
+    deviceId: 'default',
+    openedBy: 1,
+    openedAt: DateTime.utc(2026, 1, 1),
+    openingCash: 50000,
+    status: 'open',
+  );
+
   group('App Shell & Navigation Tests', () {
     testWidgets('App boots into retail shell with Arabic RTL and 4 tabs',
         (tester) async {
@@ -20,6 +32,7 @@ void main() {
             appStateProvider.overrideWithValue(
               const AppState(setupCompleted: true, isAuthenticated: true),
             ),
+            openShiftStreamProvider.overrideWith((ref) => Stream.value(testShift)),
           ],
           child: const KashirApp(),
         ),
@@ -50,6 +63,7 @@ void main() {
             appStateProvider.overrideWithValue(
               const AppState(setupCompleted: true, isAuthenticated: true),
             ),
+            openShiftStreamProvider.overrideWith((ref) => Stream.value(testShift)),
           ],
           child: const KashirApp(),
         ),
