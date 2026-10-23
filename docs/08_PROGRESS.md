@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`1.1` — Money & Qty value types**
+**`1.2` — Database schema v1 (full target schema)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -25,7 +25,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 0.5 Logging, errors, clock, ids
 
 ### Phase 1 — Foundation
-- [ ] 1.1 Money & Qty value types
+- [x] 1.1 Money & Qty value types
+- [ ] 1.2 Database schema v1 (full target schema)
 - [ ] 1.2 Database schema v1 (full target schema)
 - [ ] 1.3 Settings, feature flags, presets, counters
 - [ ] 1.4 Audit log service
@@ -103,6 +104,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 0.3 | 2026-10-23 | 23254cb | Added dependencies (Drift, Riverpod, GoRouter, etc.), strict linter, bundled fonts (Cairo/Tajawal), folder skeleton, build_runner verified |
 | 0.4 | 2026-10-23 | 290f1cc | App shell, Material 3 teal theme, RTL, ARB localizations (ar/en), GoRouter 4-tab shell, shared widgets (AppButton, MoneyText, EmptyState, ConfirmDialog, AppScaffold), verified on Infinix X6870 |
 | 0.5 | 2026-10-23 | af2ff7b | Core logging (AppLogger), AppException hierarchy, ErrorPresenter Arabic mapper, Clock/FakeClock, UuidGenerator, Debouncer, 21 tests green |
+| 1.1 | 2026-10-23 | d8c8819 | Money & Qty value types, half-up roundDiv, Arabic parser, formatting, F1 fixtures & property tests (46 total tests green) |
 
 ## Tool inventory (fill at step 0.1)
 
