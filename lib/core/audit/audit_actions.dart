@@ -1,6 +1,7 @@
 abstract final class AuditActions {
   static const String shiftOpen = 'shift.open';
   static const String shiftClose = 'shift.close';
+  static const String shiftCashMovement = 'shift.cash_movement';
   static const String invoiceCreate = 'invoice.create';
   static const String invoiceVoid = 'invoice.void';
   static const String invoiceReturn = 'invoice.return';
