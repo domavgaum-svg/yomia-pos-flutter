@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`B.1` — Apply visual identity (docs/12 §11)**
+**`2.1` — Categories & units**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -33,7 +33,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 1.6 Auth, roles, permissions, lock screen, users (2026-10-23, 55033d9)
 
 ### Brand identity application
-- [ ] B.1 Apply visual identity (docs/12 §11)
+- [x] B.1 Apply visual identity (docs/12 §11) (2026-10-23, 283ccd4)
 
 ### Phase 2 — Catalog & stock
 - [ ] 2.1 Categories & units
@@ -112,6 +112,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 1.4 | 2026-10-23 | b70e4b1 | AuditService with transaction rollback, PII sanitization, paged filtered AuditRepository, 10 tests |
 | 1.5 | 2026-10-23 | e0cc701 | First-run setup wizard (6 steps), PBKDF2 PIN hashing & salt, recovery code, mode presets apply, app gate routing, verified on Infinix X6870, 98 tests total |
 | 1.6 | 2026-10-23 | 55033d9 | User roles, permissions matrix, UserRepository, AuthService, PBKDF2 lockout schedule, S2 Lock screen, S19 Users management, 122 tests green |
+| B.1 | 2026-10-23 | 283ccd4 | Brand identity Yomia (يومية), BrandColors/BrandTokens, BrandMark/BrandLockup/BrandCheck vector widgets, Android adaptive launcher icons, Cairo typography, verified on Infinix X6870, 129 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
