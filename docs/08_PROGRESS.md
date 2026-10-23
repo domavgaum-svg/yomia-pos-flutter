@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`3.1` — Shift service**
+**`3.2` — Shift & cash movements screens (S3)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -44,7 +44,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 2.6 CSV product import (2026-10-23, 43b8d10)
 
 ### Phase 3 — Shifts & cash
-- [ ] 3.1 Shift service
+- [x] 3.1 Shift service (2026-10-24, 6613094)
 - [ ] 3.2 Shift & cash movements screens
 - [ ] 3.3 Shift guard integration
 
@@ -119,6 +119,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2.4 | 2026-10-23 | 5aca2c5 | BarcodeService, HardwareScannerListener (<50ms burst buffer), MobileScanner viewfinder, acoustic/haptic feedback, /debug/scan-test screen, verified on Infinix X6870, 200 tests green |
 | 2.5 | 2026-10-23 | 16866d5 | StockRepository, StockService, F4 fixture (147 stock, 735.00 EGP valuation), manual adjustment & damage sheets, S9 stock overview screen with KPI cards, verified on Infinix X6870, 209 tests green |
 | 2.6 | 2026-10-23 | 43b8d10 | CsvParserService (auto-detect delimiter, BOM strip, Arabic/EN headers), CsvImportService (transaction, auto-category, duplicate policy, audit), S22 screen wizard, 15 tests green (224 total). Device verify skipped — Android SDK junction broken (D: drive absent). |
+| 3.1 | 2026-10-24 | 6613094 | ShiftService & ShiftRepository, F2 numeric fixtures & variants (1,825.50 EGP expected, -5.50 shortage), transaction atomicity, permissions, 24h banner flag, 23 tests green (247 total). |
 
 ## Tool inventory (fill at step 0.1)
 
