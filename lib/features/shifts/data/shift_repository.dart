@@ -21,6 +21,13 @@ class ShiftRepository {
         .getSingleOrNull();
   }
 
+  /// Watches the currently open shift for [deviceId] reactively.
+  Stream<Shift?> watchOpenShift(String deviceId) {
+    return (db.select(db.shifts)
+          ..where((s) => s.deviceId.equals(deviceId) & s.status.equals('open')))
+        .watchSingleOrNull();
+  }
+
   /// Returns the most recently closed shift for [deviceId], or null.
   Future<Shift?> findLastClosedShift(String deviceId) {
     return (db.select(db.shifts)
@@ -72,6 +79,26 @@ class ShiftRepository {
           ..where((m) => m.shiftId.equals(shiftId))
           ..orderBy([(m) => OrderingTerm.asc(m.createdAt)]))
         .get();
+  }
+
+  /// Watches all cash movements for a shift, newest first.
+  Stream<List<CashMovement>> watchMovements(int shiftId) {
+    return (db.select(db.cashMovements)
+          ..where((m) => m.shiftId.equals(shiftId))
+          ..orderBy([(m) => OrderingTerm.desc(m.createdAt)]))
+        .watch();
+  }
+
+  /// Watches a paginated list of closed shifts, newest first.
+  Stream<List<Shift>> watchClosed({
+    required String deviceId,
+    int limit = 50,
+  }) {
+    return (db.select(db.shifts)
+          ..where((s) => s.deviceId.equals(deviceId) & s.status.equals('closed'))
+          ..orderBy([(s) => OrderingTerm.desc(s.closedAt)])
+          ..limit(limit))
+        .watch();
   }
 
   // ── Expected cash computation ─────────────────────────────────────────────

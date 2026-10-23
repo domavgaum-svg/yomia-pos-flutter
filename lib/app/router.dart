@@ -12,6 +12,7 @@ import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
+import '../features/shifts/presentation/shift_screen.dart';
 import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
@@ -94,6 +95,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/stock',
         builder: (context, state) => const StockOverviewScreen(),
+      ),
+      GoRoute(
+        path: '/shift',
+        builder: (context, state) => const ShiftScreen(),
       ),
       GoRoute(
         path: '/products/import',
@@ -181,6 +186,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ListTile(
+            leading: const Icon(Icons.point_of_sale_outlined),
+            title: const Text('إدارة الوردية والدرج'),
+            subtitle: const Text('فتح وإغلاق الوردية، تسجيل المصروفات وحساب الدرج'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/shift'),
+          ),
+          const Divider(),
           ListTile(
             leading: const Icon(Icons.people_outline),
             title: const Text('إدارة المستخدمين'),
