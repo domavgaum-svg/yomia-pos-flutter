@@ -7,6 +7,7 @@ import '../core/settings/settings_keys.dart';
 import '../core/settings/settings_providers.dart';
 import '../core/widgets/empty_state.dart';
 import '../features/auth/presentation/lock_screen.dart';
+import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
@@ -77,6 +78,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/users',
         builder: (context, state) => const UsersScreen(),
+      ),
+      GoRoute(
+        path: '/categories-units',
+        builder: (context, state) => const CategoriesUnitsScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -170,6 +175,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
             subtitle: const Text('إضافة وتعديل الكاشير والمديرين'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/users'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.category_outlined),
+            title: const Text('الأقسام ووحدات القياس'),
+            subtitle: const Text('تصنيف المنتجات وتحديد وحدات البيع'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/categories-units'),
           ),
           const Divider(),
           const ListTile(

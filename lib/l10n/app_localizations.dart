@@ -217,6 +217,156 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'إضافة جديد'**
   String get emptyStateDefaultAction;
+
+  /// No description provided for @categoriesAndUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأقسام ووحدات القياس'**
+  String get categoriesAndUnits;
+
+  /// No description provided for @categories.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأقسام'**
+  String get categories;
+
+  /// No description provided for @units.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدات القياس'**
+  String get units;
+
+  /// No description provided for @addCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة قسم جديد'**
+  String get addCategory;
+
+  /// No description provided for @editCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل القسم'**
+  String get editCategory;
+
+  /// No description provided for @categoryName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم القسم'**
+  String get categoryName;
+
+  /// No description provided for @sortOrder.
+  ///
+  /// In ar, this message translates to:
+  /// **'ترتيب العرض'**
+  String get sortOrder;
+
+  /// No description provided for @active.
+  ///
+  /// In ar, this message translates to:
+  /// **'نشط'**
+  String get active;
+
+  /// No description provided for @inactive.
+  ///
+  /// In ar, this message translates to:
+  /// **'معطل'**
+  String get inactive;
+
+  /// No description provided for @addUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة وحدة جديدة'**
+  String get addUnit;
+
+  /// No description provided for @editUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل وحدة القياس'**
+  String get editUnit;
+
+  /// No description provided for @unitName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم وحدة القياس'**
+  String get unitName;
+
+  /// No description provided for @allowFraction.
+  ///
+  /// In ar, this message translates to:
+  /// **'السماح بالكسور العشرية'**
+  String get allowFraction;
+
+  /// No description provided for @allowFractionDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'يتيح البيع بالجرام أو الكسر مثل 1.5 كجم أو 0.75 لتر'**
+  String get allowFractionDesc;
+
+  /// No description provided for @fractionAllowed.
+  ///
+  /// In ar, this message translates to:
+  /// **'يقبل كسور'**
+  String get fractionAllowed;
+
+  /// No description provided for @wholeUnitsOnly.
+  ///
+  /// In ar, this message translates to:
+  /// **'أعداد صحيحة'**
+  String get wholeUnitsOnly;
+
+  /// No description provided for @systemUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدة أساسية'**
+  String get systemUnit;
+
+  /// No description provided for @cannotDeleteSystemUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدة قياس أساسية في النظام لا يمكن حذفها'**
+  String get cannotDeleteSystemUnit;
+
+  /// No description provided for @deleteCategoryConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل أنت متأكد من حذف هذا القسم؟'**
+  String get deleteCategoryConfirm;
+
+  /// No description provided for @deleteUnitConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل أنت متأكد من حذف وحدة القياس هذه؟'**
+  String get deleteUnitConfirm;
+
+  /// No description provided for @noCategories.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد أقسام مسجلة'**
+  String get noCategories;
+
+  /// No description provided for @noUnits.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد وحدات مسجلة'**
+  String get noUnits;
+
+  /// No description provided for @deactivate.
+  ///
+  /// In ar, this message translates to:
+  /// **'إلغاء التفعيل'**
+  String get deactivate;
+
+  /// No description provided for @activate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل'**
+  String get activate;
+
+  /// No description provided for @edit.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل'**
+  String get edit;
 }
 
 class _AppLocalizationsDelegate
