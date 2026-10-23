@@ -11,6 +11,7 @@ import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
+import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
 
@@ -88,6 +89,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/debug/scan-test',
         builder: (context, state) => const ScanTestScreen(),
+      ),
+      GoRoute(
+        path: '/stock',
+        builder: (context, state) => const StockOverviewScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -185,6 +190,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
             subtitle: const Text('تصنيف المنتجات وتحديد وحدات البيع'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/categories-units'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.warehouse_outlined),
+            title: const Text('المخزن وحركة البضاعة'),
+            subtitle: const Text('أرصدة الأصناف، النواقص، تسوية وجرد المخزن'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/stock'),
           ),
           const Divider(),
           ListTile(

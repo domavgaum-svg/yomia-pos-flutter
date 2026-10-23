@@ -26,6 +26,9 @@ abstract final class AuditActions {
   static const String authRecoveryReset = 'auth.recovery_reset';
   static const String customerPayment = 'customer.payment';
   static const String customerAdjustment = 'customer.adjustment';
+  static const String stockOpening = 'stock.opening';
+  static const String stockAdjust = 'stock.adjust';
+  static const String stockDamage = 'stock.damage';
   static const String stockReceipt = 'stock.receipt';
   static const String stockCountConfirm = 'stock.count_confirm';
   static const String backupCreate = 'backup.create';

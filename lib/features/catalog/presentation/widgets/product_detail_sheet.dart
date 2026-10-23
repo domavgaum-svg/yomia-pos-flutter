@@ -8,6 +8,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../stock/presentation/widgets/stock_adjustment_sheet.dart';
 import '../../data/catalog_providers.dart';
 import '../../domain/models/product_models.dart';
 import 'product_form_sheet.dart';
@@ -272,6 +273,49 @@ class ProductDetailSheet extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (p.trackStock) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.tune, size: 16),
+                          label: const Text('تسوية رصيد'),
+                          onPressed: () {
+                            StockAdjustmentSheet.show(
+                              context,
+                              productId: p.id,
+                              productName: p.name,
+                              unitName: unit.name,
+                              currentStockMilli: p.stockMilli,
+                              mode: AdjustmentMode.manualAdjustment,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.delete_outline, size: 16, color: BrandColors.error),
+                          label: const Text('تسجيل تالف', style: TextStyle(color: BrandColors.error)),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: BrandColors.error),
+                          ),
+                          onPressed: () {
+                            StockAdjustmentSheet.show(
+                              context,
+                              productId: p.id,
+                              productName: p.name,
+                              unitName: unit.name,
+                              currentStockMilli: p.stockMilli,
+                              mode: AdjustmentMode.damage,
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 16),
 
                 // Barcodes
