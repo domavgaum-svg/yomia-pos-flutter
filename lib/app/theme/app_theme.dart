@@ -19,6 +19,9 @@ class AppColors {
   static const Color surface = Colors.white;
   static const Color onSurface = Color(0xFF0F172A);
   static const Color border = Color(0xFFE2E8F0);
+
+  static const Color textPrimary = onSurface;
+  static const Color textSecondary = Color(0xFF64748B);
 }
 
 class AppTheme {

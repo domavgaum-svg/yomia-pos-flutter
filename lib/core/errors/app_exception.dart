@@ -66,6 +66,20 @@ class PermissionDeniedException extends AppException {
   String toString() => 'PermissionDeniedException(permission: $permission, key: $key)';
 }
 
+class LockoutException extends AppException {
+  const LockoutException({
+    required this.remainingSeconds,
+    required super.message,
+    super.key = 'account_locked',
+    super.details,
+  }) : super(code: 'ACCOUNT_LOCKED');
+
+  final int remainingSeconds;
+
+  @override
+  String toString() => 'LockoutException(remainingSeconds: $remainingSeconds, key: $key)';
+}
+
 class DataIntegrityException extends AppException {
   const DataIntegrityException({
     required super.message,

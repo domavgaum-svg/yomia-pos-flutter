@@ -28,6 +28,12 @@ final featureFlagsStreamProvider = StreamProvider<FeatureFlags>((ref) {
   return repo.watchFeatureFlags();
 });
 
+/// Settings stream provider that emits whenever any setting changes.
+final settingsStreamProvider = StreamProvider<Map<String, String>>((ref) {
+  final repo = ref.watch(settingsRepositoryProvider);
+  return repo.watchAll();
+});
+
 /// Current feature flags provider.
 /// Defaults to retail preset until repository is initialized.
 final currentFeatureFlagsProvider = Provider<FeatureFlags>((ref) {

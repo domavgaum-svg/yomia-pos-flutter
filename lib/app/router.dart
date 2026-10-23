@@ -2,17 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/auth/auth_providers.dart';
 import '../core/settings/settings_keys.dart';
 import '../core/settings/settings_providers.dart';
-import '../core/widgets/app_button.dart';
 import '../core/widgets/empty_state.dart';
+import '../features/auth/presentation/lock_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
+import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
 
 class AppState {
   const AppState({
-    this.setupCompleted = true,
-    this.isAuthenticated = true,
+    required this.setupCompleted,
+    required this.isAuthenticated,
   });
 
   final bool setupCompleted;
@@ -21,11 +23,14 @@ class AppState {
 
 final appStateProvider = Provider<AppState>((ref) {
   final repo = ref.watch(settingsRepositoryProvider);
+  ref.watch(settingsStreamProvider);
   ref.watch(featureFlagsStreamProvider);
+  final currentUser = ref.watch(currentUserProvider);
   final isSetup = repo.getBool(SettingsKeys.setupCompleted);
+
   return AppState(
     setupCompleted: isSetup,
-    isAuthenticated: true,
+    isAuthenticated: currentUser != null,
   );
 });
 
@@ -38,12 +43,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isSetup = state.matchedLocation == '/setup';
       final isLock = state.matchedLocation == '/lock';
 
-      if (!appState.setupCompleted && !isSetup) {
-        return '/setup';
+      // 1. Not set up yet -> must go to setup wizard
+      if (!appState.setupCompleted) {
+        return isSetup ? null : '/setup';
       }
-      if (appState.setupCompleted && !appState.isAuthenticated && !isLock) {
-        return '/lock';
+
+      // 2. Setup completed, but trying to access setup -> redirect away
+      if (isSetup) {
+        return appState.isAuthenticated ? '/' : '/lock';
       }
+
+      // 3. Not authenticated -> must go to lock screen
+      if (!appState.isAuthenticated) {
+        return isLock ? null : '/lock';
+      }
+
+      // 4. Authenticated, but on lock screen -> redirect to home
+      if (isLock) {
+        return '/';
+      }
+
       return null;
     },
     routes: [
@@ -53,36 +72,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/lock',
-        builder: (context, state) => Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.lock_rounded,
-                      size: 64, color: Color(0xFF0F766E)),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'شاشة القفل',
-                    style:
-                        TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('أدخل الرقم السري للمتابعة'),
-                  const SizedBox(height: 32),
-                  SizedBox(
-                    width: 200,
-                    child: AppButton(
-                      text: 'دخول (تجريبي)',
-                      onPressed: () => context.go('/'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        builder: (context, state) => const LockScreen(),
+      ),
+      GoRoute(
+        path: '/users',
+        builder: (context, state) => const UsersScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -129,12 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/more',
-                builder: (context, state) => const _PlaceholderScreen(
-                  title: 'المزيد',
-                  subtitle:
-                      'الفواتير، الإعدادات، النسخ الاحتياطي، والمستخدمين',
-                  icon: Icons.more_horiz,
-                ),
+                builder: (context, state) => const _MorePlaceholderScreen(),
               ),
             ],
           ),
@@ -161,6 +150,43 @@ class _PlaceholderScreen extends StatelessWidget {
       title: title,
       description: subtitle,
       icon: icon,
+    );
+  }
+}
+
+class _MorePlaceholderScreen extends StatelessWidget {
+  const _MorePlaceholderScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('المزيد')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          ListTile(
+            leading: const Icon(Icons.people_outline),
+            title: const Text('إدارة المستخدمين'),
+            subtitle: const Text('إضافة وتعديل الكاشير والمديرين'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/users'),
+          ),
+          const Divider(),
+          const ListTile(
+            leading: Icon(Icons.settings_outlined),
+            title: Text('الإعدادات العامة'),
+            subtitle: Text('بيانات المحل وخيارات النظام'),
+            trailing: Icon(Icons.arrow_forward_ios, size: 16),
+          ),
+          const Divider(),
+          const ListTile(
+            leading: Icon(Icons.backup_outlined),
+            title: Text('النسخ الاحتياطي'),
+            subtitle: Text('حفظ واسترجاع قاعدة البيانات'),
+            trailing: Icon(Icons.arrow_forward_ios, size: 16),
+          ),
+        ],
+      ),
     );
   }
 }

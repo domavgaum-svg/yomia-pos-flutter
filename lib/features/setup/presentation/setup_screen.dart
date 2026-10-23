@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/audit/audit_providers.dart';
+import '../../../core/auth/auth_providers.dart';
 import '../../../core/auth/pin_hasher.dart';
 import '../../../core/settings/settings_keys.dart';
 import '../../../core/settings/settings_providers.dart';
@@ -103,6 +104,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
         ownerPin: _pinController.text,
         recoveryCode: _recoveryCode,
       );
+      ref.invalidate(allUsersProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

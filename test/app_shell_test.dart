@@ -7,6 +7,7 @@ import 'package:kashir_pos/core/widgets/app_button.dart';
 import 'package:kashir_pos/core/widgets/confirm_dialog.dart';
 import 'package:kashir_pos/core/widgets/empty_state.dart';
 import 'package:kashir_pos/core/widgets/money_text.dart';
+import 'package:kashir_pos/features/auth/presentation/lock_screen.dart';
 
 void main() {
   group('App Shell & Navigation Tests', () {
@@ -99,9 +100,10 @@ void main() {
           child: const KashirApp(),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('شاشة القفل'), findsOneWidget);
+      expect(find.byType(LockScreen), findsOneWidget);
     });
   });
 
