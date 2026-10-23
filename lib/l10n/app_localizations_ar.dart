@@ -145,4 +145,136 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get edit => 'تعديل';
+
+  @override
+  String get products => 'المنتجات';
+
+  @override
+  String get addProduct => 'إضافة منتج جديد';
+
+  @override
+  String get editProduct => 'تعديل المنتج';
+
+  @override
+  String get productDetails => 'تفاصيل المنتج';
+
+  @override
+  String get productName => 'اسم المنتج';
+
+  @override
+  String get productNameRequired => 'اسم المنتج مطلوب (1 - 120 حرف)';
+
+  @override
+  String get category => 'القسم';
+
+  @override
+  String get noCategory => 'بدون قسم';
+
+  @override
+  String get unit => 'وحدة القياس';
+
+  @override
+  String get costPrice => 'سعر التكلفة / الشراء';
+
+  @override
+  String get sellPrice => 'سعر البيع';
+
+  @override
+  String get sellPriceRequired => 'سعر البيع مطلوب ويجب أن يكون 0 أو أكبر';
+
+  @override
+  String get wholesalePrice => 'سعر الجملة';
+
+  @override
+  String get minStock => 'الحد الأدنى للمخزون (حد الطلب)';
+
+  @override
+  String get trackStock => 'تتبع كمية المخزون';
+
+  @override
+  String get trackStockDesc => 'تفعيل حساب الرصيد وحركات الدخول والخروج';
+
+  @override
+  String get openingStock => 'الرصيد الافتتاحي';
+
+  @override
+  String get openingStockHint => 'الكمية المتوفرة حالياً في المحل';
+
+  @override
+  String get barcodes => 'الباركودات';
+
+  @override
+  String get addBarcode => 'إضافة باركود';
+
+  @override
+  String get barcodeHint => 'اكتب أو امسح الباركود';
+
+  @override
+  String get generateInternalBarcode => 'توليد باركود داخلي';
+
+  @override
+  String get primaryBarcode => 'رئيسي';
+
+  @override
+  String get setAsPrimary => 'تعيين كرئيسي';
+
+  @override
+  String get removeBarcode => 'حذف الباركود';
+
+  @override
+  String get notes => 'ملاحظات';
+
+  @override
+  String get priceChangeNotice => 'سيتم تسجيل تغيير السعر في سجل العمليات';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get filterLowStock => 'نواقص';
+
+  @override
+  String get filterNegativeStock => 'بالسالب';
+
+  @override
+  String get filterInactive => 'معطل';
+
+  @override
+  String get searchProductHint => 'بحث بالاسم أو الباركود...';
+
+  @override
+  String get stockNow => 'الرصيد الحالي';
+
+  @override
+  String get noProductsFound => 'لا توجد منتجات مطابقة للبحث';
+
+  @override
+  String get noProductsYet => 'لا توجد منتجات مسجلة حتى الآن';
+
+  @override
+  String get addNewProductCta => 'أضف أول منتج للبدء في البيع وإدارة المخزون';
+
+  @override
+  String get movementHistory => 'سجل الحركات';
+
+  @override
+  String get noMovementsYet => 'لا توجد حركات مخزنية مسجلة لهذا المنتج بعد';
+
+  @override
+  String get adjustStock => 'تسوية رصيد';
+
+  @override
+  String get recordDamage => 'تسجيل تالف';
+
+  @override
+  String get deactivateProductConfirm =>
+      'هل تريد بالتأكيد إلغاء تفعيل هذا المنتج؟';
+
+  @override
+  String get activateProductConfirm => 'هل تريد تفعيل هذا المنتج مجدداً؟';
+
+  @override
+  String duplicateBarcodeError(String productName) {
+    return 'الباركود مستخدم بالفعل للمنتج: $productName';
+  }
 }

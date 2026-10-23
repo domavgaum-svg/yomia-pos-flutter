@@ -367,6 +367,264 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعديل'**
   String get edit;
+
+  /// No description provided for @products.
+  ///
+  /// In ar, this message translates to:
+  /// **'المنتجات'**
+  String get products;
+
+  /// No description provided for @addProduct.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة منتج جديد'**
+  String get addProduct;
+
+  /// No description provided for @editProduct.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل المنتج'**
+  String get editProduct;
+
+  /// No description provided for @productDetails.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفاصيل المنتج'**
+  String get productDetails;
+
+  /// No description provided for @productName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المنتج'**
+  String get productName;
+
+  /// No description provided for @productNameRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المنتج مطلوب (1 - 120 حرف)'**
+  String get productNameRequired;
+
+  /// No description provided for @category.
+  ///
+  /// In ar, this message translates to:
+  /// **'القسم'**
+  String get category;
+
+  /// No description provided for @noCategory.
+  ///
+  /// In ar, this message translates to:
+  /// **'بدون قسم'**
+  String get noCategory;
+
+  /// No description provided for @unit.
+  ///
+  /// In ar, this message translates to:
+  /// **'وحدة القياس'**
+  String get unit;
+
+  /// No description provided for @costPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر التكلفة / الشراء'**
+  String get costPrice;
+
+  /// No description provided for @sellPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر البيع'**
+  String get sellPrice;
+
+  /// No description provided for @sellPriceRequired.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر البيع مطلوب ويجب أن يكون 0 أو أكبر'**
+  String get sellPriceRequired;
+
+  /// No description provided for @wholesalePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر الجملة'**
+  String get wholesalePrice;
+
+  /// No description provided for @minStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'الحد الأدنى للمخزون (حد الطلب)'**
+  String get minStock;
+
+  /// No description provided for @trackStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'تتبع كمية المخزون'**
+  String get trackStock;
+
+  /// No description provided for @trackStockDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'تفعيل حساب الرصيد وحركات الدخول والخروج'**
+  String get trackStockDesc;
+
+  /// No description provided for @openingStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد الافتتاحي'**
+  String get openingStock;
+
+  /// No description provided for @openingStockHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكمية المتوفرة حالياً في المحل'**
+  String get openingStockHint;
+
+  /// No description provided for @barcodes.
+  ///
+  /// In ar, this message translates to:
+  /// **'الباركودات'**
+  String get barcodes;
+
+  /// No description provided for @addBarcode.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة باركود'**
+  String get addBarcode;
+
+  /// No description provided for @barcodeHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'اكتب أو امسح الباركود'**
+  String get barcodeHint;
+
+  /// No description provided for @generateInternalBarcode.
+  ///
+  /// In ar, this message translates to:
+  /// **'توليد باركود داخلي'**
+  String get generateInternalBarcode;
+
+  /// No description provided for @primaryBarcode.
+  ///
+  /// In ar, this message translates to:
+  /// **'رئيسي'**
+  String get primaryBarcode;
+
+  /// No description provided for @setAsPrimary.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعيين كرئيسي'**
+  String get setAsPrimary;
+
+  /// No description provided for @removeBarcode.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف الباركود'**
+  String get removeBarcode;
+
+  /// No description provided for @notes.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات'**
+  String get notes;
+
+  /// No description provided for @priceChangeNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سيتم تسجيل تغيير السعر في سجل العمليات'**
+  String get priceChangeNotice;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In ar, this message translates to:
+  /// **'الكل'**
+  String get filterAll;
+
+  /// No description provided for @filterLowStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'نواقص'**
+  String get filterLowStock;
+
+  /// No description provided for @filterNegativeStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'بالسالب'**
+  String get filterNegativeStock;
+
+  /// No description provided for @filterInactive.
+  ///
+  /// In ar, this message translates to:
+  /// **'معطل'**
+  String get filterInactive;
+
+  /// No description provided for @searchProductHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'بحث بالاسم أو الباركود...'**
+  String get searchProductHint;
+
+  /// No description provided for @stockNow.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد الحالي'**
+  String get stockNow;
+
+  /// No description provided for @noProductsFound.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد منتجات مطابقة للبحث'**
+  String get noProductsFound;
+
+  /// No description provided for @noProductsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد منتجات مسجلة حتى الآن'**
+  String get noProductsYet;
+
+  /// No description provided for @addNewProductCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف أول منتج للبدء في البيع وإدارة المخزون'**
+  String get addNewProductCta;
+
+  /// No description provided for @movementHistory.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجل الحركات'**
+  String get movementHistory;
+
+  /// No description provided for @noMovementsYet.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد حركات مخزنية مسجلة لهذا المنتج بعد'**
+  String get noMovementsYet;
+
+  /// No description provided for @adjustStock.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسوية رصيد'**
+  String get adjustStock;
+
+  /// No description provided for @recordDamage.
+  ///
+  /// In ar, this message translates to:
+  /// **'تسجيل تالف'**
+  String get recordDamage;
+
+  /// No description provided for @deactivateProductConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريد بالتأكيد إلغاء تفعيل هذا المنتج؟'**
+  String get deactivateProductConfirm;
+
+  /// No description provided for @activateProductConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريد تفعيل هذا المنتج مجدداً؟'**
+  String get activateProductConfirm;
+
+  /// No description provided for @duplicateBarcodeError.
+  ///
+  /// In ar, this message translates to:
+  /// **'الباركود مستخدم بالفعل للمنتج: {productName}'**
+  String duplicateBarcodeError(String productName);
 }
 
 class _AppLocalizationsDelegate

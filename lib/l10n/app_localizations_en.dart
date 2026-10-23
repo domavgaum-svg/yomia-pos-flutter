@@ -145,4 +145,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get edit => 'Edit';
+
+  @override
+  String get products => 'Products';
+
+  @override
+  String get addProduct => 'Add Product';
+
+  @override
+  String get editProduct => 'Edit Product';
+
+  @override
+  String get productDetails => 'Product Details';
+
+  @override
+  String get productName => 'Product Name';
+
+  @override
+  String get productNameRequired => 'Product name is required (1-120 chars)';
+
+  @override
+  String get category => 'Category';
+
+  @override
+  String get noCategory => 'No category';
+
+  @override
+  String get unit => 'Unit';
+
+  @override
+  String get costPrice => 'Cost Price';
+
+  @override
+  String get sellPrice => 'Sell Price';
+
+  @override
+  String get sellPriceRequired => 'Sell price is required and must be >= 0';
+
+  @override
+  String get wholesalePrice => 'Wholesale Price';
+
+  @override
+  String get minStock => 'Min Stock';
+
+  @override
+  String get trackStock => 'Track Stock';
+
+  @override
+  String get trackStockDesc => 'Enable inventory tracking and stock movements';
+
+  @override
+  String get openingStock => 'Opening Stock';
+
+  @override
+  String get openingStockHint => 'Current quantity in store';
+
+  @override
+  String get barcodes => 'Barcodes';
+
+  @override
+  String get addBarcode => 'Add Barcode';
+
+  @override
+  String get barcodeHint => 'Type or scan barcode';
+
+  @override
+  String get generateInternalBarcode => 'Generate Internal Barcode';
+
+  @override
+  String get primaryBarcode => 'Primary';
+
+  @override
+  String get setAsPrimary => 'Set as Primary';
+
+  @override
+  String get removeBarcode => 'Remove Barcode';
+
+  @override
+  String get notes => 'Notes';
+
+  @override
+  String get priceChangeNotice => 'Price change will be logged in audit trail';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterLowStock => 'Low Stock';
+
+  @override
+  String get filterNegativeStock => 'Negative Stock';
+
+  @override
+  String get filterInactive => 'Inactive';
+
+  @override
+  String get searchProductHint => 'Search by name or barcode...';
+
+  @override
+  String get stockNow => 'Current Stock';
+
+  @override
+  String get noProductsFound => 'No products match your search';
+
+  @override
+  String get noProductsYet => 'No products registered yet';
+
+  @override
+  String get addNewProductCta => 'Add your first product to start selling';
+
+  @override
+  String get movementHistory => 'Movement History';
+
+  @override
+  String get noMovementsYet =>
+      'No stock movements recorded for this product yet';
+
+  @override
+  String get adjustStock => 'Adjust Stock';
+
+  @override
+  String get recordDamage => 'Record Damage';
+
+  @override
+  String get deactivateProductConfirm =>
+      'Are you sure you want to deactivate this product?';
+
+  @override
+  String get activateProductConfirm =>
+      'Do you want to re-activate this product?';
+
+  @override
+  String duplicateBarcodeError(String productName) {
+    return 'Barcode already in use by: $productName';
+  }
 }

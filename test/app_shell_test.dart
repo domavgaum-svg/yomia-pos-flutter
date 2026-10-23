@@ -8,6 +8,7 @@ import 'package:kashir_pos/core/widgets/confirm_dialog.dart';
 import 'package:kashir_pos/core/widgets/empty_state.dart';
 import 'package:kashir_pos/core/widgets/money_text.dart';
 import 'package:kashir_pos/features/auth/presentation/lock_screen.dart';
+import 'package:kashir_pos/features/catalog/presentation/products_list_screen.dart';
 
 void main() {
   group('App Shell & Navigation Tests', () {
@@ -57,8 +58,9 @@ void main() {
 
       // Tap on Products tab
       await tester.tap(find.text('المنتجات'));
-      await tester.pumpAndSettle();
-      expect(find.text('المنتجات والمخزون'), findsOneWidget);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(ProductsListScreen), findsOneWidget);
 
       // Tap on Dashboard tab
       await tester.tap(find.text('لوحة المتابعة'));

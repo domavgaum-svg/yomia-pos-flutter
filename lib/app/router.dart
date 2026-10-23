@@ -8,6 +8,7 @@ import '../core/settings/settings_providers.dart';
 import '../core/widgets/empty_state.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
+import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
@@ -104,11 +105,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/products',
-                builder: (context, state) => const _PlaceholderScreen(
-                  title: 'المنتجات والمخزون',
-                  subtitle: 'إدارة وتعديل الأصناف والأسعار',
-                  icon: Icons.inventory_2,
-                ),
+                builder: (context, state) => const ProductsListScreen(),
               ),
             ],
           ),

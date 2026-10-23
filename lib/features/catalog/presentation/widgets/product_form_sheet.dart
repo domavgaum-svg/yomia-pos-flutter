@@ -1,0 +1,745 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/auth/auth_providers.dart';
+import '../../../../core/auth/role.dart';
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/money/money.dart';
+import '../../../../core/quantity/qty.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../data/catalog_providers.dart';
+import '../../domain/models/product_models.dart';
+import '../../domain/services/barcode_normalizer.dart';
+import '../../domain/services/internal_barcode_generator.dart';
+
+class ProductFormSheet extends ConsumerStatefulWidget {
+  const ProductFormSheet({
+    super.key,
+    this.productWithDetails,
+  });
+
+  final ProductWithDetails? productWithDetails;
+
+  static Future<bool?> show(
+    BuildContext context, {
+    ProductWithDetails? productWithDetails,
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ProductFormSheet(productWithDetails: productWithDetails),
+    );
+  }
+
+  @override
+  ConsumerState<ProductFormSheet> createState() => _ProductFormSheetState();
+}
+
+class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+
+  late final TextEditingController _nameController;
+  late final TextEditingController _sellPriceController;
+  late final TextEditingController _costPriceController;
+  late final TextEditingController _wholesalePriceController;
+  late final TextEditingController _minStockController;
+  late final TextEditingController _openingStockController;
+  late final TextEditingController _barcodeInputController;
+  late final TextEditingController _notesController;
+
+  int? _selectedCategoryId;
+  late int _selectedUnitId;
+  late bool _trackStock;
+  late bool _isActive;
+  late List<String> _barcodes;
+  String? _primaryBarcode;
+
+  bool _isSaving = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.productWithDetails;
+
+    _nameController = TextEditingController(text: p?.name ?? '');
+    _sellPriceController = TextEditingController(
+      text: p != null ? (p.sellPrice / 100.0).toStringAsFixed(2) : '',
+    );
+    _costPriceController = TextEditingController(
+      text: p != null && p.costPrice > 0 ? (p.costPrice / 100.0).toStringAsFixed(2) : '',
+    );
+    _wholesalePriceController = TextEditingController(
+      text: p?.wholesalePrice != null ? (p!.wholesalePrice! / 100.0).toStringAsFixed(2) : '',
+    );
+    _minStockController = TextEditingController(
+      text: p != null && p.minStockMilli > 0 ? Qty(p.minStockMilli).format() : '0',
+    );
+    _openingStockController = TextEditingController(text: '');
+    _barcodeInputController = TextEditingController();
+    _notesController = TextEditingController(text: p?.notes ?? '');
+
+    _selectedCategoryId = p?.categoryId;
+    _selectedUnitId = p?.unitId ?? 1; // default to first unit
+    _trackStock = p?.trackStock ?? true;
+    _isActive = p?.isActive ?? true;
+
+    _barcodes = p?.barcodes.map((b) => b.barcode).toList() ?? [];
+    _primaryBarcode = p?.primaryBarcodeString;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _sellPriceController.dispose();
+    _costPriceController.dispose();
+    _wholesalePriceController.dispose();
+    _minStockController.dispose();
+    _openingStockController.dispose();
+    _barcodeInputController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _addBarcode(String code) {
+    final clean = BarcodeNormalizer.normalize(code);
+    if (clean.isEmpty) return;
+
+    if (_barcodes.contains(clean)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الباركود مضاف بالفعل في القائمة')),
+      );
+      return;
+    }
+
+    setState(() {
+      _barcodes.add(clean);
+      if (_primaryBarcode == null || _barcodes.length == 1) {
+        _primaryBarcode = clean;
+      }
+      _barcodeInputController.clear();
+    });
+  }
+
+  void _generateInternalBarcode() {
+    final code = const InternalBarcodeGenerator().generate();
+    _addBarcode(code);
+  }
+
+  void _removeBarcode(String code) {
+    setState(() {
+      _barcodes.remove(code);
+      if (_primaryBarcode == code) {
+        _primaryBarcode = _barcodes.isNotEmpty ? _barcodes.first : null;
+      }
+    });
+  }
+
+  void _setPrimaryBarcode(String code) {
+    setState(() {
+      _primaryBarcode = code;
+    });
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _isSaving = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final currentUser = ref.read(currentUserProvider);
+      if (currentUser == null) {
+        throw const ValidationException(
+          field: 'auth',
+          key: 'not_authenticated',
+          message: 'يجب تسجيل الدخول لإجراء هذه العملية',
+        );
+      }
+
+      final sellPriceMoney =
+          Money.tryFromInput(_sellPriceController.text.trim()) ?? const Money.zero();
+      final costPriceMoney =
+          Money.tryFromInput(_costPriceController.text.trim()) ?? const Money.zero();
+      final wholesalePriceMoney =
+          Money.tryFromInput(_wholesalePriceController.text.trim());
+
+      final minStockQty =
+          Qty.tryFromInput(_minStockController.text.trim()) ?? const Qty.zero();
+      final openingStockQty = widget.productWithDetails == null
+          ? (Qty.tryFromInput(_openingStockController.text.trim()) ?? const Qty.zero())
+          : null;
+
+      final input = ProductInput(
+        name: _nameController.text.trim(),
+        categoryId: _selectedCategoryId,
+        unitId: _selectedUnitId,
+        costPrice: costPriceMoney.piasters,
+        sellPrice: sellPriceMoney.piasters,
+        wholesalePrice: wholesalePriceMoney?.piasters,
+        minStockMilli: minStockQty.milli,
+        trackStock: _trackStock,
+        notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        isActive: _isActive,
+        barcodes: _barcodes,
+        primaryBarcode: _primaryBarcode,
+        openingStockMilli: openingStockQty?.milli,
+      );
+
+      final service = ref.read(productServiceProvider);
+      final role = UserRole.fromValue(currentUser.role);
+
+      if (widget.productWithDetails == null) {
+        await service.createProduct(
+          input,
+          userId: currentUser.id,
+          userRole: role,
+        );
+      } else {
+        await service.updateProduct(
+          widget.productWithDetails!.id,
+          input,
+          userId: currentUser.id,
+          userRole: role,
+        );
+      }
+
+      if (mounted) {
+        Navigator.of(context).pop(true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          if (e is AppException) {
+            _errorMessage = e.message;
+          } else {
+            _errorMessage = e.toString();
+          }
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isEditing = widget.productWithDetails != null;
+
+    final categoriesAsync = ref.watch(activeCategoriesStreamProvider);
+    final unitsAsync = ref.watch(allUnitsStreamProvider);
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: BrandColors.card,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+      ),
+      padding: EdgeInsets.only(
+        top: 20,
+        left: 20,
+        right: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.9,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isEditing ? l10n.editProduct : l10n.addProduct,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: BrandColors.brandGreen,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            const Divider(),
+
+            // Error message banner if any
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: BrandColors.error.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(BrandRadii.card),
+                  border: Border.all(color: BrandColors.error.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.error_outline, color: BrandColors.error, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          color: BrandColors.error,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            // If editing and sell price changed warning
+            if (isEditing) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: BrandColors.infoContainer.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(BrandRadii.card),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline, size: 16, color: BrandColors.info),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.priceChangeNotice,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: BrandColors.info,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Product Name
+                    TextFormField(
+                      controller: _nameController,
+                      decoration: InputDecoration(
+                        labelText: '${l10n.productName} *',
+                        hintText: 'مثال: شاي العروسة 250 جم',
+                        prefixIcon: const Icon(Icons.shopping_bag_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(BrandRadii.input),
+                        ),
+                      ),
+                      validator: (value) {
+                        final trimmed = value?.trim() ?? '';
+                        if (trimmed.isEmpty || trimmed.length > 120) {
+                          return l10n.productNameRequired;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Unit & Category Row
+                    Row(
+                      children: [
+                        // Category Dropdown
+                        Expanded(
+                          child: categoriesAsync.when(
+                            loading: () => const LinearProgressIndicator(),
+                            error: (_, _) => const SizedBox(),
+                            data: (categories) {
+                              return DropdownButtonFormField<int?>(
+                                isExpanded: true,
+                                initialValue: _selectedCategoryId,
+                                decoration: InputDecoration(
+                                  labelText: l10n.category,
+                                  prefixIcon: const Icon(Icons.category_outlined),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                                  ),
+                                ),
+                                items: [
+                                  DropdownMenuItem<int?>(
+                                    value: null,
+                                    child: Text(
+                                      l10n.noCategory,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  ...categories.map(
+                                    (c) => DropdownMenuItem<int?>(
+                                      value: c.id,
+                                      child: Text(
+                                        c.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  setState(() => _selectedCategoryId = val);
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Unit Dropdown
+                        Expanded(
+                          child: unitsAsync.when(
+                            loading: () => const LinearProgressIndicator(),
+                            error: (_, _) => const SizedBox(),
+                            data: (units) {
+                              if (units.isNotEmpty &&
+                                  !units.any((u) => u.id == _selectedUnitId)) {
+                                _selectedUnitId = units.first.id;
+                              }
+                              return DropdownButtonFormField<int>(
+                                isExpanded: true,
+                                initialValue: _selectedUnitId,
+                                decoration: InputDecoration(
+                                  labelText: '${l10n.unit} *',
+                                  prefixIcon: const Icon(Icons.straighten),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                                  ),
+                                ),
+                                items: units.map((u) {
+                                  return DropdownMenuItem<int>(
+                                    value: u.id,
+                                    child: Text(
+                                      '${u.name} ${u.allowFraction ? "(كسور)" : ""}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  );
+                                }).toList(),
+                                onChanged: (val) {
+                                  if (val != null) {
+                                    setState(() => _selectedUnitId = val);
+                                  }
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Prices Row
+                    Row(
+                      children: [
+                        // Sell Price (Required)
+                        Expanded(
+                          child: TextFormField(
+                            controller: _sellPriceController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: '${l10n.sellPrice} *',
+                              suffixText: l10n.currencySymbol,
+                              prefixIcon: const Icon(Icons.sell_outlined),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(BrandRadii.input),
+                              ),
+                            ),
+                            validator: (value) {
+                              final trimmed = value?.trim() ?? '';
+                              if (trimmed.isEmpty) return l10n.sellPriceRequired;
+                              final parsed = Money.tryFromInput(trimmed);
+                              if (parsed == null || parsed.piasters < 0) {
+                                return l10n.sellPriceRequired;
+                              }
+                              return null;
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Cost Price
+                        Expanded(
+                          child: TextFormField(
+                            controller: _costPriceController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              labelText: l10n.costPrice,
+                              suffixText: l10n.currencySymbol,
+                              prefixIcon: const Icon(Icons.request_quote_outlined),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(BrandRadii.input),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Barcodes Section
+                    Card(
+                      margin: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(BrandRadii.card),
+                        side: const BorderSide(color: BrandColors.outlineVariant),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(Icons.qr_code, size: 20, color: BrandColors.brandGreen),
+                                const SizedBox(width: 8),
+                                Text(
+                                  l10n.barcodes,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const Spacer(),
+                                TextButton.icon(
+                                  onPressed: _generateInternalBarcode,
+                                  icon: const Icon(Icons.auto_awesome, size: 16),
+                                  label: Text(
+                                    l10n.generateInternalBarcode,
+                                    style: const TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+
+                            // Barcodes Chips List
+                            if (_barcodes.isEmpty)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Text(
+                                  'لا توجد باركودات مسجلة بعد. يمكنك توليد باركود داخلي أو كتابة باركود المنتج.',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              )
+                            else
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 6,
+                                children: _barcodes.map((code) {
+                                  final isPrimary = code == _primaryBarcode;
+                                  return InputChip(
+                                    label: Text(
+                                      code,
+                                      style: TextStyle(
+                                        fontFamily: 'monospace',
+                                        fontSize: 12,
+                                        fontWeight: isPrimary ? FontWeight.bold : FontWeight.normal,
+                                      ),
+                                    ),
+                                    avatar: isPrimary
+                                        ? const Icon(Icons.star, size: 16, color: BrandColors.brandAmber)
+                                        : null,
+                                    selected: isPrimary,
+                                    selectedColor: BrandColors.secondaryContainer.withValues(alpha: 0.6),
+                                    onPressed: () => _setPrimaryBarcode(code),
+                                    onDeleted: () => _removeBarcode(code),
+                                    deleteIconColor: Colors.grey.shade600,
+                                    tooltip: isPrimary ? l10n.primaryBarcode : l10n.setAsPrimary,
+                                  );
+                                }).toList(),
+                              ),
+                            const SizedBox(height: 8),
+
+                            // Barcode Input Field + Add Button
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _barcodeInputController,
+                                    decoration: InputDecoration(
+                                      hintText: l10n.barcodeHint,
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(BrandRadii.input),
+                                      ),
+                                    ),
+                                    onSubmitted: _addBarcode,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton.icon(
+                                  onPressed: () => _addBarcode(_barcodeInputController.text),
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: Text(l10n.addBarcode),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: BrandColors.paper,
+                                    foregroundColor: BrandColors.brandGreen,
+                                    elevation: 0,
+                                    side: const BorderSide(color: BrandColors.outlineVariant),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Inventory & Stock Controls
+                    Card(
+                      margin: EdgeInsets.zero,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(BrandRadii.card),
+                        side: const BorderSide(color: BrandColors.outlineVariant),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SwitchListTile.adaptive(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                l10n.trackStock,
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: Text(
+                                l10n.trackStockDesc,
+                                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                              ),
+                              value: _trackStock,
+                              onChanged: (val) {
+                                setState(() => _trackStock = val);
+                              },
+                            ),
+                            if (_trackStock) ...[
+                              const Divider(),
+                              Row(
+                                children: [
+                                  // Min Stock (Reorder point)
+                                  Expanded(
+                                    child: TextFormField(
+                                      controller: _minStockController,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      decoration: InputDecoration(
+                                        labelText: l10n.minStock,
+                                        prefixIcon: const Icon(Icons.notification_important_outlined),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(BrandRadii.input),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Opening Stock (Create only)
+                                  if (!isEditing) ...[
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _openingStockController,
+                                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        decoration: InputDecoration(
+                                          labelText: l10n.openingStock,
+                                          hintText: l10n.openingStockHint,
+                                          prefixIcon: const Icon(Icons.inventory_outlined),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(BrandRadii.input),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Notes
+                    TextFormField(
+                      controller: _notesController,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        labelText: l10n.notes,
+                        prefixIcon: const Icon(Icons.notes),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(BrandRadii.input),
+                        ),
+                      ),
+                    ),
+
+                    // Active switch if editing
+                    if (isEditing) ...[
+                      const SizedBox(height: 12),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          _isActive ? l10n.active : l10n.inactive,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _isActive ? BrandColors.brandGreen : BrandColors.error,
+                          ),
+                        ),
+                        value: _isActive,
+                        onChanged: (val) => setState(() => _isActive = val),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+
+            // Submit Buttons
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    child: Text(l10n.cancel),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AppButton(
+                    text: l10n.save,
+                    isLoading: _isSaving,
+                    onPressed: _save,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

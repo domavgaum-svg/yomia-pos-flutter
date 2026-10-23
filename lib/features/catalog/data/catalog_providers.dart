@@ -5,8 +5,11 @@ import '../../../../core/auth/permission_service.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../domain/models/catalog_models.dart';
+import '../domain/models/product_models.dart';
 import '../domain/services/catalog_service.dart';
+import '../domain/services/product_service.dart';
 import 'category_repository.dart';
+import 'product_repository.dart';
 import 'unit_repository.dart';
 
 final auditServiceProvider = Provider<AuditService>((ref) {
@@ -26,6 +29,11 @@ final unitRepositoryProvider = Provider<UnitRepository>((ref) {
   return UnitRepository(db: db, auditService: auditService);
 });
 
+final productRepositoryProvider = Provider<ProductRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return ProductRepository(db: db);
+});
+
 final permissionServiceProvider = Provider<PermissionService>((ref) {
   return const PermissionService();
 });
@@ -37,6 +45,17 @@ final catalogServiceProvider = Provider<CatalogService>((ref) {
   return CatalogService(
     categoryRepository: catRepo,
     unitRepository: unitRepo,
+    permissionService: permService,
+  );
+});
+
+final productServiceProvider = Provider<ProductService>((ref) {
+  final productRepo = ref.watch(productRepositoryProvider);
+  final auditService = ref.watch(auditServiceProvider);
+  final permService = ref.watch(permissionServiceProvider);
+  return ProductService(
+    productRepository: productRepo,
+    auditService: auditService,
     permissionService: permService,
   );
 });
@@ -63,4 +82,41 @@ final unitsWithCountStreamProvider = StreamProvider<List<UnitWithCount>>((ref) {
 final allUnitsStreamProvider = StreamProvider<List<Unit>>((ref) {
   final repo = ref.watch(unitRepositoryProvider);
   return repo.watchUnits();
+});
+
+/// Notifier for product filter
+class ProductFilterNotifier extends Notifier<ProductFilter> {
+  @override
+  ProductFilter build() => const ProductFilter();
+
+  void updateFilter(ProductFilter Function(ProductFilter) updater) {
+    state = updater(state);
+  }
+
+  void reset() {
+    state = const ProductFilter();
+  }
+}
+
+final productFilterProvider =
+    NotifierProvider<ProductFilterNotifier, ProductFilter>(ProductFilterNotifier.new);
+
+/// Streams products according to current filter.
+final productsStreamProvider = StreamProvider<List<ProductWithDetails>>((ref) {
+  final repo = ref.watch(productRepositoryProvider);
+  final filter = ref.watch(productFilterProvider);
+  return repo.watchProducts(filter);
+});
+
+/// Fetches product details by ID.
+final productDetailsFamily = FutureProvider.family<ProductWithDetails?, int>((ref, productId) {
+  final repo = ref.watch(productRepositoryProvider);
+  return repo.getProductById(productId);
+});
+
+/// Fetches stock movements for a specific product.
+final productStockMovementsFamily =
+    FutureProvider.family<List<StockMovement>, int>((ref, productId) {
+  final repo = ref.watch(productRepositoryProvider);
+  return repo.getProductStockMovements(productId);
 });
