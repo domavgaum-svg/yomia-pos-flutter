@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`1.3` — Settings, feature flags, presets, counters**
+**`1.4` — Audit log service**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -27,7 +27,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 1 — Foundation
 - [x] 1.1 Money & Qty value types
 - [x] 1.2 Database schema v1 (full target schema)
-- [ ] 1.3 Settings, feature flags, presets, counters
+- [x] 1.3 Settings, feature flags, presets, counters
 - [ ] 1.4 Audit log service
 - [ ] 1.5 First-run setup wizard + app gate
 - [ ] 1.6 Auth, roles, permissions, lock screen, users
@@ -105,6 +105,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 0.5 | 2026-10-23 | af2ff7b | Core logging (AppLogger), AppException hierarchy, ErrorPresenter Arabic mapper, Clock/FakeClock, UuidGenerator, Debouncer, 21 tests green |
 | 1.1 | 2026-10-23 | d8c8819 | Money & Qty value types, half-up roundDiv, Arabic parser, formatting, F1 fixtures & property tests (46 total tests green) |
 | 1.2 | 2026-10-23 | e803e2a | Drift DB schema v1 with all 22 tables, constraints, partial unique index, seed data, ERD, and 20 tests |
+| 1.3 | 2026-10-23 | c471460 | SettingsRepository, FeatureFlags, retail & wholesale presets, gap-free CounterService, 16 tests |
 
 ## Tool inventory (fill at step 0.1)
 
