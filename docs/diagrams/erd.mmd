@@ -1,0 +1,23 @@
+erDiagram
+  users ||--o{ shifts : opens
+  shifts ||--o{ invoices : contains
+  shifts ||--o{ cash_movements : has
+  users ||--o{ invoices : creates
+  customers ||--o{ invoices : buys
+  invoices ||--|{ invoice_items : has
+  invoices ||--o| invoices : returns
+  products ||--o{ invoice_items : sold_as
+  categories ||--o{ products : groups
+  units ||--o{ products : measured_in
+  products ||--o{ product_barcodes : has
+  products ||--o{ product_packages : packaged_as
+  products ||--o{ stock_movements : moves
+  customers ||--o{ customer_ledger : owes
+  invoices ||--o{ customer_ledger : posts
+  suppliers ||--o{ stock_receipts : supplies
+  stock_receipts ||--|{ stock_receipt_items : has
+  products ||--o{ stock_receipt_items : received
+  stock_counts ||--|{ stock_count_items : has
+  products ||--o{ stock_count_items : counted
+  users ||--o{ held_carts : parks
+  users ||--o{ audit_log : acts
