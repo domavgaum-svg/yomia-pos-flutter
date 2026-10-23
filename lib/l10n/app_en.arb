@@ -1,0 +1,22 @@
+{
+  "@@locale": "en",
+  "appName": "Kashir",
+  "navSale": "Sale",
+  "navProducts": "Products",
+  "navDashboard": "Dashboard",
+  "navMore": "More",
+  "noOpenShift": "No open shift — Open a shift",
+  "openShift": "Open shift",
+  "shiftActive": "Active shift",
+  "setupTitle": "First-run setup",
+  "setupWelcome": "Welcome to Kashir",
+  "lockTitle": "Login / Lock screen",
+  "enterPin": "Enter PIN",
+  "currencySymbol": "EGP",
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "save": "Save",
+  "emptyStateDefaultTitle": "No items yet",
+  "emptyStateDefaultAction": "Add new"
+}

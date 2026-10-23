@@ -1,0 +1,25 @@
+{
+  "@@locale": "ar",
+  "appName": "كاشير",
+  "@appName": {
+    "description": "The name of the app"
+  },
+  "navSale": "بيع",
+  "navProducts": "المنتجات",
+  "navDashboard": "لوحة المتابعة",
+  "navMore": "المزيد",
+  "noOpenShift": "لا توجد وردية مفتوحة — افتح وردية",
+  "openShift": "فتح وردية",
+  "shiftActive": "وردية مفتوحة",
+  "setupTitle": "تهيئة النظام لأول مرة",
+  "setupWelcome": "مرحباً بك في كاشير",
+  "lockTitle": "تسجيل الدخول / شاشة القفل",
+  "enterPin": "أدخل الرقم السري",
+  "currencySymbol": "ج.م",
+  "confirm": "تأكيد",
+  "cancel": "إلغاء",
+  "delete": "حذف",
+  "save": "حفظ",
+  "emptyStateDefaultTitle": "لا توجد عناصر حالياً",
+  "emptyStateDefaultAction": "إضافة جديد"
+}
