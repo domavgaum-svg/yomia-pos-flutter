@@ -82,8 +82,36 @@
 **Consequences:** ...
 -->
 
+## ADR-017 — Dependency versions resolved — accepted — 2026-10-23
+**Context:** Pinned choices in docs/01 §1 needed current stable versions checked and verified against Dart 3.13 / Flutter 3.47.
+**Decision:** Added dependencies matching requirements: Drift 2.35, Riverpod 3.4, GoRouter 18.1, MobileScanner 7.4, etc. Android minSdkVersion set to 24.
+**Consequences:** Codegen works via `dart run build_runner build`. Minimum Android version supported is Android 7.0 (API 24).
+
 ## Dependency versions (fill at step 0.3)
 
 | Package | Version | Notes |
 |---|---|---|
-| | | |
+| `drift` | 2.35.2 | Local SQLite ORM |
+| `drift_flutter` | 0.3.1 | Flutter integration for Drift |
+| `sqlite3_flutter_libs` | 0.6.0+eol | SQLite native binaries |
+| `flutter_riverpod` | 3.4.3 | Reactive state management |
+| `go_router` | 18.1.1 | Declarative routing |
+| `mobile_scanner` | 7.4.2 | Camera barcode scanning |
+| `pdf` | 3.13.1 | Receipt & invoice PDF generation |
+| `printing` | 5.15.1 | Print & share PDF documents |
+| `share_plus` | 13.3.1 | File sharing (PDF, backups) |
+| `file_picker` | 13.1.0 | Backup restore & CSV import picker |
+| `path_provider` | 2.1.6 | App document directory access |
+| `path` | 1.9.1 | Path utilities |
+| `fl_chart` | 1.3.0 | Dashboard sales & metrics charts |
+| `intl` | 0.20.3 | Date/time and currency formatting |
+| `cryptography` | 2.9.0 | PBKDF2 PIN hashing |
+| `uuid` | 4.6.0 | UUIDv4 generation for sync readiness |
+| `csv` | 8.0.0 | CSV export & import parsing |
+| `collection` | 1.19.1 | Collection utilities |
+| `meta` | 1.19.0 | Annotations |
+| `package_info_plus` | 10.2.2 | App version & build number |
+| `drift_dev` | 2.35.1 | Drift codegen builder (dev) |
+| `build_runner` | 2.16.2 | Codegen tool (dev) |
+| `mocktail` | 1.0.5 | Unit test mocking (dev) |
+| `flutter_lints` | 6.0.0 | Static analysis linter (dev) |
