@@ -10,7 +10,10 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appName => 'Kashir';
+  String get appName => 'Yomia';
+
+  @override
+  String get tagline => 'Every day in order';
 
   @override
   String get navSale => 'Sale';
@@ -25,7 +28,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navMore => 'More';
 
   @override
-  String get noOpenShift => 'No open shift — Open a shift';
+  String get noOpenShift => 'No open shift — Open a shift first';
 
   @override
   String get openShift => 'Open shift';
@@ -37,7 +40,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setupTitle => 'First-run setup';
 
   @override
-  String get setupWelcome => 'Welcome to Kashir';
+  String get setupWelcome => 'Welcome to Yomia';
 
   @override
   String get lockTitle => 'Login / Lock screen';

@@ -10,6 +10,7 @@ import '../../../core/settings/settings_keys.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/utils/providers.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/brand_mark.dart';
 import '../setup_service.dart';
 
 final setupServiceProvider = Provider<SetupService>((ref) {
@@ -109,7 +110,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('تم إعداد النظام بنجاح! مرحباً بك في كاشير'),
+            content: Text('تم إعداد النظام بنجاح! مرحباً بك في يومية'),
             backgroundColor: Color(0xFF0F766E),
           ),
         );
@@ -181,21 +182,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.point_of_sale_rounded,
-              size: 80,
-              color: theme.colorScheme.onPrimaryContainer,
-            ),
-          ),
+          const BrandMark(size: 96),
           const SizedBox(height: 24),
           Text(
-            'أهلاً بك في كاشير',
+            'أهلاً بك في يومية',
             style: theme.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.primary,
@@ -662,7 +652,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
           ),
           const SizedBox(height: 32),
           AppButton(
-            text: 'تأكيد وبدء استخدام كاشير',
+            text: 'تأكيد وبدء استخدام يومية',
             isLoading: _isLoading,
             onPressed: _submitSetup,
           ),

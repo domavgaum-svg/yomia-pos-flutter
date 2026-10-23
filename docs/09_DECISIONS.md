@@ -121,3 +121,16 @@
 **Context:** Step 1.2 requires all 22 database tables defined in Drift, strictly matching `docs/02_DATABASE_SCHEMA.md`, with zero `double` types, epoch UTC converters, PRAGMA checks, partial unique index for single open shift per device, and seed data.
 **Decision:** Implemented all tables in `lib/core/db/tables/`, customConstraints with explicit `NOT NULL CHECK` expressions to satisfy Drift static analysis and SQLite runtime, partial unique index `uq_one_open_shift` created via `beforeOpen`, seed data for 10 units, category "عام", and 4 counters. Generated Drift schema dump into `drift_schemas/drift_schema_v1.json`.
 **Consequences:** Compile-time and runtime guarantees that all invariants (positive prices, positive/signed quantities, valid shift states, valid cash/ledger amounts) are enforced at SQLite level. All 20 schema unit tests pass. Schema dump is ready for migration validation.
+
+
+## ADR-017 — Official brand identity: Yomia (يومية) — accepted — 2026-10-23
+**Context:** Working title "Kashir / كاشير" was generic and conflicted with multiple existing POS applications on Google Play. Step B.1 adopts the brand identity established in `docs/12_BRAND_IDENTITY.md`.
+**Decision:**
+1. Official Name: **يومية / Yomia** with primary tagline "كل يوم تمام".
+2. Android `applicationId` updated to `com.yomia.pos` (supersedes temporary placeholder in ADR-015; internal Dart package `kashir_pos` retained to avoid breaking imports).
+3. Android `app_name` strings configured: `Yomia` (default) and `يومية` (values-ar).
+4. Brand Tokens & Theme: Primary brand green `#0B6B5C` ("أخضر النخيل"), brand amber `#F5A623` ("شمس"), warm paper background `#F7F5EF`, ink text `#14201D`. Material 3 ThemeData constructed with explicit ColorScheme (avoiding fromSeed green shift) and `AppSemanticColors` ThemeExtension.
+5. Bundled Cairo font (OFL) set as primary typography.
+6. `BrandMark`, `BrandLockup`, and `BrandCheck` widgets drawn with pure vector `CustomPainter` according to geometric spec in `docs/12` §5.
+7. Added setting `receipt_brand_footer` (defaulted to '1' in retail & wholesale presets).
+**Consequences:** Complete visual identity with crisp vector rendering, Egyptian retail trade voice ("تمام"), contrast compliance (>= 4.5:1), and consistent branding across setup wizard, lock screen, and shell.

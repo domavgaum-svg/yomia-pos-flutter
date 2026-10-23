@@ -85,7 +85,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('أهلاً بك في كاشير'), findsOneWidget);
+      expect(find.text('أهلاً بك في يومية'), findsOneWidget);
     });
 
     testWidgets('Router redirects to /lock when not authenticated',

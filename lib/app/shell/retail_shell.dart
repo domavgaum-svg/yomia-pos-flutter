@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_providers.dart';
+import '../../core/settings/settings_keys.dart';
+import '../../core/settings/settings_providers.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../theme/app_theme.dart';
 
@@ -18,9 +20,15 @@ class RetailShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentUser = ref.watch(currentUserProvider);
+    final settingsRepo = ref.watch(settingsRepositoryProvider);
+    final businessName = settingsRepo.getString(SettingsKeys.businessName, defaultValue: 'يومية');
+
+    final title = currentUser != null
+        ? '$businessName · ${currentUser.name}'
+        : businessName;
 
     return AppScaffold(
-      title: currentUser != null ? 'كاشير · ${currentUser.name}' : null,
+      title: title,
       shiftChip: _buildShiftChip(context),
       actions: [
         IconButton(
@@ -67,40 +75,37 @@ class RetailShell extends ConsumerWidget {
   }
 
   Widget _buildShiftChip(BuildContext context) {
-    if (hasOpenShift) {
-      return ActionChip(
-        avatar: const Icon(Icons.access_time, size: 16, color: AppColors.primary),
-        label: const Text(
-          'وردية مفتوحة',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppColors.primary,
-          ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: hasOpenShift
+            ? AppColors.primary.withValues(alpha: 0.12)
+            : AppColors.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: hasOpenShift ? AppColors.primary : AppColors.warning,
+          width: 1,
         ),
-        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-        side: const BorderSide(color: AppColors.primary, width: 0.8),
-        onPressed: () {
-          // Navigate to Shift screen
-        },
-      );
-    } else {
-      return ActionChip(
-        avatar: const Icon(Icons.warning_amber_rounded, size: 16, color: AppColors.danger),
-        label: const Text(
-          'لا توجد وردية',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppColors.danger,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            hasOpenShift ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+            size: 14,
+            color: hasOpenShift ? AppColors.primary : AppColors.warning,
           ),
-        ),
-        backgroundColor: AppColors.danger.withValues(alpha: 0.1),
-        side: const BorderSide(color: AppColors.danger, width: 0.8),
-        onPressed: () {
-          // Navigate to Open Shift
-        },
-      );
-    }
+          const SizedBox(width: 4),
+          Text(
+            hasOpenShift ? 'وردية مفتوحة' : 'مفيش وردية',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: hasOpenShift ? AppColors.primary : AppColors.warning,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

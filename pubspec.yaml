@@ -1,5 +1,5 @@
 name: kashir_pos
-description: "Kashir POS - Offline-first POS and Inventory Flutter application."
+description: "Yomia POS - Offline-first POS and Inventory Flutter application."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -50,6 +50,7 @@ flutter:
 
   assets:
     - assets/fonts/
+    - assets/brand/
 
   fonts:
     - family: Tajawal

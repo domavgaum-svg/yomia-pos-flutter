@@ -101,8 +101,14 @@ abstract class AppLocalizations {
   /// The name of the app
   ///
   /// In ar, this message translates to:
-  /// **'كاشير'**
+  /// **'يومية'**
   String get appName;
+
+  /// Brand tagline
+  ///
+  /// In ar, this message translates to:
+  /// **'كل يوم تمام'**
+  String get tagline;
 
   /// No description provided for @navSale.
   ///
@@ -131,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @noOpenShift.
   ///
   /// In ar, this message translates to:
-  /// **'لا توجد وردية مفتوحة — افتح وردية'**
+  /// **'مفيش وردية مفتوحة — افتح وردية الأول'**
   String get noOpenShift;
 
   /// No description provided for @openShift.
@@ -155,7 +161,7 @@ abstract class AppLocalizations {
   /// No description provided for @setupWelcome.
   ///
   /// In ar, this message translates to:
-  /// **'مرحباً بك في كاشير'**
+  /// **'مرحباً بك في يومية'**
   String get setupWelcome;
 
   /// No description provided for @lockTitle.

@@ -1,18 +1,22 @@
 {
   "@@locale": "ar",
-  "appName": "كاشير",
+  "appName": "يومية",
   "@appName": {
     "description": "The name of the app"
+  },
+  "tagline": "كل يوم تمام",
+  "@tagline": {
+    "description": "Brand tagline"
   },
   "navSale": "بيع",
   "navProducts": "المنتجات",
   "navDashboard": "لوحة المتابعة",
   "navMore": "المزيد",
-  "noOpenShift": "لا توجد وردية مفتوحة — افتح وردية",
+  "noOpenShift": "مفيش وردية مفتوحة — افتح وردية الأول",
   "openShift": "فتح وردية",
   "shiftActive": "وردية مفتوحة",
   "setupTitle": "تهيئة النظام لأول مرة",
-  "setupWelcome": "مرحباً بك في كاشير",
+  "setupWelcome": "مرحباً بك في يومية",
   "lockTitle": "تسجيل الدخول / شاشة القفل",
   "enterPin": "أدخل الرقم السري",
   "currencySymbol": "ج.م",

@@ -17,6 +17,7 @@ abstract final class SettingsKeys {
   static const String businessPhone = 'business_phone';
   static const String businessAddress = 'business_address';
   static const String receiptFooter = 'receipt_footer';
+  static const String receiptBrandFooter = 'receipt_brand_footer';
   static const String deviceCode = 'device_code';
   static const String invoicePrefix = 'invoice_prefix';
   static const String lastBackupAt = 'last_backup_at';

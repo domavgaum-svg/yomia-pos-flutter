@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 import 'app_button.dart';
+import 'brand_mark.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
@@ -8,13 +9,15 @@ class EmptyState extends StatelessWidget {
     super.key,
     this.description,
     this.icon = Icons.inbox_outlined,
+    this.useBrandMark = false,
     this.actionLabel,
     this.onActionPressed,
   });
 
   final String title;
   final String? description;
-  final IconData icon;
+  final IconData? icon;
+  final bool useBrandMark;
   final String? actionLabel;
   final VoidCallback? onActionPressed;
 
@@ -27,19 +30,25 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.primaryContainer.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
+            if (useBrandMark)
+              const Opacity(
+                opacity: 0.85,
+                child: BrandMark(size: 84),
+              )
+            else
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: BrandColors.primaryContainer.withValues(alpha: 0.5),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  icon ?? Icons.inbox_outlined,
+                  size: 40,
+                  color: BrandColors.primary,
+                ),
               ),
-              child: Icon(
-                icon,
-                size: 40,
-                color: AppColors.primary,
-              ),
-            ),
             const SizedBox(height: 24),
             Text(
               title,
@@ -54,19 +63,15 @@ class EmptyState extends StatelessWidget {
                 description!,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF64748B),
+                      color: BrandColors.onSurfaceVariant,
                     ),
               ),
             ],
             if (actionLabel != null && onActionPressed != null) ...[
               const SizedBox(height: 24),
-              SizedBox(
-                width: 200,
-                child: AppButton(
-                  text: actionLabel!,
-                  onPressed: onActionPressed,
-                  variant: AppButtonVariant.primary,
-                ),
+              AppButton(
+                text: actionLabel!,
+                onPressed: onActionPressed,
               ),
             ],
           ],

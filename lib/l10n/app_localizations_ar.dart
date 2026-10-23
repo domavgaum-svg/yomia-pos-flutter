@@ -10,7 +10,10 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get appName => 'كاشير';
+  String get appName => 'يومية';
+
+  @override
+  String get tagline => 'كل يوم تمام';
 
   @override
   String get navSale => 'بيع';
@@ -25,7 +28,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navMore => 'المزيد';
 
   @override
-  String get noOpenShift => 'لا توجد وردية مفتوحة — افتح وردية';
+  String get noOpenShift => 'مفيش وردية مفتوحة — افتح وردية الأول';
 
   @override
   String get openShift => 'فتح وردية';
@@ -37,7 +40,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get setupTitle => 'تهيئة النظام لأول مرة';
 
   @override
-  String get setupWelcome => 'مرحباً بك في كاشير';
+  String get setupWelcome => 'مرحباً بك في يومية';
 
   @override
   String get lockTitle => 'تسجيل الدخول / شاشة القفل';

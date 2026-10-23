@@ -190,7 +190,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // 1. Page 0: Welcome
-      expect(find.text('أهلاً بك في كاشير'), findsOneWidget);
+      expect(find.text('أهلاً بك في يومية'), findsOneWidget);
       await tester.tap(find.text('بدء الإعداد'));
       await tester.pumpAndSettle();
 
@@ -251,7 +251,7 @@ void main() {
       expect(find.text('سوبرماركت التوفيق'), findsOneWidget);
       expect(find.text('أحمد مصطفى'), findsOneWidget);
 
-      await tester.tap(find.text('تأكيد وبدء استخدام كاشير'));
+      await tester.tap(find.text('تأكيد وبدء استخدام يومية'));
       await tester.pumpAndSettle();
 
       // Verify persistence in DB

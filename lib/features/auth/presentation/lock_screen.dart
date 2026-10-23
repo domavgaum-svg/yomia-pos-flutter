@@ -12,6 +12,7 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/errors/error_presenter.dart';
 import '../../../core/settings/settings_keys.dart';
 import '../../../core/settings/settings_providers.dart';
+import '../../../core/widgets/brand_mark.dart';
 
 class LockScreen extends ConsumerStatefulWidget {
   const LockScreen({super.key});
@@ -302,7 +303,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
   Widget build(BuildContext context) {
     final usersAsync = ref.watch(allUsersProvider);
     final settingsRepo = ref.watch(settingsRepositoryProvider);
-    final businessName = settingsRepo.getString(SettingsKeys.businessName, defaultValue: 'كاشير');
+    final businessName = settingsRepo.getString(SettingsKeys.businessName, defaultValue: 'يومية');
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -345,7 +346,7 @@ class _LockScreenState extends ConsumerState<LockScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Icon(Icons.point_of_sale, color: AppColors.primary, size: 28),
+                                const BrandMark(size: 34),
                                 const SizedBox(width: 8),
                                 Text(
                                   businessName,
