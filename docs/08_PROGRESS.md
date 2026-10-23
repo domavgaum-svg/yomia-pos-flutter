@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`2.1` — Categories & units**
+**`2.2` — Search & barcode normalization services**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -36,7 +36,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] B.1 Apply visual identity (docs/12 §11) (2026-10-23, 283ccd4)
 
 ### Phase 2 — Catalog & stock
-- [ ] 2.1 Categories & units
+- [x] 2.1 Categories & units (2026-10-23, c88268e)
 - [ ] 2.2 Search & barcode normalization services
 - [ ] 2.3 Products CRUD
 - [ ] 2.4 Barcode input layer
@@ -113,6 +113,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 1.5 | 2026-10-23 | e0cc701 | First-run setup wizard (6 steps), PBKDF2 PIN hashing & salt, recovery code, mode presets apply, app gate routing, verified on Infinix X6870, 98 tests total |
 | 1.6 | 2026-10-23 | 55033d9 | User roles, permissions matrix, UserRepository, AuthService, PBKDF2 lockout schedule, S2 Lock screen, S19 Users management, 122 tests green |
 | B.1 | 2026-10-23 | 283ccd4 | Brand identity Yomia (يومية), BrandColors/BrandTokens, BrandMark/BrandLockup/BrandCheck vector widgets, Android adaptive launcher icons, Cairo typography, verified on Infinix X6870, 129 tests green |
+| 2.1 | 2026-10-23 | c88268e | Categories & Units repositories, services, S8 screens with tabs, Add/Edit sheets, normalization, immutability of system units, verified on Infinix X6870, 152 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
