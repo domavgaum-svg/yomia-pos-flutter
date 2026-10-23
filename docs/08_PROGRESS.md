@@ -1,0 +1,151 @@
+# 08 — Progress (project state)
+
+> The agent updates this file at the end of **every** step. It is the single source of truth for "where are we".
+
+## CURRENT STEP
+
+**`0.2` — Create project & repository**
+
+Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
+
+## How to update (agent)
+
+1. When a step is finished: change its box to `[x]`, fill **date**, **commit** (short hash) in the log table below.
+2. Move **CURRENT STEP** to the next unchecked step in order (skip nothing).
+3. Add new backlog items/blockers/decisions pointers where relevant.
+4. If a step is inserted (e.g. `6.5.1`), add it to the checklist right after its parent.
+
+## Step checklist
+
+### Phase 0 — Environment & skeleton
+- [x] 0.1 Verify the development environment
+- [ ] 0.2 Create project & repository
+- [ ] 0.3 Dependencies, lints, folder skeleton
+- [ ] 0.4 App shell: theme, RTL, localization, router
+- [ ] 0.5 Logging, errors, clock, ids
+
+### Phase 1 — Foundation
+- [ ] 1.1 Money & Qty value types
+- [ ] 1.2 Database schema v1 (full target schema)
+- [ ] 1.3 Settings, feature flags, presets, counters
+- [ ] 1.4 Audit log service
+- [ ] 1.5 First-run setup wizard + app gate
+- [ ] 1.6 Auth, roles, permissions, lock screen, users
+
+### Phase 2 — Catalog & stock
+- [ ] 2.1 Categories & units
+- [ ] 2.2 Search & barcode normalization services
+- [ ] 2.3 Products CRUD
+- [ ] 2.4 Barcode input layer
+- [ ] 2.5 Stock service & stock screens
+- [ ] 2.6 CSV product import
+
+### Phase 3 — Shifts & cash
+- [ ] 3.1 Shift service
+- [ ] 3.2 Shift & cash movements screens
+- [ ] 3.3 Shift guard integration
+
+### Phase 4 — Retail POS
+- [ ] 4.1 Cart domain & calculator
+- [ ] 4.2 Sale screen
+- [ ] 4.3 Checkout & invoice creation
+- [ ] 4.4 Quick add from unknown barcode
+- [ ] 4.5 Receipts & invoice history
+- [ ] 4.6 Returns & void
+- [ ] 4.7 Low-stock & stock warnings polish
+- [ ] 4.8 Retail UX walkthrough & polish
+
+### Phase 5 — Dashboard, count, backup
+- [ ] 5.1 ReportService queries
+- [ ] 5.2 Dashboard
+- [ ] 5.3 Z report & day report PDF
+- [ ] 5.4 Stock count (جرد)
+- [ ] 5.5 End-of-day screen
+- [ ] 5.6 Backup & restore
+
+### Phase 6 — Release 1 hardening (supermarket pilot)
+- [ ] 6.1 Seed script, performance, invariants
+- [ ] 6.2 Copy, accessibility, empty/error states audit
+- [ ] 6.3 Release build & documentation for the owner
+- [ ] 6.4 Schema freeze & pilot launch  ← **STOP point: user pilots at Client A**
+- [ ] 6.5 Pilot feedback triage
+
+### Phase 7 — Customers & credit
+- [ ] 7.1 Customers CRUD
+- [ ] 7.2 LedgerService
+- [ ] 7.3 Credit in checkout
+- [ ] 7.4 Customer payments (سداد)
+- [ ] 7.5 Customer statement
+- [ ] 7.6 Debts overview
+
+### Phase 8 — Wholesale mode
+- [ ] 8.1 Wholesale mode infrastructure
+- [ ] 8.2 Product packages
+- [ ] 8.3 Wholesale invoice screen
+- [ ] 8.4 Suppliers & goods receipts
+- [ ] 8.5 Warehouse screens
+- [ ] 8.6 A4 invoice template & sharing polish
+- [ ] 8.7 Wholesale reports
+- [ ] 8.8 Wholesale walkthrough & Release 2  ← **STOP point: user pilots at Client B**
+- [ ] 8.9 Pilot 2 feedback triage
+
+### Phase 9 — Windows
+- [ ] 9.1 Windows target
+- [ ] 9.2 Phone → PC data move
+
+## Completion log
+
+| Step | Date | Commit | Notes |
+|---|---|---|---|
+| — | — | — | project docs created 2026-10-23 |
+| 0.1 | 2026-10-23 | — | Flutter 3.47.7 & Dart 3.13.5 installed, Android licenses accepted, Infinix X6870 connected, tool inventory verified |
+
+## Tool inventory (fill at step 0.1)
+
+| Server | Real tool names found | Works? | Notes |
+|---|---|---|---|
+| dart | `analyze_files`, `create_project`, `dart_fix`, `dart_format`, `dtd`, `flutter_driver_command`, `get_active_location`, `get_app_logs`, `get_runtime_errors`, `hot_reload`, `hot_restart`, `launch_app`, `list_devices`, `list_running_apps`, `lsp`, `pub`, `pub_dev_search`, `read_package_uris`, `rip_grep_packages`, `roots`, `run_tests`, `stop_app`, `vm_service`, `widget_inspector`, `flutter_driver_user_journey_test` | ✅ Yes | Built into Dart SDK (`dart mcp-server`) & Flutter CLI |
+| sqlite | `execute_sql`, `search_objects` | ✅ Yes | `SQLITE_PATH` configured in `~/.gemini/config/mcp_config.json` to `H:\APP 3.0\.tmp\device_copy.sqlite` |
+| sequential-thinking | `sequentialthinking` | ✅ Yes | Ready for complex logic steps |
+| android | `list_devices`, `list_avds`, `start_emulator`, `screenshot`, `get_ui_tree`, `tap`, `tap_element`, `tap_and_wait`, `type_text`, `press_key`, `swipe`, `long_press`, `double_tap`, `multi_tap`, `tap_sequence`, `scroll_to_element`, `wait_for_element`, `launch_app`, `install_apk`, `get_current_activity`, `adb_shell`, `get_logs`, `clear_logs`, `get_device_info`, `pull_file` | ✅ Yes | Infinix X6870 (Android 16 / API 36) connected and detected |
+| context7 | `resolve-library-id`, `query-docs` | ✅ Yes | For checking package documentation |
+| github | `create_or_update_file`, `search_repositories`, `create_repository`, `get_file_contents`, `push_files`, `create_issue`, `create_pull_request`, `fork_repository`, `create_branch`, `list_commits`, `list_issues`, `update_issue`, `add_issue_comment`, `search_code`, `search_issues`, `search_users`, `get_issue`, `get_pull_request`, `list_pull_requests`, `create_pull_request_review`, `merge_pull_request`, `get_pull_request_files`, `get_pull_request_status`, `update_pull_request_branch`, `get_pull_request_comments`, `get_pull_request_reviews` | ✅ Yes | Ready for repo management |
+| stitch | `create_project`, `get_project`, `delete_project`, `list_projects`, `list_screens`, `get_screen`, `download_file`, `generate_screen_from_text`, `edit_screens`, `generate_variants`, `upload_design_md`, `create_design_system`, `create_design_system_from_design_md`, `update_design_system`, `list_design_systems`, `apply_design_system`, `download_assets` | ✅ Yes | Ready for screen design generation |
+| mermaid | `readme`, `list_diagrams`, `get_diagram`, `get_diagram_examples` | ✅ Yes | Ready for diagrams |
+| tieline | `find_related`, `search_knowledge`, `query_stories`, `find_help`, `get_help_articles`, `get_path_criteria`, `get_asset_intent_context`, `get_acceptance_criterion_context`, `record_observation`, `set_observation_attribution`, `get_backlog_item`, `create_backlog_item`, `update_backlog_item`, `set_backlog_item_links`, `create_planning_story`, `update_planning_story`, `list_attribution_suggestions`, `review_semantic_suggestion`, `list_handoff_conflicts`, `trace_code_dependencies`, `analyze_code_blast_radius` | ✅ Yes | Ready for dependency & blast-radius analysis |
+| fetch | `fetch` | ✅ Yes | Ready for fetching web docs / pub.dev |
+
+## Environment facts (fill at step 0.1)
+
+- Flutter / Dart versions: Flutter 3.47.7 (Channel stable) / Dart 3.13.5
+- Android SDK / device used for testing: SDK at `C:\Users\adham\AppData\Local\Android\Sdk` (API 36.1, build-tools 36.0.0), Device: Infinix X6870 (Android 16, API 36)
+- minSdk chosen: 24 (to be set in step 0.3)
+- App id / display name: `com.kashir.pos` / كاشير (placeholders)
+- GitHub repo: Pending (step 0.2)
+- SQLite host path: `h:\APP 3.0\.tmp\device_copy.sqlite`
+
+## Blockers
+
+_None._ (All environment prerequisites met and verified).
+
+## Open questions for the user
+
+_None yet._ (Only truly business-level questions. Technical choices are decided by the agent and logged in `docs/09_DECISIONS.md`.)
+
+## Backlog (not scheduled)
+
+Format: `- [client/area] description — origin (step or feedback) — priority (H/M/L)`
+
+- [general] Thermal printer support — roadmap phase 10 — M
+- [general] Supplier payables ledger — phase 10 — M
+- [general] Tax authority e-invoice/e-receipt — phase 10 — L (depends on client registration status)
+- [general] Multi-device sync — phase 10 — L
+- [client C] Ordering/delivery app (separate repo) — phase 10 — decide later
+
+## Design references (stitch / figma)
+
+_Add links/notes per major screen after design review._ Format: `S4 Sale — <link or note> — decisions`.
+
+## Performance log
+
+_Add measurements from step 6.1 and later._ Format: `date — device — metric — value — target`.
