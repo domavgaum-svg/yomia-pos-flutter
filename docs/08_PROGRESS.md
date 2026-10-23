@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`2.6` — CSV product import (S22)**
+**`3.1` — Shift service**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -41,7 +41,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 2.3 Products CRUD (2026-10-23, 7eb28fd)
 - [x] 2.4 Barcode input layer (2026-10-23, 5aca2c5)
 - [x] 2.5 Stock service & stock screens (2026-10-23, 16866d5)
-- [ ] 2.6 CSV product import
+- [x] 2.6 CSV product import (2026-10-23, 43b8d10)
 
 ### Phase 3 — Shifts & cash
 - [ ] 3.1 Shift service
@@ -118,6 +118,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2.3 | 2026-10-23 | 7eb28fd | Products CRUD, ProductWithDetails, multi-token & prefix query search, barcode cross-table uniqueness, S7 screen with Cairo Arabic RTL, opening stock, price change audit, verified on Infinix X6870, 182 tests green |
 | 2.4 | 2026-10-23 | 5aca2c5 | BarcodeService, HardwareScannerListener (<50ms burst buffer), MobileScanner viewfinder, acoustic/haptic feedback, /debug/scan-test screen, verified on Infinix X6870, 200 tests green |
 | 2.5 | 2026-10-23 | 16866d5 | StockRepository, StockService, F4 fixture (147 stock, 735.00 EGP valuation), manual adjustment & damage sheets, S9 stock overview screen with KPI cards, verified on Infinix X6870, 209 tests green |
+| 2.6 | 2026-10-23 | 43b8d10 | CsvParserService (auto-detect delimiter, BOM strip, Arabic/EN headers), CsvImportService (transaction, auto-category, duplicate policy, audit), S22 screen wizard, 15 tests green (224 total). Device verify skipped — Android SDK junction broken (D: drive absent). |
 
 ## Tool inventory (fill at step 0.1)
 
@@ -145,7 +146,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ## Blockers
 
-_None._ (All environment prerequisites met and verified).
+- [2.6/device] Android SDK junction at `C:\Users\adham\AppData\Local\Android\Sdk` points to `D:\my programs\Android\Sdk` which doesn't exist (D: drive absent). APK build & device verification for step 2.6 skipped. **Owner to reconnect/reinstall Android SDK when D: drive available.** Steps from 3.1 onwards will attempt device verify if device is connected.
 
 ## Open questions for the user
 
