@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`2.5` — Stock service & stock screens (S8, S9, S10)**
+**`2.6` — CSV product import (S22)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -40,7 +40,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 2.2 Search & barcode normalization services (2026-10-23, d4f867a)
 - [x] 2.3 Products CRUD (2026-10-23, 7eb28fd)
 - [x] 2.4 Barcode input layer (2026-10-23, 5aca2c5)
-- [ ] 2.5 Stock service & stock screens
+- [x] 2.5 Stock service & stock screens (2026-10-23, 16866d5)
 - [ ] 2.6 CSV product import
 
 ### Phase 3 — Shifts & cash
@@ -117,6 +117,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2.2 | 2026-10-23 | d4f867a | TextNormalizer (Arabic Alef/Yeh/Teh marbuta/Tashkeel/Indic digits), BarcodeNormalizer, EAN-13/8 checksum, InternalBarcodeGenerator, F7 fixtures verified, 17 tests |
 | 2.3 | 2026-10-23 | 7eb28fd | Products CRUD, ProductWithDetails, multi-token & prefix query search, barcode cross-table uniqueness, S7 screen with Cairo Arabic RTL, opening stock, price change audit, verified on Infinix X6870, 182 tests green |
 | 2.4 | 2026-10-23 | 5aca2c5 | BarcodeService, HardwareScannerListener (<50ms burst buffer), MobileScanner viewfinder, acoustic/haptic feedback, /debug/scan-test screen, verified on Infinix X6870, 200 tests green |
+| 2.5 | 2026-10-23 | 16866d5 | StockRepository, StockService, F4 fixture (147 stock, 735.00 EGP valuation), manual adjustment & damage sheets, S9 stock overview screen with KPI cards, verified on Infinix X6870, 209 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
