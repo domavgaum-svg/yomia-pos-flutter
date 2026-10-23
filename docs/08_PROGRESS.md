@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`1.6` — Auth, roles, permissions, lock screen, users**
+**`B.1` — Apply visual identity (docs/12 §11)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -30,7 +30,10 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 1.3 Settings, feature flags, presets, counters
 - [x] 1.4 Audit log service
 - [x] 1.5 First-run setup wizard + app gate
-- [ ] 1.6 Auth, roles, permissions, lock screen, users
+- [x] 1.6 Auth, roles, permissions, lock screen, users (2026-10-23, 55033d9)
+
+### Brand identity application
+- [ ] B.1 Apply visual identity (docs/12 §11)
 
 ### Phase 2 — Catalog & stock
 - [ ] 2.1 Categories & units
@@ -108,6 +111,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 1.3 | 2026-10-23 | c471460 | SettingsRepository, FeatureFlags, retail & wholesale presets, gap-free CounterService, 16 tests |
 | 1.4 | 2026-10-23 | b70e4b1 | AuditService with transaction rollback, PII sanitization, paged filtered AuditRepository, 10 tests |
 | 1.5 | 2026-10-23 | e0cc701 | First-run setup wizard (6 steps), PBKDF2 PIN hashing & salt, recovery code, mode presets apply, app gate routing, verified on Infinix X6870, 98 tests total |
+| 1.6 | 2026-10-23 | 55033d9 | User roles, permissions matrix, UserRepository, AuthService, PBKDF2 lockout schedule, S2 Lock screen, S19 Users management, 122 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
