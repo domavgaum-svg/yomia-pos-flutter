@@ -115,3 +115,9 @@
 | `build_runner` | 2.16.2 | Codegen tool (dev) |
 | `mocktail` | 1.0.5 | Unit test mocking (dev) |
 | `flutter_lints` | 6.0.0 | Static analysis linter (dev) |
+
+
+## ADR-018 — Database schema v1 target implementation & validation — accepted — 2026-10-23
+**Context:** Step 1.2 requires all 22 database tables defined in Drift, strictly matching `docs/02_DATABASE_SCHEMA.md`, with zero `double` types, epoch UTC converters, PRAGMA checks, partial unique index for single open shift per device, and seed data.
+**Decision:** Implemented all tables in `lib/core/db/tables/`, customConstraints with explicit `NOT NULL CHECK` expressions to satisfy Drift static analysis and SQLite runtime, partial unique index `uq_one_open_shift` created via `beforeOpen`, seed data for 10 units, category "عام", and 4 counters. Generated Drift schema dump into `drift_schemas/drift_schema_v1.json`.
+**Consequences:** Compile-time and runtime guarantees that all invariants (positive prices, positive/signed quantities, valid shift states, valid cash/ledger amounts) are enforced at SQLite level. All 20 schema unit tests pass. Schema dump is ready for migration validation.
