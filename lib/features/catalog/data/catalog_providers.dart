@@ -8,6 +8,8 @@ import '../domain/models/catalog_models.dart';
 import '../domain/models/product_models.dart';
 import '../domain/services/barcode_service.dart';
 import '../domain/services/catalog_service.dart';
+import '../domain/services/csv_import_service.dart';
+import '../domain/services/csv_parser_service.dart';
 import '../domain/services/product_service.dart';
 import 'category_repository.dart';
 import 'product_repository.dart';
@@ -125,4 +127,19 @@ final productStockMovementsFamily =
     FutureProvider.family<List<StockMovement>, int>((ref, productId) {
   final repo = ref.watch(productRepositoryProvider);
   return repo.getProductStockMovements(productId);
+});
+
+final csvParserServiceProvider = Provider<CsvParserService>((ref) {
+  return const CsvParserService();
+});
+
+final csvImportServiceProvider = Provider<CsvImportService>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  final auditService = ref.watch(auditServiceProvider);
+  final parserService = ref.watch(csvParserServiceProvider);
+  return CsvImportService(
+    db: db,
+    auditService: auditService,
+    parserService: parserService,
+  );
 });

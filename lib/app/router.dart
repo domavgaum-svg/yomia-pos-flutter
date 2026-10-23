@@ -8,6 +8,7 @@ import '../core/settings/settings_providers.dart';
 import '../core/widgets/empty_state.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
+import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
@@ -93,6 +94,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/stock',
         builder: (context, state) => const StockOverviewScreen(),
+      ),
+      GoRoute(
+        path: '/products/import',
+        builder: (context, state) => const ProductCsvImportScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -190,6 +195,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
             subtitle: const Text('تصنيف المنتجات وتحديد وحدات البيع'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/categories-units'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.file_upload_outlined),
+            title: const Text('استيراد المنتجات (CSV / Excel)'),
+            subtitle: const Text('إدخال المنتجات والأسعار بكميات كبيرة دفعة واحدة'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/products/import'),
           ),
           const Divider(),
           ListTile(

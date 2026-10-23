@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -71,6 +72,11 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.file_upload_outlined),
+            tooltip: 'استيراد CSV',
+            onPressed: () => context.push('/products/import'),
+          ),
           IconButton(
             icon: const Icon(Icons.add),
             tooltip: l10n.addProduct,

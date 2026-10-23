@@ -7,6 +7,7 @@ abstract final class AuditActions {
   static const String productCreate = 'product.create';
   static const String productUpdate = 'product.update';
   static const String productPriceChange = 'product.price_change';
+  static const String productImportCsv = 'product.import_csv';
   static const String categoryCreate = 'category.create';
   static const String categoryUpdate = 'category.update';
   static const String categoryDeactivate = 'category.deactivate';
