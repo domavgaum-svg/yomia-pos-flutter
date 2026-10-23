@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`1.5` — First-run setup wizard + app gate**
+**`1.6` — Auth, roles, permissions, lock screen, users**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -29,7 +29,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 1.2 Database schema v1 (full target schema)
 - [x] 1.3 Settings, feature flags, presets, counters
 - [x] 1.4 Audit log service
-- [ ] 1.5 First-run setup wizard + app gate
+- [x] 1.5 First-run setup wizard + app gate
 - [ ] 1.6 Auth, roles, permissions, lock screen, users
 
 ### Phase 2 — Catalog & stock
@@ -107,6 +107,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 1.2 | 2026-10-23 | e803e2a | Drift DB schema v1 with all 22 tables, constraints, partial unique index, seed data, ERD, and 20 tests |
 | 1.3 | 2026-10-23 | c471460 | SettingsRepository, FeatureFlags, retail & wholesale presets, gap-free CounterService, 16 tests |
 | 1.4 | 2026-10-23 | b70e4b1 | AuditService with transaction rollback, PII sanitization, paged filtered AuditRepository, 10 tests |
+| 1.5 | 2026-10-23 | e0cc701 | First-run setup wizard (6 steps), PBKDF2 PIN hashing & salt, recovery code, mode presets apply, app gate routing, verified on Infinix X6870, 98 tests total |
 
 ## Tool inventory (fill at step 0.1)
 
