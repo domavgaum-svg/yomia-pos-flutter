@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`2.4` — Barcode input layer**
+**`2.5` — Stock service & stock screens (S8, S9, S10)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -39,7 +39,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 2.1 Categories & units (2026-10-23, c88268e)
 - [x] 2.2 Search & barcode normalization services (2026-10-23, d4f867a)
 - [x] 2.3 Products CRUD (2026-10-23, 7eb28fd)
-- [ ] 2.4 Barcode input layer
+- [x] 2.4 Barcode input layer (2026-10-23, 5aca2c5)
 - [ ] 2.5 Stock service & stock screens
 - [ ] 2.6 CSV product import
 
@@ -116,6 +116,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2.1 | 2026-10-23 | c88268e | Categories & Units repositories, services, S8 screens with tabs, Add/Edit sheets, normalization, immutability of system units, verified on Infinix X6870, 152 tests green |
 | 2.2 | 2026-10-23 | d4f867a | TextNormalizer (Arabic Alef/Yeh/Teh marbuta/Tashkeel/Indic digits), BarcodeNormalizer, EAN-13/8 checksum, InternalBarcodeGenerator, F7 fixtures verified, 17 tests |
 | 2.3 | 2026-10-23 | 7eb28fd | Products CRUD, ProductWithDetails, multi-token & prefix query search, barcode cross-table uniqueness, S7 screen with Cairo Arabic RTL, opening stock, price change audit, verified on Infinix X6870, 182 tests green |
+| 2.4 | 2026-10-23 | 5aca2c5 | BarcodeService, HardwareScannerListener (<50ms burst buffer), MobileScanner viewfinder, acoustic/haptic feedback, /debug/scan-test screen, verified on Infinix X6870, 200 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
