@@ -6,6 +6,7 @@ import '../../../../core/db/app_database.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../domain/models/catalog_models.dart';
 import '../domain/models/product_models.dart';
+import '../domain/services/barcode_service.dart';
 import '../domain/services/catalog_service.dart';
 import '../domain/services/product_service.dart';
 import 'category_repository.dart';
@@ -58,6 +59,11 @@ final productServiceProvider = Provider<ProductService>((ref) {
     auditService: auditService,
     permissionService: permService,
   );
+});
+
+final barcodeServiceProvider = Provider<BarcodeService>((ref) {
+  final productRepo = ref.watch(productRepositoryProvider);
+  return BarcodeService(productRepository: productRepo);
 });
 
 /// Streams all categories with their product count (including inactive).

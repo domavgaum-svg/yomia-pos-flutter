@@ -9,6 +9,7 @@ import '../core/widgets/empty_state.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
+import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
@@ -83,6 +84,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/categories-units',
         builder: (context, state) => const CategoriesUnitsScreen(),
+      ),
+      GoRoute(
+        path: '/debug/scan-test',
+        builder: (context, state) => const ScanTestScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -180,6 +185,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
             subtitle: const Text('تصنيف المنتجات وتحديد وحدات البيع'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/categories-units'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.qr_code_scanner),
+            title: const Text('اختبار قارئ الباركود (تجريبي)'),
+            subtitle: const Text('اختبار كاميرا الموبايل وقارئ USB/Bluetooth'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/debug/scan-test'),
           ),
           const Divider(),
           const ListTile(

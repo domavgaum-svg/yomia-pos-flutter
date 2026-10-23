@@ -260,6 +260,40 @@ class ProductRepository {
     return null;
   }
 
+  /// Looks up a barcode and returns the matched product, optional package, and normalized barcode.
+  Future<({ProductWithDetails product, ProductPackage? package, String matchedBarcode})?> lookupBarcode(
+    String barcode,
+  ) async {
+    final cleanBarcode = BarcodeNormalizer.normalize(barcode);
+    if (cleanBarcode.isEmpty) return null;
+
+    // 1. Direct barcode match in product_barcodes
+    final barcodeRow = await (_db.select(_db.productBarcodes)
+          ..where((b) => b.barcode.equals(cleanBarcode)))
+        .getSingleOrNull();
+
+    if (barcodeRow != null) {
+      final product = await getProductById(barcodeRow.productId);
+      if (product != null) {
+        return (product: product, package: null, matchedBarcode: cleanBarcode);
+      }
+    }
+
+    // 2. Package / carton match in product_packages
+    final packageRow = await (_db.select(_db.productPackages)
+          ..where((p) => p.barcode.equals(cleanBarcode)))
+        .getSingleOrNull();
+
+    if (packageRow != null) {
+      final product = await getProductById(packageRow.productId);
+      if (product != null) {
+        return (product: product, package: packageRow, matchedBarcode: cleanBarcode);
+      }
+    }
+
+    return null;
+  }
+
   /// Queries products using [ProductFilter] with pagination, search, category, and stock filters.
   Future<List<ProductWithDetails>> queryProducts(ProductFilter filter) async {
     final stockExpr = const CustomExpression<int>(
