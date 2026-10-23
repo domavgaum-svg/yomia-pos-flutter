@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`2.3` — Products CRUD**
+**`2.4` — Barcode input layer**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -38,7 +38,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 2 — Catalog & stock
 - [x] 2.1 Categories & units (2026-10-23, c88268e)
 - [x] 2.2 Search & barcode normalization services (2026-10-23, d4f867a)
-- [ ] 2.3 Products CRUD
+- [x] 2.3 Products CRUD (2026-10-23, 7eb28fd)
 - [ ] 2.4 Barcode input layer
 - [ ] 2.5 Stock service & stock screens
 - [ ] 2.6 CSV product import
@@ -115,6 +115,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | B.1 | 2026-10-23 | 283ccd4 | Brand identity Yomia (يومية), BrandColors/BrandTokens, BrandMark/BrandLockup/BrandCheck vector widgets, Android adaptive launcher icons, Cairo typography, verified on Infinix X6870, 129 tests green |
 | 2.1 | 2026-10-23 | c88268e | Categories & Units repositories, services, S8 screens with tabs, Add/Edit sheets, normalization, immutability of system units, verified on Infinix X6870, 152 tests green |
 | 2.2 | 2026-10-23 | d4f867a | TextNormalizer (Arabic Alef/Yeh/Teh marbuta/Tashkeel/Indic digits), BarcodeNormalizer, EAN-13/8 checksum, InternalBarcodeGenerator, F7 fixtures verified, 17 tests |
+| 2.3 | 2026-10-23 | 7eb28fd | Products CRUD, ProductWithDetails, multi-token & prefix query search, barcode cross-table uniqueness, S7 screen with Cairo Arabic RTL, opening stock, price change audit, verified on Infinix X6870, 182 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
