@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
+import '../money/money.dart';
 
 class MoneyText extends StatelessWidget {
   const MoneyText({
@@ -12,6 +13,26 @@ class MoneyText extends StatelessWidget {
     this.showCurrency = true,
   });
 
+  factory MoneyText.fromMoney(
+    Money money, {
+    Key? key,
+    TextStyle? style,
+    double fontSize = 20,
+    FontWeight fontWeight = FontWeight.bold,
+    Color? color,
+    bool showCurrency = true,
+  }) {
+    return MoneyText(
+      key: key,
+      piasters: money.piasters,
+      style: style,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      showCurrency: showCurrency,
+    );
+  }
+
   final int piasters;
   final TextStyle? style;
   final double fontSize;
@@ -21,15 +42,8 @@ class MoneyText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isNegative = piasters < 0;
-    final absPiasters = piasters.abs();
-    final pounds = absPiasters ~/ 100;
-    final remainingPiasters = absPiasters % 100;
-
-    // Format with thousands separator
-    final poundStr = _formatThousands(pounds);
-    final piasterStr = remainingPiasters.toString().padLeft(2, '0');
-    final formattedNumber = '${isNegative ? '-' : ''}$poundStr.$piasterStr';
+    final money = Money(piasters);
+    final formattedNumber = money.formatPounds();
 
     final textStyle = style ??
         TextStyle(
@@ -58,18 +72,5 @@ class MoneyText extends StatelessWidget {
       ),
       textDirection: TextDirection.rtl,
     );
-  }
-
-  static String _formatThousands(int number) {
-    final str = number.toString();
-    final buffer = StringBuffer();
-    final len = str.length;
-    for (var i = 0; i < len; i++) {
-      if (i > 0 && (len - i) % 3 == 0) {
-        buffer.write(',');
-      }
-      buffer.write(str[i]);
-    }
-    return buffer.toString();
   }
 }
