@@ -10,10 +10,16 @@ import 'package:kashir_pos/core/widgets/money_text.dart';
 
 void main() {
   group('App Shell & Navigation Tests', () {
-    testWidgets('App boots into retail shell with Arabic RTL and 4 tabs', (tester) async {
+    testWidgets('App boots into retail shell with Arabic RTL and 4 tabs',
+        (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: KashirApp(),
+        ProviderScope(
+          overrides: [
+            appStateProvider.overrideWithValue(
+              const AppState(setupCompleted: true, isAuthenticated: true),
+            ),
+          ],
+          child: const KashirApp(),
         ),
       );
       await tester.pumpAndSettle();
@@ -34,10 +40,16 @@ void main() {
       expect(directionality.textDirection, equals(TextDirection.rtl));
     });
 
-    testWidgets('Tapping navigation tabs switches branch screens', (tester) async {
+    testWidgets('Tapping navigation tabs switches branch screens',
+        (tester) async {
       await tester.pumpWidget(
-        const ProviderScope(
-          child: KashirApp(),
+        ProviderScope(
+          overrides: [
+            appStateProvider.overrideWithValue(
+              const AppState(setupCompleted: true, isAuthenticated: true),
+            ),
+          ],
+          child: const KashirApp(),
         ),
       );
       await tester.pumpAndSettle();
@@ -58,7 +70,8 @@ void main() {
       expect(find.text('المزيد'), findsWidgets);
     });
 
-    testWidgets('Router redirects to /setup when setupCompleted is false', (tester) async {
+    testWidgets('Router redirects to /setup when setupCompleted is false',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -71,10 +84,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('تهيئة النظام'), findsOneWidget);
+      expect(find.text('أهلاً بك في كاشير'), findsOneWidget);
     });
 
-    testWidgets('Router redirects to /lock when not authenticated', (tester) async {
+    testWidgets('Router redirects to /lock when not authenticated',
+        (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -92,15 +106,17 @@ void main() {
   });
 
   group('Shared Widgets Tests', () {
-    testWidgets('MoneyText formats piasters correctly with thousands and currency', (tester) async {
+    testWidgets(
+        'MoneyText formats piasters correctly with thousands and currency',
+        (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: Column(
               children: [
                 MoneyText(piasters: 125000), // 1,250.00
-                MoneyText(piasters: 50),     // 0.50
-                MoneyText(piasters: -1500),  // -15.00
+                MoneyText(piasters: 50), // 0.50
+                MoneyText(piasters: -1500), // -15.00
               ],
             ),
           ),
@@ -113,7 +129,8 @@ void main() {
       expect(find.textContaining('ج.م'), findsWidgets);
     });
 
-    testWidgets('AppButton renders text and triggers callback', (tester) async {
+    testWidgets('AppButton renders text and triggers callback',
+        (tester) async {
       var pressed = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -130,7 +147,8 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('EmptyState displays title, subtitle, and executes action', (tester) async {
+    testWidgets('EmptyState displays title, subtitle, and executes action',
+        (tester) async {
       var actionFired = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -151,7 +169,9 @@ void main() {
       expect(actionFired, isTrue);
     });
 
-    testWidgets('ConfirmDialog returns true on confirm and false on cancel', (tester) async {
+    testWidgets(
+        'ConfirmDialog returns true on confirm and false on cancel',
+        (tester) async {
       bool? result;
       await tester.pumpWidget(
         MaterialApp(

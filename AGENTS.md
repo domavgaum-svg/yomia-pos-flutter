@@ -39,6 +39,7 @@ Out of scope for this repo: the third client's ordering/delivery app (separate p
 | `docs/08_PROGRESS.md` | **State.** Current step pointer, step statuses, blockers, backlog. |
 | `docs/09_DECISIONS.md` | Decision log (ADR). Append new decisions here. |
 | `docs/10_PILOT_FEEDBACK.md` | Template/log for client feedback. |
+| `docs/12_BRAND_IDENTITY.md` | **Name (يومية / Yomia), logo, colours, typography, microcopy, step B.1.** Assets in `assets/brand/`. |
 | `docs/11_AUTONOMY_MODE.md` | **Autonomous mode: permissions, no-stop loop, blockers. Overrides §4.10 and §5.** |
 
 ## 3. Session start protocol (mandatory)
@@ -48,7 +49,10 @@ Out of scope for this repo: the third client's ordering/delivery app (separate p
 3. Open that step in `docs/07_ROADMAP.md`, and read every doc section it references.
 4. Skim `docs/09_DECISIONS.md` for anything that affects the step.
 5. Run `git status` and `git branch`. Working tree must be clean; if not, understand why before continuing.
-6. Tell the user (in Arabic, one or two lines) which step you are starting. Then work.
+6. **Brand rule:** if `docs/12_BRAND_IDENTITY.md` exists and `docs/08_PROGRESS.md` has no row for step `B.1`, insert
+   `- [ ] B.1 Apply visual identity (docs/12 §11)` **immediately after the current step** and make it the new CURRENT STEP
+   (it is small and must be done before further UI work). Use the brand tokens (colours, fonts, copy) in every screen built afterwards.
+7. Tell the user (in Arabic, one or two lines) which step you are starting. Then work.
 
 ## 4. The step loop
 
@@ -144,6 +148,7 @@ Do not ask the user about technical details they cannot judge.
 
 - Talk to the user in **simple Egyptian Arabic**, short and clear. The user is learning-by-building; explain
   *why* briefly when a choice matters, but do not lecture.
+- App name is **يومية / Yomia** (see `docs/12`); "Kashir" was only a working title.
 - Code, identifiers, commit messages, and `docs/` are in **English**. UI strings are Arabic (primary) + English (ARB).
 - Use "آجل" for credit sales, "وردية" for shift, "جرد" for stock count, "مرتجع" for return.
 

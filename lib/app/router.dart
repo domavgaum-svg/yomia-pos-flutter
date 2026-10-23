@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
+import '../core/settings/settings_keys.dart';
+import '../core/settings/settings_providers.dart';
 import '../core/widgets/app_button.dart';
 import '../core/widgets/empty_state.dart';
+import '../features/setup/presentation/setup_screen.dart';
 import 'shell/retail_shell.dart';
 
 class AppState {
@@ -16,7 +20,13 @@ class AppState {
 }
 
 final appStateProvider = Provider<AppState>((ref) {
-  return const AppState();
+  final repo = ref.watch(settingsRepositoryProvider);
+  ref.watch(featureFlagsStreamProvider);
+  final isSetup = repo.getBool(SettingsKeys.setupCompleted);
+  return AppState(
+    setupCompleted: isSetup,
+    isAuthenticated: true,
+  );
 });
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -39,11 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/setup',
-        builder: (context, state) => const _PlaceholderScreen(
-          title: 'تهيئة النظام',
-          subtitle: 'معالج الإعداد الأولي للمحل (Setup Wizard)',
-          icon: Icons.storefront_outlined,
-        ),
+        builder: (context, state) => const SetupScreen(),
       ),
       GoRoute(
         path: '/lock',
@@ -54,11 +60,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.lock_rounded, size: 64, color: Color(0xFF0F766E)),
+                  const Icon(Icons.lock_rounded,
+                      size: 64, color: Color(0xFF0F766E)),
                   const SizedBox(height: 16),
                   const Text(
                     'شاشة القفل',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                    style:
+                        TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   const Text('أدخل الرقم السري للمتابعة'),
@@ -123,7 +131,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/more',
                 builder: (context, state) => const _PlaceholderScreen(
                   title: 'المزيد',
-                  subtitle: 'الفواتير، الإعدادات، النسخ الاحتياطي، والمستخدمين',
+                  subtitle:
+                      'الفواتير، الإعدادات، النسخ الاحتياطي، والمستخدمين',
                   icon: Icons.more_horiz,
                 ),
               ),
