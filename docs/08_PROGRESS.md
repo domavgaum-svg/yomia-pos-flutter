@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`0.2` — Create project & repository**
+**`0.3` — Dependencies, lints, folder skeleton**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -19,7 +19,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 0 — Environment & skeleton
 - [x] 0.1 Verify the development environment
-- [ ] 0.2 Create project & repository
+- [x] 0.2 Create project & repository
 - [ ] 0.3 Dependencies, lints, folder skeleton
 - [ ] 0.4 App shell: theme, RTL, localization, router
 - [ ] 0.5 Logging, errors, clock, ids
@@ -99,6 +99,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 |---|---|---|---|
 | — | — | — | project docs created 2026-10-23 |
 | 0.1 | 2026-10-23 | — | Flutter 3.47.7 & Dart 3.13.5 installed, Android licenses accepted, Infinix X6870 connected, tool inventory verified |
+| 0.2 | 2026-10-23 | dd19df1 | Project created, .gitignore & AndroidManifest configured, APK built & installed & launched on Infinix X6870 |
 
 ## Tool inventory (fill at step 0.1)
 
