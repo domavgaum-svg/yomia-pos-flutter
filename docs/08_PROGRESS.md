@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`3.3` — Shift guard integration**
+**`4.1` — Cart domain & calculator**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -46,7 +46,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 3 — Shifts & cash
 - [x] 3.1 Shift service (2026-10-24, 6613094)
 - [x] 3.2 Shift & cash movements screens (2026-10-24, c367a68)
-- [ ] 3.3 Shift guard integration
+- [x] 3.3 Shift guard integration (2026-10-24, a0c9b64)
 
 ### Phase 4 — Retail POS
 - [ ] 4.1 Cart domain & calculator
@@ -121,6 +121,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 2.6 | 2026-10-23 | 43b8d10 | CsvParserService (auto-detect delimiter, BOM strip, Arabic/EN headers), CsvImportService (transaction, auto-category, duplicate policy, audit), S22 screen wizard, 15 tests green (224 total). Device verify skipped — Android SDK junction broken (D: drive absent). |
 | 3.1 | 2026-10-24 | 6613094 | ShiftService & ShiftRepository, F2 numeric fixtures & variants (1,825.50 EGP expected, -5.50 shortage), transaction atomicity, permissions, 24h banner flag, 23 tests green (247 total). |
 | 3.2 | 2026-10-24 | c367a68 | ShiftScreen S3 (open, active KPI cards, 24h banner, movements list), CashMovementSheet, CloseShiftSheet with live difference, ZReportSheet, PastShiftsView, shell shift chip integration, 249 tests green. |
+| 3.3 | 2026-10-24 | a0c9b64 | ShiftGuard domain helper (Golden Rule 7 enforcement), NoOpenShiftException, ShiftGuardWidget UI gate with Arabic prompt, Sale screen route integration, 8 tests green (257 total). |
 
 ## Tool inventory (fill at step 0.1)
 
