@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`2.2` — Search & barcode normalization services**
+**`2.3` — Products CRUD**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -37,7 +37,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 2 — Catalog & stock
 - [x] 2.1 Categories & units (2026-10-23, c88268e)
-- [ ] 2.2 Search & barcode normalization services
+- [x] 2.2 Search & barcode normalization services (2026-10-23, d4f867a)
 - [ ] 2.3 Products CRUD
 - [ ] 2.4 Barcode input layer
 - [ ] 2.5 Stock service & stock screens
@@ -114,6 +114,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 1.6 | 2026-10-23 | 55033d9 | User roles, permissions matrix, UserRepository, AuthService, PBKDF2 lockout schedule, S2 Lock screen, S19 Users management, 122 tests green |
 | B.1 | 2026-10-23 | 283ccd4 | Brand identity Yomia (يومية), BrandColors/BrandTokens, BrandMark/BrandLockup/BrandCheck vector widgets, Android adaptive launcher icons, Cairo typography, verified on Infinix X6870, 129 tests green |
 | 2.1 | 2026-10-23 | c88268e | Categories & Units repositories, services, S8 screens with tabs, Add/Edit sheets, normalization, immutability of system units, verified on Infinix X6870, 152 tests green |
+| 2.2 | 2026-10-23 | d4f867a | TextNormalizer (Arabic Alef/Yeh/Teh marbuta/Tashkeel/Indic digits), BarcodeNormalizer, EAN-13/8 checksum, InternalBarcodeGenerator, F7 fixtures verified, 17 tests |
 
 ## Tool inventory (fill at step 0.1)
 
