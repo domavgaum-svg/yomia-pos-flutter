@@ -158,4 +158,59 @@ class ReportService {
     );
     return reportRepo.getShiftsInPeriod(period);
   }
+
+  /// Retrieves full Z-Report details for [shiftId].
+  Future<ZReportData> getShiftReportData(int shiftId) {
+    return reportRepo.getShiftReportData(shiftId);
+  }
+
+  /// Retrieves aggregated data for Day Report PDF over [periodType].
+  Future<DayReportData> getDayReportData({
+    ReportPeriodType periodType = ReportPeriodType.today,
+    DateTime? customStart,
+    DateTime? customEnd,
+    UserRole userRole = UserRole.owner,
+  }) async {
+    final period = resolvePeriod(
+      periodType,
+      customStart: customStart,
+      customEnd: customEnd,
+    );
+
+    final rawDayReport = await reportRepo.getDayReportData(period);
+    final metrics = await getDashboardMetrics(
+      periodType: periodType,
+      customStart: customStart,
+      customEnd: customEnd,
+      userRole: userRole,
+    );
+
+    final flags = settingsRepo.getFeatureFlags();
+    final canViewCosts = permissionService.hasPermission(
+      role: userRole,
+      permission: Permission.viewCostPricesProfit,
+      flags: flags,
+    );
+
+    final sanitizedTopProducts = canViewCosts
+        ? rawDayReport.topProducts
+        : rawDayReport.topProducts
+            .map((p) => TopProductMetric(
+                  productId: p.productId,
+                  productName: p.productName,
+                  unitName: p.unitName,
+                  soldQtyMilli: p.soldQtyMilli,
+                  revenue: p.revenue,
+                  profit: null,
+                ))
+            .toList();
+
+    return DayReportData(
+      period: period,
+      metrics: metrics,
+      shifts: rawDayReport.shifts,
+      topProducts: sanitizedTopProducts,
+      expenses: rawDayReport.expenses,
+    );
+  }
 }

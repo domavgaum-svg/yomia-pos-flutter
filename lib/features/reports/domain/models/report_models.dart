@@ -198,3 +198,121 @@ class ShiftReportItem {
   final Money? countedCash;
   final Money? difference;
 }
+
+@immutable
+class CashMovementItem {
+  const CashMovementItem({
+    required this.amount,
+    required this.reason,
+    required this.createdAt,
+  });
+
+  final Money amount;
+  final String reason;
+  final DateTime createdAt;
+}
+
+@immutable
+class DebtPaymentItem {
+  const DebtPaymentItem({
+    required this.amount,
+    this.customerName,
+    required this.createdAt,
+  });
+
+  final Money amount;
+  final String? customerName;
+  final DateTime createdAt;
+}
+
+@immutable
+class ZReportData {
+  const ZReportData({
+    required this.shiftId,
+    required this.deviceId,
+    required this.openerName,
+    required this.openedAt,
+    this.closedAt,
+    required this.status,
+    this.note,
+    required this.openingCash,
+    required this.expectedCash,
+    this.countedCash,
+    this.difference,
+    required this.salesCount,
+    required this.grossSales,
+    required this.cashCollectedOnSales,
+    required this.creditSold,
+    required this.partialSalesCount,
+    required this.returnsCount,
+    required this.returnTotal,
+    required this.cashRefundedOnReturns,
+    required this.voidsCount,
+    required this.voidsTotal,
+    required this.expenses,
+    required this.withdrawals,
+    required this.deposits,
+    required this.debtPayments,
+    required this.topProducts,
+  });
+
+  final int shiftId;
+  final String deviceId;
+  final String openerName;
+  final DateTime openedAt;
+  final DateTime? closedAt;
+  final String status;
+  final String? note;
+  final Money openingCash;
+  final Money expectedCash;
+  final Money? countedCash;
+  final Money? difference;
+
+  // Invoices summary
+  final int salesCount;
+  final Money grossSales;
+  final Money cashCollectedOnSales;
+  final Money creditSold;
+  final int partialSalesCount;
+  final int returnsCount;
+  final Money returnTotal;
+  final Money cashRefundedOnReturns;
+  final int voidsCount;
+  final Money voidsTotal;
+
+  // Movements breakdown
+  final List<CashMovementItem> expenses;
+  final List<CashMovementItem> withdrawals;
+  final List<CashMovementItem> deposits;
+  final List<DebtPaymentItem> debtPayments;
+
+  // Top products in shift
+  final List<TopProductMetric> topProducts;
+
+  Money get totalExpenses =>
+      Money(expenses.fold(0, (sum, item) => sum + item.amount.piasters));
+  Money get totalWithdrawals =>
+      Money(withdrawals.fold(0, (sum, item) => sum + item.amount.piasters));
+  Money get totalDeposits =>
+      Money(deposits.fold(0, (sum, item) => sum + item.amount.piasters));
+  Money get totalDebtCollected =>
+      Money(debtPayments.fold(0, (sum, item) => sum + item.amount.piasters));
+  Money get netSales => Money(grossSales.piasters - returnTotal.piasters);
+}
+
+@immutable
+class DayReportData {
+  const DayReportData({
+    required this.period,
+    required this.metrics,
+    required this.shifts,
+    required this.topProducts,
+    required this.expenses,
+  });
+
+  final BusinessPeriod period;
+  final DashboardMetrics metrics;
+  final List<ShiftReportItem> shifts;
+  final List<TopProductMetric> topProducts;
+  final List<CashMovementItem> expenses;
+}

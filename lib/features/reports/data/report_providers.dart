@@ -6,6 +6,7 @@ import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/utils/providers.dart';
 import '../domain/models/report_models.dart';
+import '../domain/services/report_pdf_service.dart';
 import '../domain/services/report_service.dart';
 import 'report_repository.dart';
 
@@ -97,3 +98,29 @@ final shiftsInPeriodProvider =
   final periodType = ref.watch(selectedReportPeriodTypeProvider);
   return reportService.getShiftsInPeriod(periodType: periodType);
 });
+
+final reportPdfServiceProvider = Provider<ReportPdfService>((ref) {
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  return ReportPdfService(settingsRepo: settingsRepo);
+});
+
+final shiftZReportDataProvider =
+    FutureProvider.family<ZReportData, int>((ref, shiftId) async {
+  final reportService = ref.watch(reportServiceProvider);
+  return reportService.getShiftReportData(shiftId);
+});
+
+final dayReportDataProvider = FutureProvider<DayReportData>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(selectedReportPeriodTypeProvider);
+  final currentUser = ref.watch(currentUserProvider);
+  final role = currentUser != null
+      ? UserRole.fromValue(currentUser.role)
+      : UserRole.owner;
+
+  return reportService.getDayReportData(
+    periodType: periodType,
+    userRole: role,
+  );
+});
+

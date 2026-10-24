@@ -420,6 +420,232 @@ class ReportRepository {
 
     return items;
   }
+
+  /// Returns full Z-Report metrics and breakdown for a single [shiftId].
+  Future<ZReportData> getShiftReportData(int shiftId) async {
+    // 1. Shift record with opener user
+    final shiftQuery = db.select(db.shifts).join([
+      innerJoin(
+        db.users,
+        db.users.id.equalsExp(db.shifts.openedBy),
+      ),
+    ])..where(db.shifts.id.equals(shiftId));
+
+    final shiftRow = await shiftQuery.getSingleOrNull();
+    if (shiftRow == null) {
+      throw StateError('Shift #$shiftId not found');
+    }
+
+    final shift = shiftRow.readTable(db.shifts);
+    final user = shiftRow.readTable(db.users);
+
+    // 2. Invoices in this shift
+    final invoices = await (db.select(db.invoices)
+          ..where((tbl) => tbl.shiftId.equals(shiftId)))
+        .get();
+
+    int salesCount = 0;
+    int grossSales = 0;
+    int cashCollectedOnSales = 0;
+    int creditSold = 0;
+    int partialSalesCount = 0;
+    int returnsCount = 0;
+    int returnTotal = 0;
+    int cashRefundedOnReturns = 0;
+    int voidsCount = 0;
+    int voidsTotal = 0;
+
+    for (final inv in invoices) {
+      if (inv.status == 'voided') {
+        voidsCount++;
+        voidsTotal += inv.total;
+        continue;
+      }
+
+      if (inv.type == 'sale') {
+        salesCount++;
+        grossSales += inv.total;
+        cashCollectedOnSales += inv.paidAmount;
+        creditSold += inv.creditAmount;
+        if (inv.paidAmount > 0 && inv.creditAmount > 0) {
+          partialSalesCount++;
+        }
+      } else if (inv.type == 'return') {
+        returnsCount++;
+        returnTotal += inv.total;
+        cashRefundedOnReturns += inv.paidAmount;
+      }
+    }
+
+    // 3. Cash movements in this shift
+    final movements = await (db.select(db.cashMovements)
+          ..where((tbl) => tbl.shiftId.equals(shiftId))
+          ..orderBy([(tbl) => OrderingTerm.asc(tbl.createdAt)]))
+        .get();
+
+    final expenses = <CashMovementItem>[];
+    final withdrawals = <CashMovementItem>[];
+    final deposits = <CashMovementItem>[];
+
+    for (final m in movements) {
+      final item = CashMovementItem(
+        amount: Money(m.amount),
+        reason: m.reason,
+        createdAt: m.createdAt,
+      );
+      switch (m.type) {
+        case 'expense':
+          expenses.add(item);
+          break;
+        case 'withdrawal':
+          withdrawals.add(item);
+          break;
+        case 'deposit':
+          deposits.add(item);
+          break;
+      }
+    }
+
+    // 4. Customer debt payments collected during shift
+    final ledgerQuery = db.select(db.customerLedger).join([
+      leftOuterJoin(
+        db.customers,
+        db.customers.id.equalsExp(db.customerLedger.customerId),
+      ),
+    ])
+      ..where(
+        db.customerLedger.shiftId.equals(shiftId) &
+            db.customerLedger.type.equals('payment'),
+      )
+      ..orderBy([OrderingTerm.asc(db.customerLedger.createdAt)]);
+
+    final ledgerRows = await ledgerQuery.get();
+    final debtPayments = <DebtPaymentItem>[];
+
+    for (final row in ledgerRows) {
+      final entry = row.readTable(db.customerLedger);
+      final customer = row.readTableOrNull(db.customers);
+      debtPayments.add(
+        DebtPaymentItem(
+          amount: Money(-entry.amount),
+          customerName: customer?.name,
+          createdAt: entry.createdAt,
+        ),
+      );
+    }
+
+    // 5. Top 5 products sold in this shift
+    final itemsQuery = db.select(db.invoiceItems).join([
+      innerJoin(
+        db.invoices,
+        db.invoices.id.equalsExp(db.invoiceItems.invoiceId),
+      ),
+    ])
+      ..where(
+        db.invoices.shiftId.equals(shiftId) &
+            db.invoices.status.isNotValue('voided'),
+      );
+
+    final itemRows = await itemsQuery.get();
+    final productAggregates = <int, _ProductAgg>{};
+
+    for (final row in itemRows) {
+      final item = row.readTable(db.invoiceItems);
+      final inv = row.readTable(db.invoices);
+      final isSale = inv.type == 'sale';
+      final factor = isSale ? 1 : -1;
+
+      final agg = productAggregates.putIfAbsent(
+        item.productId,
+        () => _ProductAgg(
+          productId: item.productId,
+          productName: item.productName,
+          unitName: item.unitName,
+        ),
+      );
+
+      agg.soldQtyMilli += item.qtyMilli * factor;
+      agg.revenuePiasters += item.lineTotal * factor;
+      final itemCost = ((item.baseQtyMilli * item.unitCost) + 500) ~/ 1000;
+      agg.profitPiasters += (item.lineTotal - itemCost) * factor;
+    }
+
+    final topList = productAggregates.values.map((agg) {
+      return TopProductMetric(
+        productId: agg.productId,
+        productName: agg.productName,
+        unitName: agg.unitName,
+        soldQtyMilli: agg.soldQtyMilli,
+        revenue: Money(agg.revenuePiasters),
+        profit: Money(agg.profitPiasters),
+      );
+    }).toList();
+
+    topList.sort((a, b) => b.revenue.piasters.compareTo(a.revenue.piasters));
+    final top5 = topList.take(5).toList();
+
+    return ZReportData(
+      shiftId: shift.id,
+      deviceId: shift.deviceId,
+      openerName: user.name,
+      openedAt: shift.openedAt,
+      closedAt: shift.closedAt,
+      status: shift.status,
+      note: shift.note,
+      openingCash: Money(shift.openingCash),
+      expectedCash: Money(shift.expectedCash ?? shift.openingCash),
+      countedCash: shift.countedCash != null ? Money(shift.countedCash!) : null,
+      difference: shift.difference != null ? Money(shift.difference!) : null,
+      salesCount: salesCount,
+      grossSales: Money(grossSales),
+      cashCollectedOnSales: Money(cashCollectedOnSales),
+      creditSold: Money(creditSold),
+      partialSalesCount: partialSalesCount,
+      returnsCount: returnsCount,
+      returnTotal: Money(returnTotal),
+      cashRefundedOnReturns: Money(cashRefundedOnReturns),
+      voidsCount: voidsCount,
+      voidsTotal: Money(voidsTotal),
+      expenses: expenses,
+      withdrawals: withdrawals,
+      deposits: deposits,
+      debtPayments: debtPayments,
+      topProducts: top5,
+    );
+  }
+
+  /// Returns aggregated data for the Day Report PDF over [period].
+  Future<DayReportData> getDayReportData(BusinessPeriod period) async {
+    final metrics = await computeDashboardMetrics(period);
+    final shifts = await getShiftsInPeriod(period);
+    final topProducts = await getTopProducts(period, limit: 10);
+
+    final expenseRows = await (db.select(db.cashMovements)
+          ..where(
+            (tbl) =>
+                tbl.type.equals('expense') &
+                tbl.createdAt.isBiggerOrEqualValue(period.startEpoch) &
+                tbl.createdAt.isSmallerThanValue(period.endEpoch),
+          )
+          ..orderBy([(tbl) => OrderingTerm.asc(tbl.createdAt)]))
+        .get();
+
+    final expenses = expenseRows.map((m) {
+      return CashMovementItem(
+        amount: Money(m.amount),
+        reason: m.reason,
+        createdAt: m.createdAt,
+      );
+    }).toList();
+
+    return DayReportData(
+      period: period,
+      metrics: metrics,
+      shifts: shifts,
+      topProducts: topProducts,
+      expenses: expenses,
+    );
+  }
 }
 
 class _ProductAgg {

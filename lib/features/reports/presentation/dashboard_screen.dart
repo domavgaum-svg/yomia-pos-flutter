@@ -10,6 +10,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../shifts/data/shift_providers.dart';
 import '../data/report_providers.dart';
 import '../domain/models/report_models.dart';
+import '../domain/services/report_pdf_builder.dart';
 import 'widgets/backup_reminder_banner.dart';
 import 'widgets/cashier_shift_view.dart';
 import 'widgets/kpi_grid.dart';
@@ -53,6 +54,12 @@ class DashboardScreen extends ConsumerWidget {
         ),
         centerTitle: false,
         actions: [
+          if (!isCashier)
+            IconButton(
+              icon: const Icon(Icons.picture_as_pdf),
+              tooltip: 'تقرير الفترة (PDF)',
+              onPressed: () => _showDayReportDialog(context, ref),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'تحديث البيانات',
@@ -86,6 +93,45 @@ class DashboardScreen extends ConsumerWidget {
     ref.invalidate(shiftsInPeriodProvider);
     ref.invalidate(openShiftStreamProvider);
     ref.invalidate(activeShiftSummaryProvider);
+    ref.invalidate(dayReportDataProvider);
+  }
+
+  void _showDayReportDialog(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('تقرير مبيعات اليوم (PDF)'),
+        content: const Text(
+          'يمكنك طباعة التقرير الشامل لليوم أو مشاركته بصيغة PDF عبر واتساب:',
+        ),
+        actions: [
+          TextButton.icon(
+            icon: const Icon(Icons.share, size: 18),
+            label: const Text('مشاركة واتساب (A4)'),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final dayReport = await ref.read(dayReportDataProvider.future);
+              await ref.read(reportPdfServiceProvider).shareDayReport(
+                    data: dayReport,
+                    layout: ReportPdfLayout.a4,
+                  );
+            },
+          ),
+          FilledButton.icon(
+            icon: const Icon(Icons.print, size: 18),
+            label: const Text('طباعة (A4)'),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final dayReport = await ref.read(dayReportDataProvider.future);
+              await ref.read(reportPdfServiceProvider).printDayReport(
+                    data: dayReport,
+                    layout: ReportPdfLayout.a4,
+                  );
+            },
+          ),
+        ],
+      ),
+    );
   }
 }
 
