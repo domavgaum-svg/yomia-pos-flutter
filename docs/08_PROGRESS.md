@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`5.6.1` — Hardening (Item B)**
+**`6.1` — Seed script, performance, invariants**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -65,7 +65,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 5.4 Stock count (جرد) (2026-10-24, 884fa43)
 - [x] 5.5 End-of-day screen (2026-10-24, 62d80fe)
 - [x] 5.6 Backup & restore (2026-10-24, ccab9fa)
-- [ ] 5.6.1 Backup & transactions hardening (code review)
+- [x] 5.6.1 Backup & transactions hardening (code review) (2026-10-24, f4e0f27)
 
 ### Phase 6 — Release 1 hardening (supermarket pilot)
 - [ ] 6.1 Seed script, performance, invariants
@@ -138,6 +138,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 5.5 | 2026-10-24 | 62d80fe | End-of-day checklist (S17): live status (shifts closed, last count date, backup status), action buttons (close shift, start count, backup now, share day report PDF), KPI cards, shifts breakdown, dashboard prompt, 5 tests green (401 total). |
 | 5.6 | 2026-10-24 | ccab9fa | Backup & restore service (S20): atomic VACUUM INTO snapshots, PRAGMA integrity_check, 7 auto-backups retention, OS share sheet, owner PIN gate, typed confirmation word, 11 tests green (412 total). |
 | Fix-A | 2026-10-24 | 1d5e560 | URGENT BUG FIX: Products screen freeze on button tap. Centralized showAppSheet helper, custom ErrorWidget.builder, unique FAB heroTags, integer money formatting in ProductFormSheet, 7 regression tests green (419 total). |
+| 5.6.1 | 2026-10-24 | f4e0f27 | Hardening: VACUUM INTO pre-restore safety copy (captures WAL data), audit 'backup.restore' in restored DB, AppException subclasses, yomia_* prefixes, validations inside single db.transaction (sale, return, void, closeShift), duplicate return items aggregation, multi-line cart stock aggregation, cashier discount cap enforcement with manager approverId, invoice.price_override audit, return invoice invariant tests, 426 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
@@ -165,7 +166,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ## Blockers
 
-_None._ (Previous Android SDK junction resolved; SDK and Infinix device are connected and functional).
+- `[5.6.1/github]` GitHub MCP Requires authentication (`Authentication Failed: Requires authentication`). No GitHub personal access token is configured in environment. Remote repository creation / push deferred until token is supplied; local git history and tags are fully maintained on `main`.
 
 ## Fixes
 
