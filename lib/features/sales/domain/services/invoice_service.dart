@@ -75,6 +75,7 @@ class CreateSaleParams {
     this.note,
     this.heldCartUuid,
     this.creditOverrideApproved = false,
+    this.approverId,
   });
 
   final Cart cart;
@@ -85,6 +86,7 @@ class CreateSaleParams {
   final String? note;
   final String? heldCartUuid;
   final bool creditOverrideApproved;
+  final int? approverId;
 }
 
 class InvoiceService {
@@ -166,6 +168,43 @@ class InvoiceService {
     );
     final totalPiasters = totals.total.piasters;
 
+    // Enforce cashier discount cap inside the service (docs/03 §5)
+    final user = await (db.select(db.users)
+          ..where((u) => u.id.equals(params.userId)))
+        .getSingleOrNull();
+    final userRole =
+        user != null ? UserRole.fromValue(user.role) : UserRole.cashier;
+
+    final effectiveApproverId =
+        params.approverId ?? params.cart.discount?.managerUserId;
+
+    if (userRole == UserRole.cashier && totals.subtotal.piasters > 0) {
+      final discountPct =
+          (totals.discountAmount.piasters * 100) / totals.subtotal.piasters;
+      if (discountPct > maxDiscount) {
+        if (effectiveApproverId == null) {
+          throw PermissionDeniedException(
+            permission: 'discount.override',
+            message:
+                'تجاوز حد الخصم للكاشير ($maxDiscount%) يتطلب موافقة المدير',
+          );
+        }
+        final approver = await (db.select(db.users)
+              ..where((u) => u.id.equals(effectiveApproverId)))
+            .getSingleOrNull();
+        if (approver == null ||
+            !permissionService.hasPermission(
+              role: UserRole.fromValue(approver.role),
+              permission: Permission.applyDiscountUnlimited,
+            )) {
+          throw const PermissionDeniedException(
+            permission: 'discount.override',
+            message: 'الموافق ليس لديه صلاحية تجاوز حد الخصم',
+          );
+        }
+      }
+    }
+
     // 6. Payment & credit split
     final int paidAmount;
     final int creditAmount;
@@ -193,65 +232,85 @@ class InvoiceService {
 
       paidAmount = params.paidAmountPiasters;
       creditAmount = totalPiasters - paidAmount;
+    }
 
-      // Credit limit policy check
-      final policy = settingsRepo.getString(
-        SettingsKeys.creditLimitPolicy,
-        defaultValue: 'off',
-      );
-      if (policy != 'off' && !params.creditOverrideApproved) {
-        final customer =
-            await invoiceRepo.getCustomerById(params.customerId!);
-        if (customer?.creditLimit != null) {
-          final currentBalance =
-              await invoiceRepo.getCustomerBalance(params.customerId!);
-          final newBalance = currentBalance + creditAmount;
-          if (newBalance > customer!.creditLimit!) {
-            if (policy == 'block') {
-              throw CreditLimitExceededException(
-                currentBalance: Money(currentBalance),
-                creditLimit: Money(customer.creditLimit!),
-                requestedCredit: Money(creditAmount),
-              );
+    // 7. Atomic single-database transaction (validations inside per docs/03 §6)
+    return db.transaction(() async {
+      // Validate shift is still open inside transaction
+      final shift = await (db.select(db.shifts)
+            ..where((s) => s.id.equals(params.shiftId)))
+          .getSingleOrNull();
+      if (shift == null || shift.status != 'open') {
+        throw const NoOpenShiftException();
+      }
+
+      // Credit limit policy check INSIDE transaction
+      if (creditAmount > 0) {
+        final policy = settingsRepo.getString(
+          SettingsKeys.creditLimitPolicy,
+          defaultValue: 'off',
+        );
+        if (policy != 'off' && !params.creditOverrideApproved) {
+          final customer =
+              await invoiceRepo.getCustomerById(params.customerId!);
+          if (customer?.creditLimit != null) {
+            final currentBalance =
+                await invoiceRepo.getCustomerBalance(params.customerId!);
+            final newBalance = currentBalance + creditAmount;
+            if (newBalance > customer!.creditLimit!) {
+              if (policy == 'block') {
+                throw CreditLimitExceededException(
+                  currentBalance: Money(currentBalance),
+                  creditLimit: Money(customer.creditLimit!),
+                  requestedCredit: Money(creditAmount),
+                );
+              }
             }
           }
         }
       }
-    }
 
-    // 7. Stock policy check for tracked items (docs/03 §6, docs/06 F4)
-    final allowNegativeStock = settingsRepo.getBool(
-      SettingsKeys.allowNegativeStock,
-      defaultValue: false,
-    );
-    final insufficientItems = <InsufficientStockItem>[];
+      // Stock check INSIDE transaction (aggregating baseQty across all cart lines per product)
+      final allowNegativeStock = settingsRepo.getBool(
+        SettingsKeys.allowNegativeStock,
+        defaultValue: false,
+      );
+      final insufficientItems = <InsufficientStockItem>[];
+      final requiredBaseQtyByProduct = <int, int>{};
+      final productNames = <int, String>{};
 
-    for (final line in params.cart.lines) {
-      final prod = await (db.select(db.products)
-            ..where((p) => p.id.equals(line.productId)))
-          .getSingle();
-      if (prod.trackStock) {
-        final currentStock = await stockRepo.getCurrentStock(line.productId);
-        final projected = currentStock - line.baseQty.milli;
-        if (projected < 0 && !allowNegativeStock) {
-          insufficientItems.add(
-            InsufficientStockItem(
-              productId: line.productId,
-              productName: line.productName,
-              availableMilli: currentStock,
-              requestedMilli: line.baseQty.milli,
-            ),
-          );
+      for (final line in params.cart.lines) {
+        requiredBaseQtyByProduct[line.productId] =
+            (requiredBaseQtyByProduct[line.productId] ?? 0) + line.baseQty.milli;
+        productNames[line.productId] = line.productName;
+      }
+
+      for (final entry in requiredBaseQtyByProduct.entries) {
+        final productId = entry.key;
+        final totalRequiredMilli = entry.value;
+        final prod = await (db.select(db.products)
+              ..where((p) => p.id.equals(productId)))
+            .getSingle();
+        if (prod.trackStock) {
+          final currentStock = await stockRepo.getCurrentStock(productId);
+          final projected = currentStock - totalRequiredMilli;
+          if (projected < 0 && !allowNegativeStock) {
+            insufficientItems.add(
+              InsufficientStockItem(
+                productId: productId,
+                productName: productNames[productId] ?? prod.name,
+                availableMilli: currentStock,
+                requestedMilli: totalRequiredMilli,
+              ),
+            );
+          }
         }
       }
-    }
 
-    if (insufficientItems.isNotEmpty) {
-      throw InsufficientStockException(items: insufficientItems);
-    }
+      if (insufficientItems.isNotEmpty) {
+        throw InsufficientStockException(items: insufficientItems);
+      }
 
-    // 8. Atomic single-database transaction
-    return db.transaction(() async {
       // Reserve next sequential gap-free number
       final seq = await counterService.next('invoice');
       final prefix =
@@ -300,10 +359,28 @@ class InvoiceService {
               ),
             );
 
-        // Deduct stock for tracked items
         final prod = await (db.select(db.products)
               ..where((p) => p.id.equals(line.productId)))
             .getSingle();
+
+        // Audit 'invoice.price_override' when line unitPrice differs from product sellPrice
+        if (line.unitPrice.piasters != prod.sellPrice) {
+          await auditService.log(
+            action: 'invoice.price_override',
+            entity: 'invoice',
+            entityId: invoiceId,
+            userId: params.userId,
+            details: {
+              'productId': line.productId,
+              'productName': line.productName,
+              'originalPrice': prod.sellPrice,
+              'overridePrice': line.unitPrice.piasters,
+              'approverId': ?effectiveApproverId,
+            },
+          );
+        }
+
+        // Deduct stock for tracked items
         if (prod.trackStock) {
           await db.into(db.stockMovements).insert(
                 StockMovementsCompanion.insert(
@@ -355,6 +432,7 @@ class InvoiceService {
           'paidAmount': paidAmount,
           'creditAmount': creditAmount,
           'linesCount': params.cart.lines.length,
+          'approverId': ?effectiveApproverId,
         },
       );
 
@@ -414,41 +492,41 @@ class InvoiceService {
       }
     }
 
-    final activeShift = await shiftService.getCurrentShift();
-    if (activeShift == null) {
-      throw const NoOpenShiftException();
-    }
-
-    final invoice = await invoiceRepo.getInvoiceById(params.invoiceId);
-    if (invoice == null) {
-      throw InvoiceNotFoundException(params.invoiceId);
-    }
-
-    if (invoice.type != 'sale') {
-      throw const BusinessRuleException(
-        key: 'cannot_void_non_sale',
-        message: 'لا يمكن إلغاء سوى فواتير البيع',
-      );
-    }
-
-    if (invoice.status == 'voided') {
-      throw const BusinessRuleException(
-        key: 'invoice_already_voided',
-        message: 'الفاتورة ملغاة بالفعل',
-      );
-    }
-
-    // Only while the invoice's shift is still open (docs/03 §8)
-    if (invoice.shiftId != activeShift.id) {
-      throw VoidShiftClosedException();
-    }
-
-    final hasReturns = await invoiceRepo.hasReturns(invoice.id);
-    if (hasReturns) {
-      throw CannotVoidWithReturnsException();
-    }
-
     await db.transaction(() async {
+      final activeShift = await shiftService.getCurrentShift();
+      if (activeShift == null) {
+        throw const NoOpenShiftException();
+      }
+
+      final invoice = await invoiceRepo.getInvoiceById(params.invoiceId);
+      if (invoice == null) {
+        throw InvoiceNotFoundException(params.invoiceId);
+      }
+
+      if (invoice.type != 'sale') {
+        throw const BusinessRuleException(
+          key: 'cannot_void_non_sale',
+          message: 'لا يمكن إلغاء سوى فواتير البيع',
+        );
+      }
+
+      if (invoice.status == 'voided') {
+        throw const BusinessRuleException(
+          key: 'invoice_already_voided',
+          message: 'الفاتورة ملغاة بالفعل',
+        );
+      }
+
+      // Only while the invoice's shift is still open (docs/03 §8)
+      if (invoice.shiftId != activeShift.id) {
+        throw VoidShiftClosedException();
+      }
+
+      final hasReturns = await invoiceRepo.hasReturns(invoice.id);
+      if (hasReturns) {
+        throw CannotVoidWithReturnsException();
+      }
+
       await (db.update(db.invoices)..where((t) => t.id.equals(invoice.id)))
           .write(
         InvoicesCompanion(
@@ -524,11 +602,6 @@ class InvoiceService {
       );
     }
 
-    final activeShift = await shiftService.getCurrentShift();
-    if (activeShift == null) {
-      throw const NoOpenShiftException();
-    }
-
     final user = await (db.select(db.users)
           ..where((u) => u.id.equals(params.userId)))
         .getSingleOrNull();
@@ -562,155 +635,166 @@ class InvoiceService {
       }
     }
 
-    final originalInvoice =
-        await invoiceRepo.getInvoiceById(params.originalInvoiceId);
-    if (originalInvoice == null) {
-      throw InvoiceNotFoundException(params.originalInvoiceId);
-    }
-
-    if (originalInvoice.type != 'sale') {
-      throw const BusinessRuleException(
-        key: 'cannot_return_non_sale',
-        message: 'لا يمكن عمل مرتجع سوى على فواتير البيع',
-      );
-    }
-
-    if (originalInvoice.status == 'voided') {
-      throw const BusinessRuleException(
-        key: 'cannot_return_voided',
-        message: 'لا يمكن عمل مرتجع على فاتورة ملغاة',
-      );
-    }
-
-    final returnableLines =
-        await invoiceRepo.getReturnableLines(originalInvoice.id);
-    final returnableByItemId = {
-      for (final l in returnableLines) l.originalItem.id: l
-    };
-
-    for (final input in params.items) {
-      if (input.qtyMilli <= 0) continue;
-      final returnable = returnableByItemId[input.invoiceItemId];
-      if (returnable == null) {
-        throw const ValidationException(
-          field: 'invoiceItemId',
-          key: 'invalid_item',
-          message: 'البند غير موجود في الفاتورة الأصلية',
-        );
-      }
-      if (input.qtyMilli > returnable.remainingQtyMilli) {
-        throw ReturnExceedsSoldException(
-          productName: returnable.originalItem.productName,
-          requestedMilli: input.qtyMilli,
-          remainingMilli: returnable.remainingQtyMilli,
-        );
-      }
-    }
-
-    bool isFullRemainingReturn = true;
-    for (final ret in returnableLines) {
-      final input = params.items.firstWhere(
-        (i) => i.invoiceItemId == ret.originalItem.id,
-        orElse: () =>
-            ReturnItemInput(invoiceItemId: ret.originalItem.id, qtyMilli: 0),
-      );
-      if (input.qtyMilli < ret.remainingQtyMilli) {
-        isFullRemainingReturn = false;
-        break;
-      }
-    }
-
-    final calculatedLines = <_CalculatedReturnLine>[];
-    for (final input in params.items) {
-      if (input.qtyMilli <= 0) continue;
-      final ret = returnableByItemId[input.invoiceItemId]!;
-      final orig = ret.originalItem;
-
-      final valBefore =
-          Money.roundDiv(orig.lineTotal * input.qtyMilli, orig.qtyMilli);
-      final int discountShare;
-      if (originalInvoice.discountAmount > 0 && originalInvoice.subtotal > 0) {
-        discountShare = Money.roundDiv(
-            originalInvoice.discountAmount * valBefore,
-            originalInvoice.subtotal);
-      } else {
-        discountShare = 0;
-      }
-      final lineRefund = valBefore - discountShare;
-      final baseQtyMilli =
-          Money.roundDiv(input.qtyMilli * orig.baseQtyMilli, orig.qtyMilli);
-
-      calculatedLines.add(
-        _CalculatedReturnLine(
-          originalItem: orig,
-          input: input,
-          valBefore: valBefore,
-          discountShare: discountShare,
-          lineRefund: lineRefund,
-          baseQtyMilli: baseQtyMilli,
-        ),
-      );
-    }
-
-    final previousReturns =
-        await invoiceRepo.getReturnsForInvoice(originalInvoice.id);
-    final prevReturnTotal =
-        previousReturns.fold<int>(0, (sum, r) => sum + r.total);
-    final remainingInvoiceTotal = originalInvoice.total - prevReturnTotal;
-    final sumCalculatedRefunds =
-        calculatedLines.fold<int>(0, (sum, l) => sum + l.lineRefund);
-
-    if (isFullRemainingReturn && calculatedLines.isNotEmpty) {
-      final remainder = remainingInvoiceTotal - sumCalculatedRefunds;
-      if (remainder != 0) {
-        final lastLine = calculatedLines.last;
-        lastLine.lineRefund += remainder;
-        lastLine.discountShare -= remainder;
-      }
-    }
-
-    final totalRefund =
-        calculatedLines.fold<int>(0, (sum, l) => sum + l.lineRefund);
-    final totalSubtotal =
-        calculatedLines.fold<int>(0, (sum, l) => sum + l.valBefore);
-    final totalDiscount =
-        calculatedLines.fold<int>(0, (sum, l) => sum + l.discountShare);
-
-    final int creditAmount;
-    final int paidAmount;
-
-    if (originalInvoice.customerId != null) {
-      final currentBalance =
-          await invoiceRepo.getCustomerBalance(originalInvoice.customerId!);
-      final maxDebtReduction = currentBalance > 0
-          ? (totalRefund < currentBalance ? totalRefund : currentBalance)
-          : 0;
-
-      if (params.refundCashPiasters != null) {
-        paidAmount = params.refundCashPiasters!;
-        creditAmount = totalRefund - paidAmount;
-        if (creditAmount > maxDebtReduction) {
-          throw const BusinessRuleException(
-            key: 'invalid_debt_reduction',
-            message: 'تخفيض المديونية لا يمكن أن يتجاوز رصيد العميل الحالي',
-          );
-        }
-        if (paidAmount < 0 || paidAmount > totalRefund) {
-          throw const BusinessRuleException(
-            key: 'invalid_refund_amount',
-            message: 'مبلغ الاسترداد النقدي غير صالح',
-          );
-        }
-      } else {
-        creditAmount = maxDebtReduction;
-        paidAmount = totalRefund - creditAmount;
-      }
-    } else {
-      paidAmount = totalRefund;
-      creditAmount = 0;
-    }
-
     return db.transaction(() async {
+      final activeShift = await shiftService.getCurrentShift();
+      if (activeShift == null) {
+        throw const NoOpenShiftException();
+      }
+
+      final originalInvoice =
+          await invoiceRepo.getInvoiceById(params.originalInvoiceId);
+      if (originalInvoice == null) {
+        throw InvoiceNotFoundException(params.originalInvoiceId);
+      }
+
+      if (originalInvoice.type != 'sale') {
+        throw const BusinessRuleException(
+          key: 'cannot_return_non_sale',
+          message: 'لا يمكن عمل مرتجع سوى على فواتير البيع',
+        );
+      }
+
+      if (originalInvoice.status == 'voided') {
+        throw const BusinessRuleException(
+          key: 'cannot_return_voided',
+          message: 'لا يمكن عمل مرتجع على فاتورة ملغاة',
+        );
+      }
+
+      final returnableLines =
+          await invoiceRepo.getReturnableLines(originalInvoice.id);
+      final returnableByItemId = {
+        for (final l in returnableLines) l.originalItem.id: l
+      };
+
+      // Aggregate requested quantities per invoiceItemId across all input lines
+      final aggregatedRequestedMilli = <int, int>{};
+      for (final input in params.items) {
+        if (input.qtyMilli <= 0) continue;
+        aggregatedRequestedMilli[input.invoiceItemId] =
+            (aggregatedRequestedMilli[input.invoiceItemId] ?? 0) + input.qtyMilli;
+      }
+
+      for (final entry in aggregatedRequestedMilli.entries) {
+        final itemId = entry.key;
+        final requestedMilli = entry.value;
+        final returnable = returnableByItemId[itemId];
+        if (returnable == null) {
+          throw const ValidationException(
+            field: 'invoiceItemId',
+            key: 'invalid_item',
+            message: 'البند غير موجود في الفاتورة الأصلية',
+          );
+        }
+        if (requestedMilli > returnable.remainingQtyMilli) {
+          throw ReturnExceedsSoldException(
+            productName: returnable.originalItem.productName,
+            requestedMilli: requestedMilli,
+            remainingMilli: returnable.remainingQtyMilli,
+          );
+        }
+      }
+
+      bool isFullRemainingReturn = true;
+      for (final ret in returnableLines) {
+        final totalRequestedForLine =
+            aggregatedRequestedMilli[ret.originalItem.id] ?? 0;
+        if (totalRequestedForLine < ret.remainingQtyMilli) {
+          isFullRemainingReturn = false;
+          break;
+        }
+      }
+
+      final calculatedLines = <_CalculatedReturnLine>[];
+      for (final input in params.items) {
+        if (input.qtyMilli <= 0) continue;
+        final ret = returnableByItemId[input.invoiceItemId]!;
+        final orig = ret.originalItem;
+
+        final valBefore =
+            Money.roundDiv(orig.lineTotal * input.qtyMilli, orig.qtyMilli);
+        final int discountShare;
+        if (originalInvoice.discountAmount > 0 && originalInvoice.subtotal > 0) {
+          discountShare = Money.roundDiv(
+              originalInvoice.discountAmount * valBefore,
+              originalInvoice.subtotal);
+        } else {
+          discountShare = 0;
+        }
+        final lineRefund = valBefore - discountShare;
+        final baseQtyMilli =
+            Money.roundDiv(input.qtyMilli * orig.baseQtyMilli, orig.qtyMilli);
+
+        calculatedLines.add(
+          _CalculatedReturnLine(
+            originalItem: orig,
+            input: input,
+            valBefore: valBefore,
+            discountShare: discountShare,
+            lineRefund: lineRefund,
+            baseQtyMilli: baseQtyMilli,
+          ),
+        );
+      }
+
+      final previousReturns =
+          await invoiceRepo.getReturnsForInvoice(originalInvoice.id);
+      final prevReturnTotal =
+          previousReturns.fold<int>(0, (sum, r) => sum + r.total);
+      final remainingInvoiceTotal = originalInvoice.total - prevReturnTotal;
+      final sumCalculatedRefunds =
+          calculatedLines.fold<int>(0, (sum, l) => sum + l.lineRefund);
+
+      if (isFullRemainingReturn && calculatedLines.isNotEmpty) {
+        final remainder = remainingInvoiceTotal - sumCalculatedRefunds;
+        if (remainder != 0) {
+          final lastLine = calculatedLines.last;
+          lastLine.lineRefund += remainder;
+          lastLine.discountShare -= remainder;
+        }
+      }
+
+      final totalRefund =
+          calculatedLines.fold<int>(0, (sum, l) => sum + l.lineRefund);
+      final totalSubtotal =
+          calculatedLines.fold<int>(0, (sum, l) => sum + l.valBefore);
+      final totalDiscount =
+          calculatedLines.fold<int>(0, (sum, l) => sum + l.discountShare);
+
+      final int creditAmount;
+      final int paidAmount;
+
+      if (originalInvoice.customerId != null) {
+        final currentBalance =
+            await invoiceRepo.getCustomerBalance(originalInvoice.customerId!);
+        final maxDebtReduction = currentBalance > 0
+            ? (totalRefund < currentBalance ? totalRefund : currentBalance)
+            : 0;
+
+        if (params.refundCashPiasters != null) {
+          paidAmount = params.refundCashPiasters!;
+          creditAmount = totalRefund - paidAmount;
+          if (creditAmount > maxDebtReduction) {
+            throw const BusinessRuleException(
+              key: 'invalid_debt_reduction',
+              message: 'تخفيض المديونية لا يمكن أن يتجاوز رصيد العميل الحالي',
+            );
+          }
+          if (paidAmount < 0 || paidAmount > totalRefund) {
+            throw const BusinessRuleException(
+              key: 'invalid_refund_amount',
+              message: 'مبلغ الاسترداد النقدي غير صالح',
+            );
+          }
+        } else {
+          creditAmount = maxDebtReduction;
+          paidAmount = totalRefund - creditAmount;
+        }
+      } else {
+        paidAmount = totalRefund;
+        creditAmount = 0;
+      }
+
       final seq = await counterService.next('return');
       final returnNumber = counterService.formatReturnNumber(seq);
 
@@ -750,7 +834,7 @@ class InvoiceService {
                 unitPrice: line.originalItem.unitPrice,
                 unitCost: line.originalItem.unitCost,
                 lineDiscount: Value(line.discountShare),
-                lineTotal: line.lineRefund,
+                lineTotal: line.valBefore,
               ),
             );
 

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import '../errors/app_exception.dart';
 
 @immutable
 class BackupFileInfo {
@@ -45,23 +46,47 @@ class BackupValidationSummary {
   final String? errorMessage;
 }
 
-class NewerSchemaException implements Exception {
-  NewerSchemaException(this.message);
-  final String message;
-  @override
-  String toString() => message;
+class NewerSchemaException extends AppException {
+  const NewerSchemaException(String message)
+      : super(
+          key: 'newer_schema',
+          message: message,
+          code: 'NEWER_SCHEMA',
+        );
 }
 
-class CorruptedBackupException implements Exception {
-  CorruptedBackupException(this.message);
-  final String message;
-  @override
-  String toString() => message;
+class CorruptedBackupException extends AppException {
+  const CorruptedBackupException(String message)
+      : super(
+          key: 'corrupted_backup',
+          message: message,
+          code: 'CORRUPTED_BACKUP',
+        );
 }
 
-class InvalidBackupFileException implements Exception {
-  InvalidBackupFileException(this.message);
-  final String message;
-  @override
-  String toString() => message;
+class InvalidBackupFileException extends AppException {
+  const InvalidBackupFileException(String message)
+      : super(
+          key: 'invalid_backup_file',
+          message: message,
+          code: 'INVALID_BACKUP_FILE',
+        );
+}
+
+class BackupConfirmationException extends AppException {
+  const BackupConfirmationException([String message = 'يجب كتابة كلمة استرجاع للتأكيد'])
+      : super(
+          key: 'invalid_confirmation_word',
+          message: message,
+          code: 'BACKUP_CONFIRMATION_INVALID',
+        );
+}
+
+class BackupDestinationException extends AppException {
+  const BackupDestinationException([String message = 'مسار قاعدة البيانات النشطة غير محدد للاسترجاع'])
+      : super(
+          key: 'destination_db_missing',
+          message: message,
+          code: 'BACKUP_DESTINATION_MISSING',
+        );
 }

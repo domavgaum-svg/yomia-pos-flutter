@@ -338,6 +338,11 @@ class ZReportSheet extends ConsumerWidget {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('إغلاق التقرير'),
+          ),
         ],
       ),
     );

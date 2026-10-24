@@ -397,7 +397,7 @@ void main() {
     expect(state.totals.total.piasters, 11400);
 
     // 10% discount: exceeds cashier cap (5%), requires manager PIN approval
-    const discount10 = CartDiscount.percent(10);
+    final discount10 = CartDiscount.percent(10, managerUserId: ownerId);
     expect(discount10.percent! > 5, isTrue); // cap check
 
     cartNotifier.setDiscount(discount10);
@@ -412,6 +412,7 @@ void main() {
         userId: cashierId,
         shiftId: shift.id,
         paidAmountPiasters: 10800,
+        approverId: ownerId,
       ),
     );
     expect(sale5.invoice.discountAmount, 1200);

@@ -255,29 +255,6 @@ class ShiftService {
       permission: Permission.shiftManage,
     );
 
-    final shift = await shiftRepo.findById(shiftId);
-    if (shift == null) {
-      throw const NotFoundException(
-        entity: 'shift',
-        message: 'الوردية غير موجودة',
-      );
-    }
-
-    if (shift.status != 'open') {
-      throw const BusinessRuleException(
-        key: 'shift_already_closed',
-        message: 'الوردية مغلقة بالفعل ولا يمكن إغلاقها مرة أخرى',
-      );
-    }
-
-    // Cashiers cannot close shifts opened by someone else
-    if (userRole == UserRole.cashier && shift.openedBy != userId) {
-      throw const PermissionDeniedException(
-        permission: 'shiftManage',
-        message: 'لا يمكن للكاشير إغلاق وردية فتحها مستخدم آخر',
-      );
-    }
-
     if (countedCash < 0) {
       throw const ValidationException(
         field: 'countedCash',
@@ -286,28 +263,50 @@ class ShiftService {
       );
     }
 
-    final summary = await shiftRepo.computeExpectedCash(shiftId);
-    final difference = countedCash - summary.expectedCash;
-
-    final threshold = settingsRepo.getInt(
-      SettingsKeys.shiftDifferenceAlert,
-      defaultValue: 5000,
-    );
-
-    final cleanNote = note?.trim();
-    if (difference.abs() >= threshold && (cleanNote == null || cleanNote.isEmpty)) {
-      throw ValidationException(
-        field: 'note',
-        key: 'note_required_for_difference',
-        message: 'يجب كتابة سبب العجز أو الزيادة في الوردية عند تجاوز حد التنبيه ($threshold قرش)',
-        details: {
-          'difference': difference,
-          'threshold': threshold,
-        },
-      );
-    }
-
     return db.transaction(() async {
+      final shift = await shiftRepo.findById(shiftId);
+      if (shift == null) {
+        throw const NotFoundException(
+          entity: 'shift',
+          message: 'الوردية غير موجودة',
+        );
+      }
+
+      if (shift.status != 'open') {
+        throw const BusinessRuleException(
+          key: 'shift_already_closed',
+          message: 'الوردية مغلقة بالفعل ولا يمكن إغلاقها مرة أخرى',
+        );
+      }
+
+      // Cashiers cannot close shifts opened by someone else
+      if (userRole == UserRole.cashier && shift.openedBy != userId) {
+        throw const PermissionDeniedException(
+          permission: 'shiftManage',
+          message: 'لا يمكن للكاشير إغلاق وردية فتحها مستخدم آخر',
+        );
+      }
+
+      final summary = await shiftRepo.computeExpectedCash(shiftId);
+      final difference = countedCash - summary.expectedCash;
+
+      final threshold = settingsRepo.getInt(
+        SettingsKeys.shiftDifferenceAlert,
+        defaultValue: 5000,
+      );
+
+      final cleanNote = note?.trim();
+      if (difference.abs() >= threshold && (cleanNote == null || cleanNote.isEmpty)) {
+        throw ValidationException(
+          field: 'note',
+          key: 'note_required_for_difference',
+          message: 'يجب كتابة سبب العجز أو الزيادة في الوردية عند تجاوز حد التنبيه ($threshold قرش)',
+          details: {
+            'difference': difference,
+            'threshold': threshold,
+          },
+        );
+      }
       final now = clock.now().toUtc();
 
       await shiftRepo.updateShift(

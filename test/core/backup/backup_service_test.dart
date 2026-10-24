@@ -145,7 +145,7 @@ void main() {
 
       // 1. Naming convention
       final fileName = p.basename(backupFile.path);
-      expect(fileName, startsWith('kashir_'));
+      expect(fileName, startsWith('yomia_'));
       expect(fileName, contains('_v${db.schemaVersion}.db'));
 
       // 2. Header check
@@ -237,7 +237,7 @@ void main() {
       );
     });
 
-    test('restoreBackup throws ArgumentError when confirmation word is not exact', () async {
+    test('restoreBackup throws BackupConfirmationException when confirmation word is not exact', () async {
       final backupFile = await backupService.createBackup();
 
       expect(
@@ -246,15 +246,44 @@ void main() {
           userRole: UserRole.owner,
           confirmationWord: 'نعم',
         ),
-        throwsA(isA<ArgumentError>()),
+        throwsA(isA<BackupConfirmationException>()),
       );
     });
 
-    test('restoreBackup creates pre-restore copy and successfully restores database', () async {
+    test('restoreBackup throws BackupDestinationException when destination file is missing', () async {
+      final noDestService = BackupService(
+        db: db,
+        settingsRepo: settingsRepo,
+        auditService: auditService,
+        clock: clock,
+        backupDirectory: tempBackupDir,
+        liveDbFile: null,
+      );
       final backupFile = await backupService.createBackup();
 
+      expect(
+        () => noDestService.restoreBackup(
+          backupFile: backupFile,
+          userRole: UserRole.owner,
+          confirmationWord: 'استرجاع',
+        ),
+        throwsA(isA<BackupDestinationException>()),
+      );
+    });
+
+    test('restoreBackup creates pre-restore copy via VACUUM INTO capturing WAL row, restores DB, and writes audit', () async {
+      final backupFile = await backupService.createBackup();
+
+      // Create a valid SQLite destination in WAL mode with un-checkpointed committed data in WAL
       final restoredDestination = File(p.join(tempBackupDir.path, 'restored_target.sqlite'));
-      await restoredDestination.writeAsString('initial content before restore');
+      final targetSqlite = sqlite.sqlite3.open(restoredDestination.path);
+      targetSqlite.execute('PRAGMA journal_mode = WAL;');
+      targetSqlite.execute('PRAGMA wal_autocheckpoint = 0;');
+      targetSqlite.execute('CREATE TABLE safety_check (id INTEGER PRIMARY KEY, note TEXT);');
+      targetSqlite.execute("INSERT INTO safety_check (id, note) VALUES (1, 'wal_committed_row');");
+
+      // Close to release locks so restoreBackup can open & replace cleanly
+      targetSqlite.close();
 
       final summary = await backupService.restoreBackup(
         backupFile: backupFile,
@@ -270,11 +299,29 @@ void main() {
       final checkOk = await backupService.verifyIntegrity(restoredDestination);
       expect(checkOk, isTrue);
 
-      // 2. Pre-restore safety copy was created
+      // 2. Pre-restore safety copy was created via VACUUM INTO and contains the safety row
       final preRestoreDir = Directory(p.join(tempBackupDir.path, 'pre_restore'));
       expect(await preRestoreDir.exists(), isTrue);
-      final preFiles = await preRestoreDir.list().toList();
+      final preFiles = preRestoreDir.listSync().whereType<File>().toList();
       expect(preFiles, isNotEmpty);
+      final safetyCopy = preFiles.first;
+
+      final safetySqlite = sqlite.sqlite3.open(safetyCopy.path);
+      final safetyRows = safetySqlite.select('SELECT note FROM safety_check WHERE id = 1;');
+      expect(safetyRows.length, equals(1));
+      expect(safetyRows.first['note'], equals('wal_committed_row'));
+      safetySqlite.close();
+
+      // 3. Restored database contains the 'backup.restore' audit record
+      final restoredSqlite = sqlite.sqlite3.open(restoredDestination.path);
+      final auditRows = restoredSqlite.select(
+        "SELECT action, details FROM audit_logs WHERE action = 'backup.restore';",
+      );
+      expect(auditRows.length, greaterThanOrEqualTo(1));
+      expect(auditRows.first['action'], equals('backup.restore'));
+      final details = auditRows.first['details'] as String?;
+      expect(details, contains('preRestoreSafetyCopy'));
+      restoredSqlite.close();
     });
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:intl/intl.dart';
@@ -46,7 +47,7 @@ class BackupService {
     final timestampStr = DateFormat('yyyyMMdd_HHmm').format(now);
     final businessName = settingsRepo.getString(
       SettingsKeys.businessName,
-      defaultValue: 'kashir',
+      defaultValue: 'yomia',
     );
     final cleanBusinessName = businessName
         .trim()
@@ -54,7 +55,7 @@ class BackupService {
         .replaceAll(RegExp(r'_+'), '_');
 
     final schemaVer = db.schemaVersion;
-    final prefix = isAuto ? 'kashir_auto' : 'kashir_${cleanBusinessName.isEmpty ? "pos" : cleanBusinessName}';
+    final prefix = isAuto ? 'yomia_auto' : 'yomia_${cleanBusinessName.isEmpty ? "pos" : cleanBusinessName}';
     final fileName = '${prefix}_${timestampStr}_v$schemaVer.db';
     final targetPath = p.join(backupDirectory.path, fileName);
 
@@ -73,14 +74,14 @@ class BackupService {
 
     final backupFile = File(finalPath);
     if (!await backupFile.exists() || await backupFile.length() == 0) {
-      throw CorruptedBackupException('فشل إنشاء ملف النسخة الاحتياطية');
+      throw const CorruptedBackupException('فشل إنشاء ملف النسخة الاحتياطية');
     }
 
     // Verify integrity of the newly created backup
     final integrityOk = await verifyIntegrity(backupFile);
     if (!integrityOk) {
       await backupFile.delete();
-      throw CorruptedBackupException('الملف المنشأ غير صالح أو تالف');
+      throw const CorruptedBackupException('الملف المنشأ غير صالح أو تالف');
     }
 
     // Record last backup timestamp
@@ -166,22 +167,22 @@ class BackupService {
   /// Validates and inspects an external or existing backup file before restoring.
   Future<BackupValidationSummary> inspectBackupFile(File file) async {
     if (!await file.exists()) {
-      throw InvalidBackupFileException('الملف غير موجود');
+      throw const InvalidBackupFileException('الملف غير موجود');
     }
 
     final length = await file.length();
     if (length < 512) {
-      throw InvalidBackupFileException('الملف تالف أو فارغ (حجمه غير كافٍ)');
+      throw const InvalidBackupFileException('الملف تالف أو فارغ (حجمه غير كافٍ)');
     }
 
     // Verify 16-byte SQLite header
     final headerBytes = await file.openRead(0, 16).first;
     if (headerBytes.length < 16) {
-      throw InvalidBackupFileException('الملف تالف أو غير صالح');
+      throw const InvalidBackupFileException('الملف تالف أو غير صالح');
     }
     for (int i = 0; i < 16; i++) {
       if (headerBytes[i] != sqliteHeaderBytes[i]) {
-        throw InvalidBackupFileException('الملف المحدد ليس قاعدة بيانات صالحة');
+        throw const InvalidBackupFileException('الملف المحدد ليس قاعدة بيانات صالحة');
       }
     }
 
@@ -278,7 +279,8 @@ class BackupService {
   /// Restores a backup file over the target live database.
   ///
   /// Requires owner role and exact confirmation word `'استرجاع'`.
-  /// Performs pre-restore backup copy, file copy, and logs audit record.
+  /// Performs pre-restore backup copy using `VACUUM INTO`, file replacement,
+  /// and writes an audit record `'backup.restore'`.
   Future<BackupValidationSummary> restoreBackup({
     required File backupFile,
     required UserRole userRole,
@@ -295,7 +297,7 @@ class BackupService {
 
     // 2. Typed confirmation word
     if (confirmationWord.trim() != 'استرجاع') {
-      throw ArgumentError('يجب كتابة كلمة استرجاع للتأكيد');
+      throw const BackupConfirmationException();
     }
 
     // 3. Inspect backup file thoroughly
@@ -303,10 +305,12 @@ class BackupService {
 
     final targetFile = destinationDbFile ?? liveDbFile;
     if (targetFile == null) {
-      throw StateError('مسار قاعدة البيانات النشطة غير محدد للاسترجاع');
+      throw const BackupDestinationException();
     }
 
-    // 4. Pre-restore safety copy (keep latest 3)
+    String? preRestoreSafetyFileName;
+
+    // 4. Pre-restore safety copy with VACUUM INTO (not File.copy, capturing WAL data)
     if (await targetFile.exists()) {
       final now = clock.now();
       final tsStr = DateFormat('yyyyMMdd_HHmmss').format(now);
@@ -315,7 +319,16 @@ class BackupService {
         await preRestoreDir.create(recursive: true);
       }
       final preRestoreFile = p.join(preRestoreDir.path, 'pre_restore_$tsStr.db');
-      await targetFile.copy(preRestoreFile);
+      final escapedPreRestore = preRestoreFile.replaceAll("'", "''");
+
+      final targetSqlite = sqlite.sqlite3.open(targetFile.path);
+      try {
+        targetSqlite.execute("VACUUM INTO '$escapedPreRestore';");
+      } finally {
+        targetSqlite.close();
+      }
+
+      preRestoreSafetyFileName = p.basename(preRestoreFile);
 
       // Rotate pre_restore: keep latest 3
       final preList = await preRestoreDir.list().toList();
@@ -338,6 +351,30 @@ class BackupService {
 
     // Replace live DB with backup file
     await backupFile.copy(targetFile.path);
+
+    // 6. Write audit log 'backup.restore' directly into the newly restored SQLite DB
+    try {
+      final restoredSqlite = sqlite.sqlite3.open(targetFile.path);
+      try {
+        final nowEpoch = clock.now().millisecondsSinceEpoch;
+        restoredSqlite.execute(
+          "INSERT INTO audit_logs (action, entity, user_id, details, created_at) "
+          "VALUES ('backup.restore', 'backup', NULL, ?, ?);",
+          [
+            jsonEncode({
+              'sourceBackup': p.basename(backupFile.path),
+              'preRestoreSafetyCopy': preRestoreSafetyFileName,
+              'restoredAt': clock.now().toIso8601String(),
+            }),
+            nowEpoch,
+          ],
+        );
+      } finally {
+        restoredSqlite.close();
+      }
+    } catch (_) {
+      // Best-effort in case table structure differs
+    }
 
     return summary;
   }
