@@ -12,6 +12,7 @@ import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../catalog/data/catalog_providers.dart';
+import '../../catalog/presentation/widgets/barcode_scanner_widget.dart';
 import '../data/stock_providers.dart';
 import '../domain/models/stock_models.dart';
 import 'widgets/product_movements_sheet.dart';
@@ -28,6 +29,18 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
   final TextEditingController _searchController = TextEditingController();
   StockOverviewFilter _activeFilter = StockOverviewFilter.all;
   int? _selectedCategoryId;
+
+  Future<void> _scanBarcodeWithCamera() async {
+    final scanned = await BarcodeScannerWidget.showScanner(
+      context,
+      title: 'مسح باركود لفحص المخزون',
+    );
+    if (scanned != null && scanned.trim().isNotEmpty && mounted) {
+      setState(() {
+        _searchController.text = scanned.trim();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -64,6 +77,11 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
         title: const Text('المخزن وحركة البضاعة'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            tooltip: 'مسح باركود بالـكاميرا',
+            onPressed: _scanBarcodeWithCamera,
+          ),
+          IconButton(
             icon: const Icon(Icons.inventory_2_outlined),
             tooltip: 'جرد المخزن',
             onPressed: () => context.push('/stock/counts'),
@@ -96,15 +114,24 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
                   decoration: InputDecoration(
                     hintText: 'ابحث عن منتج بالمخزن...',
                     prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.qr_code_scanner, color: BrandColors.brandGreen),
+                          tooltip: 'مسح باركود بالـكاميرا',
+                          onPressed: _scanBarcodeWithCamera,
+                        ),
+                        if (_searchController.text.isNotEmpty)
+                          IconButton(
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               _searchController.clear();
                               setState(() {});
                             },
-                          )
-                        : null,
+                          ),
+                      ],
+                    ),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     border: OutlineInputBorder(

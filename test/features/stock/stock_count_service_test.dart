@@ -387,5 +387,62 @@ void main() {
       final movements = await db.select(db.stockMovements).get();
       expect(movements.isEmpty, isTrue);
     });
+
+    test('getPastCounts returns valid DateTime and accurate summary after confirmation', () async {
+      await stockRepo.recordMovement(
+        productId: productPId,
+        qtyMilli: 100000, // 100 units
+        type: 'opening',
+        userId: ownerId,
+      );
+      await stockRepo.recordMovement(
+        productId: productQId,
+        qtyMilli: 50000, // 50 units
+        type: 'opening',
+        userId: ownerId,
+      );
+
+      final count = await countService.startCount(
+        userId: ownerId,
+        userRole: UserRole.owner,
+        scope: StockCountScope.full,
+      );
+
+      // P has 100, count 90 -> shortage 10
+      await countService.recordItemCount(
+        countId: count.id,
+        productId: productPId,
+        countedQtyMilli: 90000,
+      );
+
+      // Q has 50, count 60 -> overage 10
+      await countService.recordItemCount(
+        countId: count.id,
+        productId: productQId,
+        countedQtyMilli: 60000,
+      );
+
+      final review = await countService.getReviewData(count.id);
+      expect(review.shortages.length, 1);
+      expect(review.overages.length, 1);
+      expect(review.countedItems.length, 2);
+
+      await countService.confirmCount(
+        countId: count.id,
+        userId: ownerId,
+        userRole: UserRole.owner,
+        uncountedPolicy: UncountedPolicy.keep,
+      );
+
+      final pastCounts = await countRepo.watchPastCounts().first;
+      expect(pastCounts.isNotEmpty, isTrue);
+      final confirmed = pastCounts.firstWhere((StockCountSummary c) => c.count.id == count.id);
+
+      expect(confirmed.count.startedAt.year, 2026);
+      expect(confirmed.count.confirmedAt?.year, 2026);
+      expect(confirmed.shortagesCount, 1);
+      expect(confirmed.overagesCount, 1);
+      expect(confirmed.totalItemsCount, 2);
+    });
   });
 }

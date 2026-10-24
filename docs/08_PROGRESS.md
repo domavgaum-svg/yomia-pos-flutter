@@ -198,6 +198,17 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
   - Automated regression tests added in `test/features/setup/setup_wizard_fixes_regression_test.dart` verifying both cold-start persistence to `/lock` and scrollable small-viewport recovery code flow.
   - Live on Samsung Galaxy A22: completed setup, killed app with `am force-stop com.yomia.pos`, relaunched app, and verified via screenshot that it opened directly to `/lock` (LockScreen).
 
+### Fix-B: Stock count confirmation, cart auto-clear on sale, and universal camera barcode scanning (2026-10-25)
+- **Symptom 1:** Stock count confirmation didn't close draft count or display variances, past counts showed year 58783.
+  - **Root Cause:** Drift SQLite stores timestamps as milliseconds since epoch via `UtcEpochConverter`, but queries in `StockCountRepository` multiplied by 1000. In `StockCountReviewScreen`, Riverpod providers (`activeDraftStockCountProvider`, `pastStockCountsProvider`, `stockSummaryStreamProvider`, `productsStreamProvider`) were not invalidated on confirm/cancel, and route redirected to list instead of detail report.
+  - **Fix:** Removed `* 1000` multipliers in lines 229, 271, 509, 511 of `StockCountRepository`. Invalidated all providers upon confirm/cancel and navigated directly to `/stock/counts/${countId}/detail` to display the full variance report.
+- **Symptom 2:** Cart items remained in cart after completing sale payment, requiring manual deletion.
+  - **Root Cause:** In `PaymentSheet`, `clearCart()` was called after `Navigator.pop()` inside the sheet's `ConsumerState`, which threw or aborted due to being unmounted/deactivated.
+  - **Fix:** Created `_PaymentSuccessResult`, cleared cart immediately upon `createSale()` DB success, popped the sheet returning the result, and presented `SaleSuccessDialog` on the healthy parent context.
+- **Symptom 3:** Camera barcode scanner needed in stock counting, stock search, and warehouse overview.
+  - **Fix:** Added `BarcodeScannerWidget` icon buttons to AppBar and search inputs in `StockCountingScreen`, `StockOverviewScreen`, and `_ProductSearchPicker`.
+- **Verification:** 27/27 stock tests passed, 94/94 sales tests passed, 0 analyzer issues, installed and tested live on connected Samsung Galaxy A22 (`SM-A225F`).
+
 ### Pre-Pilot Enhancements & Fixes (Barcode Scanning & Keyboard Insets) — 2026-10-24
 - **Item 1: Barcode addition & scanning in Products (`ProductsListScreen` & `ProductFormSheet`):**
   - **Resolution:**

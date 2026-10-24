@@ -6,8 +6,10 @@ import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/auth/role.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../catalog/data/catalog_providers.dart';
 import '../../../reports/domain/services/report_pdf_builder.dart' show ReportPdfLayout;
 import '../../data/stock_count_providers.dart';
+import '../../data/stock_providers.dart';
 import '../../domain/models/stock_count_models.dart';
 
 class StockCountReviewScreen extends ConsumerStatefulWidget {
@@ -47,44 +49,46 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
           title: const Text('تأكيد اعتماد وترحيل الجرد'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'سيتم ترحيل الفروقات كتسويات مخزنية رسمية. بعد الاعتماد لا يمكن تعديل الجرد.',
-                style: TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 12),
-              if (review.scope == StockCountScope.full && review.uncountedProducts.isNotEmpty) ...[
-                const Divider(),
-                Text(
-                  'يوجد ${review.uncountedProducts.length} صنف لم يتم جردها. اختر كيفية معالجتها:',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'سيتم ترحيل الفروقات كتسويات مخزنية رسمية. بعد الاعتماد لا يمكن تعديل الجرد.',
+                  style: TextStyle(fontSize: 13),
                 ),
-                const SizedBox(height: 8),
-                RadioGroup<UncountedPolicy>(
-                  groupValue: selectedPolicy,
-                  onChanged: (val) {
-                    if (val != null) setDialogState(() => selectedPolicy = val);
-                  },
-                  child: const Column(
-                    children: [
-                      RadioListTile<UncountedPolicy>(
-                        value: UncountedPolicy.keep,
-                        title: Text('اعتبارها كما هي بالمخزن', style: TextStyle(fontSize: 13)),
-                        subtitle: Text('لن يتم إجراء أي تسوية عليها', style: TextStyle(fontSize: 11)),
-                      ),
-                      RadioListTile<UncountedPolicy>(
-                        value: UncountedPolicy.zero,
-                        title: Text('تصفير رصيدها (اعتبارها صفراً)', style: TextStyle(fontSize: 13, color: BrandColors.error)),
-                        subtitle: Text('سيتم تسوية رصيد كل صنف غير مجرود إلى 0', style: TextStyle(fontSize: 11)),
-                      ),
-                    ],
+                const SizedBox(height: 12),
+                if (review.scope == StockCountScope.full && review.uncountedProducts.isNotEmpty) ...[
+                  const Divider(),
+                  Text(
+                    'يوجد ${review.uncountedProducts.length} صنف لم يتم جردها. اختر كيفية معالجتها:',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  RadioGroup<UncountedPolicy>(
+                    groupValue: selectedPolicy,
+                    onChanged: (val) {
+                      if (val != null) setDialogState(() => selectedPolicy = val);
+                    },
+                    child: const Column(
+                      children: [
+                        RadioListTile<UncountedPolicy>(
+                          value: UncountedPolicy.keep,
+                          title: Text('اعتبارها كما هي بالمخزن', style: TextStyle(fontSize: 13)),
+                          subtitle: Text('لن يتم إجراء أي تسوية عليها', style: TextStyle(fontSize: 11)),
+                        ),
+                        RadioListTile<UncountedPolicy>(
+                          value: UncountedPolicy.zero,
+                          title: Text('تصفير رصيدها (اعتبارها صفراً)', style: TextStyle(fontSize: 13, color: BrandColors.error)),
+                          subtitle: Text('سيتم تسوية رصيد كل صنف غير مجرود إلى 0', style: TextStyle(fontSize: 11)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
           actions: [
             TextButton(
@@ -107,7 +111,17 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
 
   Future<void> _performConfirm(UncountedPolicy policy) async {
     final user = ref.read(currentUserProvider);
-    if (user == null) return;
+    if (user == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('يجب تسجيل الدخول أولاً لتأكيد الجرد'),
+            backgroundColor: BrandColors.error,
+          ),
+        );
+      }
+      return;
+    }
 
     setState(() => _isActionLoading = true);
     try {
@@ -118,8 +132,13 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
             uncountedPolicy: policy,
           );
 
+      // Invalidate all related providers to guarantee immediate UI refresh
       ref.invalidate(stockCountReviewDataProvider(widget.countId));
       ref.invalidate(stockCountDetailProvider(widget.countId));
+      ref.invalidate(activeDraftStockCountProvider);
+      ref.invalidate(pastStockCountsProvider);
+      ref.invalidate(stockSummaryStreamProvider);
+      ref.invalidate(productsStreamProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -128,7 +147,8 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
             backgroundColor: BrandColors.brandGreen,
           ),
         );
-        context.go('/stock/counts');
+        // Navigate directly to the confirmed count details screen so the user sees the final variance report!
+        context.go('/stock/counts/${widget.countId}/detail');
       }
     } catch (e) {
       if (mounted) {
@@ -167,6 +187,9 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
                     userId: user.id,
                     userRole: UserRole.fromValue(user.role),
                   );
+
+              ref.invalidate(activeDraftStockCountProvider);
+              ref.invalidate(pastStockCountsProvider);
 
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(

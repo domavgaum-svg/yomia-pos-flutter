@@ -15,6 +15,7 @@ import '../../../../core/widgets/money_text.dart';
 import '../../../shifts/data/shift_providers.dart';
 import '../../data/sales_providers.dart';
 import '../../domain/errors/sales_exceptions.dart';
+import '../../domain/models/invoice_with_details.dart';
 import '../../domain/services/invoice_service.dart';
 import 'sale_success_dialog.dart';
 import 'sales_error_dialog.dart';
@@ -25,14 +26,42 @@ enum SalePaymentMode {
   split,
 }
 
+class _PaymentSuccessResult {
+  const _PaymentSuccessResult({
+    required this.invoiceDetails,
+    required this.tenderedPiasters,
+  });
+
+  final InvoiceWithDetails invoiceDetails;
+  final int tenderedPiasters;
+}
+
 class PaymentSheet extends ConsumerStatefulWidget {
   const PaymentSheet({super.key});
 
-  static Future<void> show(BuildContext context) {
-    return showAppSheet<void>(
+  static Future<void> show(BuildContext context) async {
+    final result = await showAppSheet<_PaymentSuccessResult>(
       context: context,
       builder: (_) => const PaymentSheet(),
     );
+
+    if (result != null && context.mounted) {
+      final container = ProviderScope.containerOf(context, listen: false);
+      final receiptService = container.read(receiptServiceProvider);
+
+      await SaleSuccessDialog.show(
+        context,
+        invoiceDetails: result.invoiceDetails,
+        tenderedPiasters: result.tenderedPiasters,
+        onNewSale: () {},
+        onPrintReceipt: () {
+          receiptService.shareReceipt(
+            details: result.invoiceDetails,
+            tenderedPiasters: result.tenderedPiasters,
+          );
+        },
+      );
+    }
   }
 
   @override
@@ -146,28 +175,17 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
         ),
       );
 
+      // Immediately clear the cart in state as soon as the sale is committed to DB
+      ref.read(cartNotifierProvider.notifier).clearCart();
+
       if (mounted) {
-        // Pop the payment sheet
-        Navigator.of(context).pop();
-
-        // Show success dialog
-        await SaleSuccessDialog.show(
-          context,
-          invoiceDetails: invoiceDetails,
-          tenderedPiasters: _mode == SalePaymentMode.cash ? _tenderedPiasters : paidAmountPiasters,
-          onNewSale: () {
-            ref.read(cartNotifierProvider.notifier).clearCart();
-          },
-          onPrintReceipt: () {
-            ref.read(receiptServiceProvider).shareReceipt(
-              details: invoiceDetails,
-              tenderedPiasters: _mode == SalePaymentMode.cash ? _tenderedPiasters : paidAmountPiasters,
-            );
-          },
+        // Pop the payment sheet returning success result to show dialog on parent context
+        Navigator.of(context).pop(
+          _PaymentSuccessResult(
+            invoiceDetails: invoiceDetails,
+            tenderedPiasters: _mode == SalePaymentMode.cash ? _tenderedPiasters : paidAmountPiasters,
+          ),
         );
-
-        // Clear cart
-        ref.read(cartNotifierProvider.notifier).clearCart();
       }
     } on InsufficientStockException catch (e) {
       if (mounted) {

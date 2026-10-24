@@ -92,7 +92,10 @@ class StockCountsListScreen extends ConsumerWidget {
               );
             },
             loading: () => const SizedBox.shrink(),
-            error: (_, _) => const SizedBox.shrink(),
+            error: (e, _) => Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Text('خطأ في تحميل الجرد الحالي: $e', style: const TextStyle(color: BrandColors.error, fontSize: 12)),
+            ),
           ),
 
           // Header

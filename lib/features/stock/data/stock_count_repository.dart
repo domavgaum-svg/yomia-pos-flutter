@@ -226,7 +226,7 @@ class StockCountRepository {
         systemQtyMilli: r.read<int>('system_qty_milli'),
         countedQtyMilli: r.read<int>('counted_qty_milli'),
         unitCost: r.read<int>('unit_cost'),
-        updatedAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('updated_at') * 1000, isUtc: true),
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('updated_at'), isUtc: true),
       );
     }).toList();
   }
@@ -268,7 +268,7 @@ class StockCountRepository {
           systemQtyMilli: r.read<int>('system_qty_milli'),
           countedQtyMilli: r.read<int>('counted_qty_milli'),
           unitCost: r.read<int>('unit_cost'),
-          updatedAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('updated_at') * 1000, isUtc: true),
+          updatedAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('updated_at'), isUtc: true),
         );
       }).toList();
     });
@@ -506,9 +506,9 @@ class StockCountRepository {
           scope: r.read<String>('scope'),
           status: r.read<String>('status'),
           note: r.readNullable<String>('note'),
-          startedAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('started_at') * 1000, isUtc: true),
+          startedAt: DateTime.fromMillisecondsSinceEpoch(r.read<int>('started_at'), isUtc: true),
           confirmedAt: r.readNullable<int>('confirmed_at') != null
-              ? DateTime.fromMillisecondsSinceEpoch(r.read<int>('confirmed_at') * 1000, isUtc: true)
+              ? DateTime.fromMillisecondsSinceEpoch(r.read<int>('confirmed_at'), isUtc: true)
               : null,
         );
 

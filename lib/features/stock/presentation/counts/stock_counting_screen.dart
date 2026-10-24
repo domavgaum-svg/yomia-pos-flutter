@@ -9,6 +9,7 @@ import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../../catalog/domain/models/product_models.dart';
+import '../../../catalog/presentation/widgets/barcode_scanner_widget.dart';
 import '../../data/stock_count_providers.dart';
 import '../../domain/models/stock_count_models.dart';
 
@@ -37,6 +38,16 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
     super.dispose();
   }
 
+  Future<void> _scanBarcodeWithCamera() async {
+    final scanned = await BarcodeScannerWidget.showScanner(
+      context,
+      title: 'مسح باركود للجرد',
+    );
+    if (scanned != null && scanned.trim().isNotEmpty) {
+      _onBarcodeSubmitted(scanned.trim());
+    }
+  }
+
   void _onBarcodeSubmitted(String code) async {
     final trimmed = code.trim();
     if (trimmed.isEmpty) return;
@@ -52,6 +63,15 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
       );
       _searchController.clear();
       _searchFocusNode.requestFocus();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('تمت إضافة: ${product.name} (+1)'),
+            duration: const Duration(seconds: 1),
+            backgroundColor: BrandColors.brandGreen,
+          ),
+        );
+      }
     } else {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -158,6 +178,11 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
             ),
             actions: [
               IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                tooltip: 'مسح باركود بالـكاميرا',
+                onPressed: isDraft ? _scanBarcodeWithCamera : null,
+              ),
+              IconButton(
                 icon: Icon(
                   isBlindMode ? Icons.visibility_off : Icons.visibility,
                   color: isBlindMode ? BrandColors.brandAmber : BrandColors.brandGreen,
@@ -189,7 +214,11 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
                           autofocus: true,
                           decoration: InputDecoration(
                             hintText: 'امسح الباركود أو اكتب للبحث...',
-                            prefixIcon: const Icon(Icons.qr_code_scanner),
+                            prefixIcon: IconButton(
+                              icon: const Icon(Icons.qr_code_scanner, color: BrandColors.brandGreen),
+                              tooltip: 'مسح باركود بالكاميرا',
+                              onPressed: _scanBarcodeWithCamera,
+                            ),
                             suffixIcon: _searchController.text.isNotEmpty
                                 ? IconButton(
                                     icon: const Icon(Icons.clear),
@@ -405,6 +434,26 @@ class _ProductSearchPickerState extends ConsumerState<_ProductSearchPicker> {
     super.dispose();
   }
 
+  Future<void> _scanBarcodeWithCamera() async {
+    final scanned = await BarcodeScannerWidget.showScanner(
+      context,
+      title: 'مسح باركود لاختيار الصنف',
+    );
+    if (scanned != null && scanned.trim().isNotEmpty) {
+      final code = scanned.trim();
+      final catalogRepo = ref.read(productRepositoryProvider);
+      final product = await catalogRepo.getProductByBarcode(code);
+      if (product != null && mounted) {
+        widget.onProductSelected(product);
+      } else if (mounted) {
+        setState(() {
+          _searchController.text = code;
+          _query = code;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final searchAsync = ref.watch(searchProductsProvider(_query));
@@ -419,15 +468,24 @@ class _ProductSearchPickerState extends ConsumerState<_ProductSearchPicker> {
             decoration: InputDecoration(
               hintText: 'ابحث عن صنف بالاسم أو الباركود...',
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.qr_code_scanner, color: BrandColors.brandGreen),
+                    tooltip: 'مسح باركود بالـكاميرا',
+                    onPressed: _scanBarcodeWithCamera,
+                  ),
+                  if (_searchController.text.isNotEmpty)
+                    IconButton(
                       icon: const Icon(Icons.clear),
                       onPressed: () {
                         _searchController.clear();
                         setState(() => _query = '');
                       },
-                    )
-                  : null,
+                    ),
+                ],
+              ),
               border: const OutlineInputBorder(),
             ),
             onChanged: (val) => setState(() => _query = val.trim()),
