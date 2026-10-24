@@ -95,6 +95,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('نقطة البيع (Sale)'), findsOneWidget);
+    expect(find.text('نقطة البيع'), findsOneWidget);
+    expect(find.text('السلة فارغة'), findsOneWidget);
   });
 }

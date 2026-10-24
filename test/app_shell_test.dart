@@ -45,8 +45,9 @@ void main() {
       expect(find.text('لوحة المتابعة'), findsOneWidget);
       expect(find.text('المزيد'), findsOneWidget);
 
-      // Verify initial tab is Sale
-      expect(find.text('نقطة البيع (Sale)'), findsOneWidget);
+      // Verify initial tab is Sale (SaleScreen with empty state)
+      expect(find.text('نقطة البيع'), findsOneWidget);
+      expect(find.text('السلة فارغة'), findsOneWidget);
 
       // Verify Directionality is RTL
       final directionality = tester.widget<Directionality>(
