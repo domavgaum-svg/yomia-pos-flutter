@@ -11,7 +11,9 @@ import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
+import '../features/sales/domain/models/invoice_with_details.dart';
 import '../features/sales/presentation/invoices_screen.dart';
+import '../features/sales/presentation/returns_screen.dart';
 import '../features/sales/presentation/sale_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
@@ -108,6 +110,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const InvoicesScreen(),
       ),
       GoRoute(
+        path: '/returns',
+        builder: (context, state) {
+          final extra = state.extra as InvoiceWithDetails?;
+          return ReturnsScreen(initialInvoice: extra);
+        },
+      ),
+      GoRoute(
         path: '/products/import',
         builder: (context, state) => const ProductCsvImportScreen(),
       ),
@@ -197,6 +206,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
             subtitle: const Text('عرض الفواتير السابقة وإعادة الطباعة والمشاركة'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/invoices'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.assignment_return_outlined),
+            title: const Text('مرتجع المبيعات'),
+            subtitle: const Text('إرجاع أصناف من فاتورة سابقة وتحديث المخزن والدرج'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/returns'),
           ),
           const Divider(),
           ListTile(

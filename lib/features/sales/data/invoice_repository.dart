@@ -195,4 +195,76 @@ class InvoiceRepository {
       return results;
     });
   }
+
+  /// Returns all completed return invoices for an original invoice.
+  Future<List<Invoice>> getReturnsForInvoice(int originalInvoiceId,
+      [DatabaseConnectionUser? executor]) {
+    final exec = _getExecutor(executor);
+    return (exec.select(db.invoices)
+          ..where((t) =>
+              t.originalInvoiceId.equals(originalInvoiceId) &
+              t.type.equals('return') &
+              t.status.equals('completed')))
+        .get();
+  }
+
+  /// Checks if any completed returns exist for the given invoice.
+  Future<bool> hasReturns(int originalInvoiceId,
+      [DatabaseConnectionUser? executor]) async {
+    final exec = _getExecutor(executor);
+    final list = await (exec.select(db.invoices)
+          ..where((t) =>
+              t.originalInvoiceId.equals(originalInvoiceId) &
+              t.type.equals('return') &
+              t.status.equals('completed')))
+        .get();
+    return list.isNotEmpty;
+  }
+
+  /// Gets returnable lines for an invoice with remaining quantities.
+  Future<List<ReturnableLine>> getReturnableLines(int originalInvoiceId,
+      [DatabaseConnectionUser? executor]) async {
+    final exec = _getExecutor(executor);
+    final originalItems = await getInvoiceItems(originalInvoiceId, exec);
+    final returnInvoices = await getReturnsForInvoice(originalInvoiceId, exec);
+
+    final returnedQtys = <int, int>{}; // productId -> total returned milli
+    for (final retInv in returnInvoices) {
+      final retItems = await getInvoiceItems(retInv.id, exec);
+      for (final rItem in retItems) {
+        returnedQtys[rItem.productId] =
+            (returnedQtys[rItem.productId] ?? 0) + rItem.qtyMilli;
+      }
+    }
+
+    final result = <ReturnableLine>[];
+    for (final item in originalItems) {
+      final alreadyReturned = returnedQtys[item.productId] ?? 0;
+      final remaining =
+          (item.qtyMilli - alreadyReturned).clamp(0, item.qtyMilli);
+      result.add(
+        ReturnableLine(
+          originalItem: item,
+          soldQtyMilli: item.qtyMilli,
+          alreadyReturnedQtyMilli: alreadyReturned,
+          remainingQtyMilli: remaining,
+        ),
+      );
+    }
+    return result;
+  }
+}
+
+class ReturnableLine {
+  const ReturnableLine({
+    required this.originalItem,
+    required this.soldQtyMilli,
+    required this.alreadyReturnedQtyMilli,
+    required this.remainingQtyMilli,
+  });
+
+  final InvoiceItem originalItem;
+  final int soldQtyMilli;
+  final int alreadyReturnedQtyMilli;
+  final int remainingQtyMilli;
 }

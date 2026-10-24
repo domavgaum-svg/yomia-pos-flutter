@@ -3,13 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 
 import '../../../../app/theme/brand_tokens.dart';
-import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/money_text.dart';
+import '../../../shifts/data/shift_providers.dart';
 import '../../data/sales_providers.dart';
 import '../../domain/models/invoice_with_details.dart';
 import '../../domain/services/receipt_pdf_builder.dart';
+import '../returns_screen.dart';
+import 'void_invoice_dialog.dart';
 
 class InvoiceDetailSheet extends ConsumerWidget {
   const InvoiceDetailSheet({
@@ -34,8 +36,13 @@ class InvoiceDetailSheet extends ConsumerWidget {
     final isVoided = invoice.status == 'voided';
     final dateFormat = intl.DateFormat('yyyy/MM/dd  hh:mm a');
     final formattedDate = dateFormat.format(invoice.createdAt.toLocal());
-    final currentUser = ref.watch(currentUserProvider);
-    final isManagerOrHigher = currentUser?.role == 'manager' || currentUser?.role == 'owner';
+    final openShiftAsync = ref.watch(openShiftStreamProvider);
+    final activeShift = openShiftAsync.value;
+    final canVoid = !isVoided &&
+        invoice.type == 'sale' &&
+        activeShift != null &&
+        activeShift.id == invoice.shiftId;
+    final canReturn = !isVoided && invoice.type == 'sale' && activeShift != null;
 
     return Container(
       constraints: BoxConstraints(
@@ -300,8 +307,8 @@ class InvoiceDetailSheet extends ConsumerWidget {
                   ),
                   const SizedBox(height: 10),
 
-                  // Step 4.6 Return / Void actions placeholders
-                  if (!isVoided)
+                  // Return / Void actions
+                  if (!isVoided && invoice.type == 'sale')
                     Row(
                       children: [
                         Expanded(
@@ -316,10 +323,13 @@ class InvoiceDetailSheet extends ConsumerWidget {
                             ),
                             icon: const Icon(Icons.replay_rounded, size: 18),
                             label: const Text('مرتجع'),
-                            onPressed: isManagerOrHigher
+                            onPressed: canReturn
                                 ? () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('شاشة المرتجعات تكتمل في الخطوة 4.6')),
+                                    Navigator.of(context).pop();
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ReturnsScreen(initialInvoice: details),
+                                      ),
                                     );
                                   }
                                 : null,
@@ -338,10 +348,22 @@ class InvoiceDetailSheet extends ConsumerWidget {
                             ),
                             icon: const Icon(Icons.cancel_outlined, size: 18),
                             label: const Text('إلغاء الفاتورة'),
-                            onPressed: isManagerOrHigher
+                            onPressed: canVoid
                                 ? () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('إلغاء الفاتورة يكتمل في الخطوة 4.6')),
+                                    showDialog<void>(
+                                      context: context,
+                                      builder: (_) => VoidInvoiceDialog(
+                                        details: details,
+                                        onSuccess: () {
+                                          Navigator.of(context).pop(); // close sheet
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('تم إلغاء الفاتورة وتحديث المخزن والحسابات بنجاح'),
+                                              backgroundColor: BrandColors.brandGreen,
+                                            ),
+                                          );
+                                        },
+                                      ),
                                     );
                                   }
                                 : null,

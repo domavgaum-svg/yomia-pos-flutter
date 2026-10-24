@@ -1,6 +1,9 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/audit/audit_service.dart';
+import '../../../../core/auth/permission.dart';
+import '../../../../core/auth/permission_service.dart';
+import '../../../../core/auth/role.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/money/money.dart';
@@ -17,6 +20,50 @@ import '../errors/sales_exceptions.dart';
 import '../models/cart.dart';
 import '../models/invoice_with_details.dart';
 import 'cart_calculator.dart';
+
+class ReturnItemInput {
+  const ReturnItemInput({
+    required this.invoiceItemId,
+    required this.qtyMilli,
+    this.restock = true,
+  });
+
+  final int invoiceItemId;
+  final int qtyMilli;
+  final bool restock;
+}
+
+class CreateReturnParams {
+  const CreateReturnParams({
+    required this.originalInvoiceId,
+    required this.userId,
+    required this.items,
+    this.approverId,
+    this.note,
+    this.refundCashPiasters,
+  });
+
+  final int originalInvoiceId;
+  final int userId;
+  final List<ReturnItemInput> items;
+  final int? approverId;
+  final String? note;
+  final int? refundCashPiasters;
+}
+
+class VoidInvoiceParams {
+  const VoidInvoiceParams({
+    required this.invoiceId,
+    required this.userId,
+    required this.reason,
+    this.approverId,
+  });
+
+  final int invoiceId;
+  final int userId;
+  final String reason;
+  final int? approverId;
+}
 
 class CreateSaleParams {
   const CreateSaleParams({
@@ -50,6 +97,7 @@ class InvoiceService {
     required this.cartCalculator,
     required this.settingsRepo,
     required this.auditService,
+    this.permissionService = const PermissionService(),
     this.clock = const SystemClock(),
     this.uuidGenerator = const UuidGenerator(),
   });
@@ -62,6 +110,7 @@ class InvoiceService {
   final CartCalculator cartCalculator;
   final SettingsRepository settingsRepo;
   final AuditService auditService;
+  final PermissionService permissionService;
   final Clock clock;
   final UuidGenerator uuidGenerator;
 
@@ -320,4 +369,465 @@ class InvoiceService {
       return result!;
     });
   }
+
+  /// Voids a completed sale invoice in a single database transaction per docs/03 §8.
+  Future<void> voidInvoice(VoidInvoiceParams params) async {
+    final trimmedReason = params.reason.trim();
+    if (trimmedReason.isEmpty) {
+      throw const ValidationException(
+        field: 'reason',
+        key: 'reason_required',
+        message: 'سبب الإلغاء إجباري',
+      );
+    }
+
+    final user = await (db.select(db.users)
+          ..where((u) => u.id.equals(params.userId)))
+        .getSingleOrNull();
+    if (user == null) {
+      throw const NotFoundException(
+        entity: 'user',
+        message: 'المستخدم غير موجود',
+      );
+    }
+    final userRole = UserRole.fromValue(user.role);
+    if (!permissionService.hasPermission(
+        role: userRole, permission: Permission.voidInvoice)) {
+      if (params.approverId == null) {
+        throw const PermissionDeniedException(
+          permission: 'void_invoice',
+          message: 'إلغاء الفاتورة يتطلب موافقة المدير',
+        );
+      }
+      final approver = await (db.select(db.users)
+            ..where((u) => u.id.equals(params.approverId!)))
+          .getSingleOrNull();
+      if (approver == null ||
+          !permissionService.hasPermission(
+            role: UserRole.fromValue(approver.role),
+            permission: Permission.voidInvoice,
+          )) {
+        throw const PermissionDeniedException(
+          permission: 'void_invoice',
+          message: 'الموافق ليس لديه صلاحية إلغاء الفواتير',
+        );
+      }
+    }
+
+    final activeShift = await shiftService.getCurrentShift();
+    if (activeShift == null) {
+      throw const NoOpenShiftException();
+    }
+
+    final invoice = await invoiceRepo.getInvoiceById(params.invoiceId);
+    if (invoice == null) {
+      throw InvoiceNotFoundException(params.invoiceId);
+    }
+
+    if (invoice.type != 'sale') {
+      throw const BusinessRuleException(
+        key: 'cannot_void_non_sale',
+        message: 'لا يمكن إلغاء سوى فواتير البيع',
+      );
+    }
+
+    if (invoice.status == 'voided') {
+      throw const BusinessRuleException(
+        key: 'invoice_already_voided',
+        message: 'الفاتورة ملغاة بالفعل',
+      );
+    }
+
+    // Only while the invoice's shift is still open (docs/03 §8)
+    if (invoice.shiftId != activeShift.id) {
+      throw VoidShiftClosedException();
+    }
+
+    final hasReturns = await invoiceRepo.hasReturns(invoice.id);
+    if (hasReturns) {
+      throw CannotVoidWithReturnsException();
+    }
+
+    await db.transaction(() async {
+      await (db.update(db.invoices)..where((t) => t.id.equals(invoice.id)))
+          .write(
+        InvoicesCompanion(
+          status: const Value('voided'),
+          voidedAt: Value(clock.now()),
+          voidedBy: Value(params.approverId ?? params.userId),
+          voidReason: Value(trimmedReason),
+        ),
+      );
+
+      final items = await invoiceRepo.getInvoiceItems(invoice.id);
+      for (final item in items) {
+        final product = await (db.select(db.products)
+              ..where((p) => p.id.equals(item.productId)))
+            .getSingle();
+        if (product.trackStock) {
+          await db.into(db.stockMovements).insert(
+            StockMovementsCompanion.insert(
+              uuid: uuidGenerator.v4(),
+              productId: item.productId,
+              qtyMilli: item.baseQtyMilli,
+              type: 'void_reversal',
+              refType: const Value('invoice'),
+              refId: Value(invoice.id),
+              unitCost: Value(item.unitCost),
+              userId: params.userId,
+              note: Value('إلغاء فاتورة ${invoice.number}: $trimmedReason'),
+              createdAt: clock.now(),
+            ),
+          );
+        }
+      }
+
+      if (invoice.creditAmount > 0 && invoice.customerId != null) {
+        await db.into(db.customerLedger).insert(
+              CustomerLedgerCompanion.insert(
+                customerId: invoice.customerId!,
+                type: 'void',
+                amount: -invoice.creditAmount,
+                invoiceId: Value(invoice.id),
+                shiftId: Value(activeShift.id),
+                paymentMethod: const Value(null),
+                note: Value('إلغاء فاتورة ${invoice.number}: $trimmedReason'),
+                userId: params.userId,
+                createdAt: clock.now(),
+              ),
+            );
+      }
+
+      await auditService.log(
+        action: 'invoice.void',
+        userId: params.userId,
+        entity: 'invoice',
+        entityId: invoice.id,
+        details: {
+          'invoice_number': invoice.number,
+          'reason': trimmedReason,
+          'voided_by': params.approverId ?? params.userId,
+          'shift_id': activeShift.id,
+          'total': invoice.total,
+        },
+      );
+    });
+  }
+
+  /// Creates a return invoice in a single database transaction per docs/03 §7 and F5.
+  Future<InvoiceWithDetails> createReturn(CreateReturnParams params) async {
+    if (params.items.isEmpty || params.items.every((i) => i.qtyMilli <= 0)) {
+      throw const ValidationException(
+        field: 'items',
+        key: 'empty_return',
+        message: 'يجب تحديد كمية صالحة لبند واحد على الأقل للإرجاع',
+      );
+    }
+
+    final activeShift = await shiftService.getCurrentShift();
+    if (activeShift == null) {
+      throw const NoOpenShiftException();
+    }
+
+    final user = await (db.select(db.users)
+          ..where((u) => u.id.equals(params.userId)))
+        .getSingleOrNull();
+    if (user == null) {
+      throw const NotFoundException(
+        entity: 'user',
+        message: 'المستخدم غير موجود',
+      );
+    }
+    final userRole = UserRole.fromValue(user.role);
+    if (!permissionService.hasPermission(
+        role: userRole, permission: Permission.createReturn)) {
+      if (params.approverId == null) {
+        throw const PermissionDeniedException(
+          permission: 'create_return',
+          message: 'عمل مرتجع يتطلب موافقة المدير',
+        );
+      }
+      final approver = await (db.select(db.users)
+            ..where((u) => u.id.equals(params.approverId!)))
+          .getSingleOrNull();
+      if (approver == null ||
+          !permissionService.hasPermission(
+            role: UserRole.fromValue(approver.role),
+            permission: Permission.createReturn,
+          )) {
+        throw const PermissionDeniedException(
+          permission: 'create_return',
+          message: 'الموافق ليس لديه صلاحية عمل المرتجع',
+        );
+      }
+    }
+
+    final originalInvoice =
+        await invoiceRepo.getInvoiceById(params.originalInvoiceId);
+    if (originalInvoice == null) {
+      throw InvoiceNotFoundException(params.originalInvoiceId);
+    }
+
+    if (originalInvoice.type != 'sale') {
+      throw const BusinessRuleException(
+        key: 'cannot_return_non_sale',
+        message: 'لا يمكن عمل مرتجع سوى على فواتير البيع',
+      );
+    }
+
+    if (originalInvoice.status == 'voided') {
+      throw const BusinessRuleException(
+        key: 'cannot_return_voided',
+        message: 'لا يمكن عمل مرتجع على فاتورة ملغاة',
+      );
+    }
+
+    final returnableLines =
+        await invoiceRepo.getReturnableLines(originalInvoice.id);
+    final returnableByItemId = {
+      for (final l in returnableLines) l.originalItem.id: l
+    };
+
+    for (final input in params.items) {
+      if (input.qtyMilli <= 0) continue;
+      final returnable = returnableByItemId[input.invoiceItemId];
+      if (returnable == null) {
+        throw const ValidationException(
+          field: 'invoiceItemId',
+          key: 'invalid_item',
+          message: 'البند غير موجود في الفاتورة الأصلية',
+        );
+      }
+      if (input.qtyMilli > returnable.remainingQtyMilli) {
+        throw ReturnExceedsSoldException(
+          productName: returnable.originalItem.productName,
+          requestedMilli: input.qtyMilli,
+          remainingMilli: returnable.remainingQtyMilli,
+        );
+      }
+    }
+
+    bool isFullRemainingReturn = true;
+    for (final ret in returnableLines) {
+      final input = params.items.firstWhere(
+        (i) => i.invoiceItemId == ret.originalItem.id,
+        orElse: () =>
+            ReturnItemInput(invoiceItemId: ret.originalItem.id, qtyMilli: 0),
+      );
+      if (input.qtyMilli < ret.remainingQtyMilli) {
+        isFullRemainingReturn = false;
+        break;
+      }
+    }
+
+    final calculatedLines = <_CalculatedReturnLine>[];
+    for (final input in params.items) {
+      if (input.qtyMilli <= 0) continue;
+      final ret = returnableByItemId[input.invoiceItemId]!;
+      final orig = ret.originalItem;
+
+      final valBefore =
+          Money.roundDiv(orig.lineTotal * input.qtyMilli, orig.qtyMilli);
+      final int discountShare;
+      if (originalInvoice.discountAmount > 0 && originalInvoice.subtotal > 0) {
+        discountShare = Money.roundDiv(
+            originalInvoice.discountAmount * valBefore,
+            originalInvoice.subtotal);
+      } else {
+        discountShare = 0;
+      }
+      final lineRefund = valBefore - discountShare;
+      final baseQtyMilli =
+          Money.roundDiv(input.qtyMilli * orig.baseQtyMilli, orig.qtyMilli);
+
+      calculatedLines.add(
+        _CalculatedReturnLine(
+          originalItem: orig,
+          input: input,
+          valBefore: valBefore,
+          discountShare: discountShare,
+          lineRefund: lineRefund,
+          baseQtyMilli: baseQtyMilli,
+        ),
+      );
+    }
+
+    final previousReturns =
+        await invoiceRepo.getReturnsForInvoice(originalInvoice.id);
+    final prevReturnTotal =
+        previousReturns.fold<int>(0, (sum, r) => sum + r.total);
+    final remainingInvoiceTotal = originalInvoice.total - prevReturnTotal;
+    final sumCalculatedRefunds =
+        calculatedLines.fold<int>(0, (sum, l) => sum + l.lineRefund);
+
+    if (isFullRemainingReturn && calculatedLines.isNotEmpty) {
+      final remainder = remainingInvoiceTotal - sumCalculatedRefunds;
+      if (remainder != 0) {
+        final lastLine = calculatedLines.last;
+        lastLine.lineRefund += remainder;
+        lastLine.discountShare -= remainder;
+      }
+    }
+
+    final totalRefund =
+        calculatedLines.fold<int>(0, (sum, l) => sum + l.lineRefund);
+    final totalSubtotal =
+        calculatedLines.fold<int>(0, (sum, l) => sum + l.valBefore);
+    final totalDiscount =
+        calculatedLines.fold<int>(0, (sum, l) => sum + l.discountShare);
+
+    final int creditAmount;
+    final int paidAmount;
+
+    if (originalInvoice.customerId != null) {
+      final currentBalance =
+          await invoiceRepo.getCustomerBalance(originalInvoice.customerId!);
+      final maxDebtReduction = currentBalance > 0
+          ? (totalRefund < currentBalance ? totalRefund : currentBalance)
+          : 0;
+
+      if (params.refundCashPiasters != null) {
+        paidAmount = params.refundCashPiasters!;
+        creditAmount = totalRefund - paidAmount;
+        if (creditAmount > maxDebtReduction) {
+          throw const BusinessRuleException(
+            key: 'invalid_debt_reduction',
+            message: 'تخفيض المديونية لا يمكن أن يتجاوز رصيد العميل الحالي',
+          );
+        }
+        if (paidAmount < 0 || paidAmount > totalRefund) {
+          throw const BusinessRuleException(
+            key: 'invalid_refund_amount',
+            message: 'مبلغ الاسترداد النقدي غير صالح',
+          );
+        }
+      } else {
+        creditAmount = maxDebtReduction;
+        paidAmount = totalRefund - creditAmount;
+      }
+    } else {
+      paidAmount = totalRefund;
+      creditAmount = 0;
+    }
+
+    return db.transaction(() async {
+      final seq = await counterService.next('return');
+      final returnNumber = counterService.formatReturnNumber(seq);
+
+      final returnInvoiceId = await db.into(db.invoices).insert(
+            InvoicesCompanion.insert(
+              uuid: uuidGenerator.v4(),
+              number: returnNumber,
+              type: 'return',
+              originalInvoiceId: Value(originalInvoice.id),
+              shiftId: activeShift.id,
+              userId: params.userId,
+              customerId: Value(originalInvoice.customerId),
+              status: const Value('completed'),
+              subtotal: totalSubtotal,
+              discountAmount: Value(totalDiscount),
+              taxAmount: const Value(0),
+              total: totalRefund,
+              paidAmount: paidAmount,
+              creditAmount: creditAmount,
+              paymentMethod: const Value('cash'),
+              note: Value(params.note),
+              createdAt: clock.now(),
+            ),
+          );
+
+      for (final line in calculatedLines) {
+        await db.into(db.invoiceItems).insert(
+              InvoiceItemsCompanion.insert(
+                invoiceId: returnInvoiceId,
+                productId: line.originalItem.productId,
+                packageId: Value(line.originalItem.packageId),
+                productName: line.originalItem.productName,
+                barcode: Value(line.originalItem.barcode),
+                unitName: line.originalItem.unitName,
+                qtyMilli: line.input.qtyMilli,
+                baseQtyMilli: line.baseQtyMilli,
+                unitPrice: line.originalItem.unitPrice,
+                unitCost: line.originalItem.unitCost,
+                lineDiscount: Value(line.discountShare),
+                lineTotal: line.lineRefund,
+              ),
+            );
+
+        if (line.input.restock) {
+          final prod = await (db.select(db.products)
+                ..where((p) => p.id.equals(line.originalItem.productId)))
+              .getSingle();
+          if (prod.trackStock) {
+            await db.into(db.stockMovements).insert(
+              StockMovementsCompanion.insert(
+                uuid: uuidGenerator.v4(),
+                productId: line.originalItem.productId,
+                qtyMilli: line.baseQtyMilli,
+                type: 'sale_return',
+                refType: const Value('invoice'),
+                refId: Value(returnInvoiceId),
+                unitCost: Value(line.originalItem.unitCost),
+                userId: params.userId,
+                note: Value('مرتجع فاتورة ${originalInvoice.number}'),
+                createdAt: clock.now(),
+              ),
+            );
+          }
+        }
+      }
+
+      if (creditAmount > 0 && originalInvoice.customerId != null) {
+        await db.into(db.customerLedger).insert(
+              CustomerLedgerCompanion.insert(
+                customerId: originalInvoice.customerId!,
+                type: 'return',
+                amount: -creditAmount,
+                invoiceId: Value(returnInvoiceId),
+                shiftId: Value(activeShift.id),
+                paymentMethod: const Value(null),
+                note: Value('مرتجع فاتورة ${originalInvoice.number}'),
+                userId: params.userId,
+                createdAt: clock.now(),
+              ),
+            );
+      }
+
+      await auditService.log(
+        action: 'invoice.return',
+        userId: params.userId,
+        entity: 'invoice',
+        entityId: returnInvoiceId,
+        details: {
+          'return_number': returnNumber,
+          'original_invoice_number': originalInvoice.number,
+          'total_refund': totalRefund,
+          'cash_refunded': paidAmount,
+          'credit_reduced': creditAmount,
+          'approver_id': params.approverId,
+        },
+      );
+
+      final result = await invoiceRepo.getInvoiceWithDetails(returnInvoiceId);
+      return result!;
+    });
+  }
+}
+
+class _CalculatedReturnLine {
+  _CalculatedReturnLine({
+    required this.originalItem,
+    required this.input,
+    required this.valBefore,
+    required this.discountShare,
+    required this.lineRefund,
+    required this.baseQtyMilli,
+  });
+
+  final InvoiceItem originalItem;
+  final ReturnItemInput input;
+  final int valBefore;
+  int discountShare;
+  int lineRefund;
+  final int baseQtyMilli;
 }

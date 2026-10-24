@@ -81,3 +81,50 @@ class CreditLimitExceededException extends BusinessRuleException {
   final Money creditLimit;
   final Money requestedCredit;
 }
+
+class ReturnExceedsSoldException extends BusinessRuleException {
+  ReturnExceedsSoldException({
+    required this.productName,
+    required this.requestedMilli,
+    required this.remainingMilli,
+  }) : super(
+          key: 'returnExceedsSold',
+          message:
+              'الكمية المرتجعة للمنتج ($productName) تتجاوز الكمية المتبقية القابلة للإرجاع.',
+          details: {
+            'productName': productName,
+            'requestedMilli': requestedMilli,
+            'remainingMilli': remainingMilli,
+          },
+        );
+
+  final String productName;
+  final int requestedMilli;
+  final int remainingMilli;
+}
+
+class VoidShiftClosedException extends BusinessRuleException {
+  VoidShiftClosedException()
+      : super(
+          key: 'void_shift_closed',
+          message:
+              'لا يمكن إلغاء فاتورة بعد إغلاق ورديتها. يرجى استخدام المرتجع بدلاً من ذلك.',
+        );
+}
+
+class CannotVoidWithReturnsException extends BusinessRuleException {
+  CannotVoidWithReturnsException()
+      : super(
+          key: 'cannot_void_with_returns',
+          message: 'لا يمكن إلغاء فاتورة تم إصدار مرتجع عليها.',
+        );
+}
+
+class InvoiceNotFoundException extends BusinessRuleException {
+  InvoiceNotFoundException(int invoiceId)
+      : super(
+          key: 'invoice_not_found',
+          message: 'الفاتورة غير موجودة.',
+          details: {'invoiceId': invoiceId},
+        );
+}

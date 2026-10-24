@@ -154,6 +154,27 @@ class ReceiptPdfBuilder {
             ),
           ],
 
+          // Return Banner
+          if (invoice.type == 'return') ...[
+            pw.SizedBox(height: 6),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(vertical: 3),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(width: 1),
+              ),
+              child: pw.Center(
+                child: pw.Text(
+                  '*** إشعار مرتجع ***',
+                  style: pw.TextStyle(
+                    font: _boldFont,
+                    fontSize: 11,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
+
           // Reprint Badge
           if (isReprint) ...[
             pw.SizedBox(height: 6),
@@ -384,7 +405,7 @@ class ReceiptPdfBuilder {
                 crossAxisAlignment: pw.CrossAxisAlignment.end,
                 children: [
                   pw.Text(
-                    'فاتورة بيع',
+                    invoice.type == 'return' ? 'إشعار مرتجع' : 'فاتورة بيع',
                     style: pw.TextStyle(font: _boldFont, fontSize: 18, fontWeight: pw.FontWeight.bold),
                   ),
                   pw.Text('رقم: ${invoice.number}', style: const pw.TextStyle(fontSize: 11)),
