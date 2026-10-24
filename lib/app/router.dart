@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/auth/auth_providers.dart';
 import '../core/settings/settings_keys.dart';
 import '../core/settings/settings_providers.dart';
+import '../core/widgets/brand_mark.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/backup/presentation/backup_restore_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
@@ -30,7 +31,6 @@ import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
 import 'theme/brand_tokens.dart';
-import '../core/widgets/brand_mark.dart';
 
 class AppState {
   const AppState({

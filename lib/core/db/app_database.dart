@@ -239,5 +239,18 @@ class AppDatabase extends _$AppDatabase {
         ]);
       });
     }
+
+    // 4. Seed schema_frozen = 1 (Schema frozen at v1 / v0.1.0-pilot1)
+    final existingFrozen = await (select(settings)..where((s) => s.key.equals('schema_frozen'))).get();
+    if (existingFrozen.isEmpty) {
+      final now = DateTime.now().toUtc();
+      await into(settings).insert(
+        SettingsCompanion(
+          key: const Value('schema_frozen'),
+          value: const Value('1'),
+          updatedAt: Value(now),
+        ),
+      );
+    }
   }
 }

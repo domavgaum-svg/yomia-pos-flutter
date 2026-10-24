@@ -3,6 +3,13 @@
 > The user (app owner) fills this after visiting a pilot client, or just tells the agent the notes in chat; the agent then records them here
 > and triages them at steps 6.5 / 8.9. Keep entries short and concrete.
 
+## Pilot 1: Client A (Supermarket) Launch Notes
+- **App Version:** `0.1.0+1` (Tag: `v0.1.0-pilot1`)
+- **Mode:** Retail (`retail`)
+- **Release APK:** `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` (ARM64) / `app-armeabi-v7a-release.apk` (32-bit)
+- **Signing Keystore:** `C:\Users\adham\kashir-keys\yomia_release.keystore`
+- **Operator Guides:** `docs/USER_GUIDE_AR.md` (كاشير) & `docs/INSTALL_AR.md` (تثبيت ونسخ احتياطي)
+
 ## What to observe during a pilot visit (checklist)
 
 - [ ] Can the cashier open a shift and make a sale **without help**? How long did the first sale take?

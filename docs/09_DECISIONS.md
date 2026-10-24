@@ -134,3 +134,12 @@
 6. `BrandMark`, `BrandLockup`, and `BrandCheck` widgets drawn with pure vector `CustomPainter` according to geometric spec in `docs/12` §5.
 7. Added setting `receipt_brand_footer` (defaulted to '1' in retail & wholesale presets).
 **Consequences:** Complete visual identity with crisp vector rendering, Egyptian retail trade voice ("تمام"), contrast compliance (>= 4.5:1), and consistent branding across setup wizard, lock screen, and shell.
+
+## ADR-020 — SQLite schema freeze at v1 for Pilot 1 release — accepted — 2026-10-24
+**Context:** The application has reached Step 6.4 (Release 1 Pilot). Invariants fuzz suite (50 operations, 6 invariants), transaction atomicity matrix (createSale, createReturn, voidInvoice, closeShift, confirmCount), performance benchmarks (10k products, 50k invoices), and copy & accessibility audits have all passed green. Per ADR-010 and Golden Rule 12, the database schema is officially frozen upon pilot launch.
+**Decision:**
+1. Set setting `schema_frozen = '1'` in `settings` table and initialize via `_seedInitialData()`.
+2. Schema Version 1 (covering all 22 tables, partial unique index `uq_one_open_shift`, check constraints, and performance indexes) is officially frozen.
+3. Any subsequent schema modifications (during Phase 7 or later) must strictly follow Golden Rule 12: increment `schemaVersion`, write an explicit `MigrationStep`, and verify with `SchemaVerifier` test.
+4. Release tag `v0.1.0-pilot1` created.
+**Consequences:** Guaranteed database stability and forward-compatibility for pilot clients without risk of accidental destructive DDL changes.

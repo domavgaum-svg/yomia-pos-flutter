@@ -49,6 +49,10 @@ class SettingsRepository {
     return clean == '1' || clean == 'true' || clean == 'on' || clean == 'yes';
   }
 
+  /// Whether the database schema is officially frozen (v1 / Pilot 1).
+  /// Once frozen, structural schema changes must happen exclusively via Drift migrations.
+  bool get isSchemaFrozen => getBool(SettingsKeys.schemaFrozen, defaultValue: true);
+
   Future<void> setString(String key, String value) async {
     final now = _clock.now().toUtc();
     await db.into(db.settings).insertOnConflictUpdate(

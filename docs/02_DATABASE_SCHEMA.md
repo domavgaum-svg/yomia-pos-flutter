@@ -1,8 +1,8 @@
 # 02 — Database Schema (SQLite via Drift)
 
-> The **full target schema is created at step 1.2** (schema version 1) even though some tables are
-> used only in later phases. The schema may be freely edited **until step 6.4 (schema freeze)**.
-> After that, every change = new `schemaVersion` + migration + migration test (Golden Rule 12).
+> **SCHEMA STATUS: FROZEN AT STEP 6.4 (2026-10-24, tag v0.1.0-pilot1)**.
+> Schema version 1 is officially frozen across all 22 tables and indexes. From now on, any schema alteration
+> requires incrementing `schemaVersion` + writing an explicit Drift migration + `SchemaVerifier` test (Golden Rule 12).
 > Keep `docs/diagrams/erd.mmd` (Mermaid ER diagram) in sync with this file.
 
 ## 1. Conventions
