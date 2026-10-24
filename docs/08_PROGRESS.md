@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`6.2` — Copy, accessibility, empty/error states audit**
+**`6.3` — Release build & documentation for the owner**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -69,7 +69,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 6 — Release 1 hardening (supermarket pilot)
 - [x] 6.1 Seed script, performance, invariants (2026-10-24, a25f670)
-- [ ] 6.2 Copy, accessibility, empty/error states audit
+- [x] 6.2 Copy, accessibility, empty/error states audit (2026-10-24, 765d906)
 - [ ] 6.3 Release build & documentation for the owner
 - [ ] 6.4 Schema freeze & pilot launch  ← **STOP point: user pilots at Client A**
 - [ ] 6.5 Pilot feedback triage
@@ -140,6 +140,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | Fix-A | 2026-10-24 | 1d5e560 | URGENT BUG FIX: Products screen freeze on button tap. Centralized showAppSheet helper, custom ErrorWidget.builder, unique FAB heroTags, integer money formatting in ProductFormSheet, 7 regression tests green (419 total). |
 | 5.6.1 | 2026-10-24 | f4e0f27 | Hardening: VACUUM INTO pre-restore safety copy (captures WAL data), audit 'backup.restore' in restored DB, AppException subclasses, yomia_* prefixes, validations inside single db.transaction (sale, return, void, closeShift), duplicate return items aggregation, multi-line cart stock aggregation, cashier discount cap enforcement with manager approverId, invoice.price_override audit, return invoice invariant tests, 426 tests green |
 | 6.1 | 2026-10-24 | a25f670 | Large dataset seeder (10k products, 2k customers, 50k invoices), Invariant fuzz test suite (50 random operations, 6 invariants verified), Transaction atomicity matrix (createSale, createReturn, voidInvoice, closeShift, confirmCount), Performance benchmarks (search 8ms <= 200ms, barcode lookup 4ms <= 150ms, checkout 16ms <= 500ms, dashboard day 306ms <= 1000ms, month 586ms <= 1000ms, statement 4ms <= 100ms, 100% index utilization), 439 tests green |
+| 6.2 | 2026-10-24 | 765d906 | Audit: 100% ARB key parity, no technical jargon in Arabic UI, WCAG AA contrast compliance (all colors >= 4.5:1), 56dp primary touch targets, AppErrorView standard widget, font scale 1.3x responsive layout verification with long names, debug scan test menu removed from release (kDebugMode gated), 444 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
