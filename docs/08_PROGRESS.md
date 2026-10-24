@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`4.5` — Receipts & invoice history**
+**`4.6` — Returns & void**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -53,7 +53,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 4.2 Sale screen (2026-10-24, 1e4a28d)
 - [x] 4.3 Checkout & invoice creation (2026-10-24, 33cc398)
 - [x] 4.4 Quick add from unknown barcode (2026-10-24, 72319bf)
-- [ ] 4.5 Receipts & invoice history
+- [x] 4.5 Receipts & invoice history (2026-10-24, c12bc44)
 - [ ] 4.6 Returns & void
 - [ ] 4.7 Low-stock & stock warnings polish
 - [ ] 4.8 Retail UX walkthrough & polish
@@ -126,6 +126,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 4.2 | 2026-10-24 | 1e4a28d | S4 retail sale screen, hardware/camera scanner strip, CartNotifier, CartState, HeldCartsRepository, bottom totals bar, discount sheet with supervisor PIN, product search, 16 tests green (302 total). |
 | 4.3 | 2026-10-24 | 33cc398 | InvoiceService.createSale atomic tx (invoices, items, stock, ledger, audit), gap-free INV- numbering (F10), clock guard (>5 min rewind), PaymentSheet (S5), SaleSuccessDialog (S6), 17 tests green (319 total). |
 | 4.4 | 2026-10-24 | 72319bf | ProductService.quickCreate, QuickAddProductSheet from S4 unknown barcode dialog with auto-add to cart, cashier permissions gating, 9 tests green (328 total). |
+| 4.5 | 2026-10-24 | c12bc44 | Thermal 80mm roll & A4 receipt PDF generator with Cairo Arabic RTL, reprint badge, S12 invoices history screen with day grouping, search, filters & cashier shift restriction, 8 tests green (336 total). |
 
 ## Tool inventory (fill at step 0.1)
 
