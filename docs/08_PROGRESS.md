@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`4.3` — Checkout & invoice creation**
+**`4.4` — Quick add from unknown barcode**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -51,7 +51,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 ### Phase 4 — Retail POS
 - [x] 4.1 Cart domain & calculator (2026-10-24, 0d1b507)
 - [x] 4.2 Sale screen (2026-10-24, 1e4a28d)
-- [ ] 4.3 Checkout & invoice creation
+- [x] 4.3 Checkout & invoice creation (2026-10-24, 33cc398)
 - [ ] 4.4 Quick add from unknown barcode
 - [ ] 4.5 Receipts & invoice history
 - [ ] 4.6 Returns & void
@@ -124,6 +124,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 3.3 | 2026-10-24 | a0c9b64 | ShiftGuard domain helper (Golden Rule 7 enforcement), NoOpenShiftException, ShiftGuardWidget UI gate with Arabic prompt, Sale screen route integration, 8 tests green (257 total). |
 | 4.1 | 2026-10-24 | 0d1b507 | Cart, CartLine, CartDiscount, CartTotals domain models; CartCalculator with line totals, discounts, caps, price tier & package pricing; F1 numeric fixtures, held carts JSON serialization round-trip, 29 tests green (286 total). |
 | 4.2 | 2026-10-24 | 1e4a28d | S4 retail sale screen, hardware/camera scanner strip, CartNotifier, CartState, HeldCartsRepository, bottom totals bar, discount sheet with supervisor PIN, product search, 16 tests green (302 total). |
+| 4.3 | 2026-10-24 | 33cc398 | InvoiceService.createSale atomic tx (invoices, items, stock, ledger, audit), gap-free INV- numbering (F10), clock guard (>5 min rewind), PaymentSheet (S5), SaleSuccessDialog (S6), 17 tests green (319 total). |
 
 ## Tool inventory (fill at step 0.1)
 
