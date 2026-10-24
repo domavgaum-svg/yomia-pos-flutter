@@ -82,8 +82,8 @@ void main() {
         );
   });
 
-  tearDown(() {
-    db.close();
+  tearDown(() async {
+    await db.close();
   });
 
   Widget buildTestApp() {
@@ -138,6 +138,9 @@ void main() {
 
       // Verify Pay button updated
       expect(find.textContaining('75.00'), findsWidgets);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
     });
 
     testWidgets('Tapping stepper increments and decrements quantity', (tester) async {
@@ -164,6 +167,9 @@ void main() {
 
       expect(find.text('1'), findsOneWidget);
       expect(find.textContaining('75.00'), findsWidgets);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
     });
 
     testWidgets('Scanning unknown barcode shows dialog', (tester) async {
@@ -185,6 +191,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('باركود غير مسجل'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
     });
 
     testWidgets('Tapping search button opens ProductSearchSheet', (tester) async {
@@ -202,6 +211,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CartItemTile), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
     });
   });
 }

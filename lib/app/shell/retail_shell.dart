@@ -6,6 +6,7 @@ import '../../core/settings/settings_keys.dart';
 import '../../core/settings/settings_providers.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../features/shifts/data/shift_providers.dart';
+import '../../features/stock/data/stock_providers.dart';
 import '../theme/app_theme.dart';
 
 class RetailShell extends ConsumerWidget {
@@ -22,6 +23,12 @@ class RetailShell extends ConsumerWidget {
     final settingsRepo = ref.watch(settingsRepositoryProvider);
     final openShiftAsync = ref.watch(openShiftStreamProvider);
     final hasOpen = openShiftAsync.value != null;
+    final stockSummaryAsync = ref.watch(stockSummaryStreamProvider);
+    final flags = ref.watch(currentFeatureFlagsProvider);
+    final totalStockAlerts = flags.lowStockAlerts
+        ? (stockSummaryAsync.value?.lowStockCount ?? 0) +
+            (stockSummaryAsync.value?.negativeStockCount ?? 0)
+        : 0;
 
     final businessName = settingsRepo.getString(SettingsKeys.businessName, defaultValue: 'يومية');
 
@@ -50,25 +57,49 @@ class RetailShell extends ConsumerWidget {
             initialLocation: index == navigationShell.currentIndex,
           );
         },
-        destinations: const [
-          NavigationDestination(
+        destinations: [
+          const NavigationDestination(
             icon: Icon(Icons.point_of_sale_outlined),
             selectedIcon: Icon(Icons.point_of_sale),
             label: 'بيع',
           ),
           NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
+            icon: Badge(
+              isLabelVisible: totalStockAlerts > 0,
+              label: Text('$totalStockAlerts'),
+              backgroundColor: BrandColors.warning,
+              textColor: Colors.white,
+              child: const Icon(Icons.inventory_2_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: totalStockAlerts > 0,
+              label: Text('$totalStockAlerts'),
+              backgroundColor: BrandColors.warning,
+              textColor: Colors.white,
+              child: const Icon(Icons.inventory_2),
+            ),
             label: 'المنتجات',
           ),
-          NavigationDestination(
+          const NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
             label: 'لوحة المتابعة',
           ),
           NavigationDestination(
-            icon: Icon(Icons.more_horiz),
-            selectedIcon: Icon(Icons.more_horiz),
+            icon: Badge(
+              isLabelVisible: totalStockAlerts > 0,
+              label: Text('$totalStockAlerts'),
+              backgroundColor: BrandColors.warning,
+              textColor: Colors.white,
+              child: const Icon(Icons.more_horiz),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: totalStockAlerts > 0,
+              label: Text('$totalStockAlerts'),
+              backgroundColor: BrandColors.warning,
+              textColor: Colors.white,
+              child: const Icon(Icons.more_horiz),
+            ),
             label: 'المزيد',
           ),
         ],

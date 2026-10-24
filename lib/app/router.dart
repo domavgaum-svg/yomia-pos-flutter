@@ -18,9 +18,11 @@ import '../features/sales/presentation/sale_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
 import '../features/shifts/presentation/widgets/shift_guard_widget.dart';
+import '../features/stock/data/stock_providers.dart';
 import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
+import 'theme/brand_tokens.dart';
 
 class AppState {
   const AppState({
@@ -159,7 +161,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/more',
-                builder: (context, state) => const _MorePlaceholderScreen(),
+                builder: (context, state) => const MorePlaceholderScreen(),
               ),
             ],
           ),
@@ -190,11 +192,18 @@ class _PlaceholderScreen extends StatelessWidget {
   }
 }
 
-class _MorePlaceholderScreen extends StatelessWidget {
-  const _MorePlaceholderScreen();
+class MorePlaceholderScreen extends ConsumerWidget {
+  const MorePlaceholderScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stockSummaryAsync = ref.watch(stockSummaryStreamProvider);
+    final flags = ref.watch(currentFeatureFlagsProvider);
+    final totalAlerts = flags.lowStockAlerts
+        ? (stockSummaryAsync.value?.lowStockCount ?? 0) +
+            (stockSummaryAsync.value?.negativeStockCount ?? 0)
+        : 0;
+
     return Scaffold(
       appBar: AppBar(title: const Text('المزيد')),
       body: ListView(
@@ -252,7 +261,30 @@ class _MorePlaceholderScreen extends StatelessWidget {
             leading: const Icon(Icons.warehouse_outlined),
             title: const Text('المخزن وحركة البضاعة'),
             subtitle: const Text('أرصدة الأصناف، النواقص، تسوية وجرد المخزن'),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (flags.lowStockAlerts && totalAlerts > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: BrandColors.warningContainer,
+                      borderRadius: BorderRadius.circular(BrandRadii.pill),
+                      border: Border.all(color: BrandColors.warning.withValues(alpha: 0.4)),
+                    ),
+                    child: Text(
+                      '$totalAlerts نواقص',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: BrandColors.warning,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_forward_ios, size: 16),
+              ],
+            ),
             onTap: () => context.push('/stock'),
           ),
           const Divider(),

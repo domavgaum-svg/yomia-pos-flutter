@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../stock/data/stock_providers.dart';
 import '../data/catalog_providers.dart';
 import '../domain/models/product_models.dart';
 import 'widgets/product_detail_sheet.dart';
@@ -60,6 +61,9 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
     final filter = ref.watch(productFilterProvider);
     final productsAsync = ref.watch(productsStreamProvider);
     final categoriesAsync = ref.watch(activeCategoriesStreamProvider);
+    final stockSummaryAsync = ref.watch(stockSummaryStreamProvider);
+    final lowStockCount = stockSummaryAsync.value?.lowStockCount ?? 0;
+    final negativeStockCount = stockSummaryAsync.value?.negativeStockCount ?? 0;
 
     final isFiltered = (filter.query != null && filter.query!.isNotEmpty) ||
         filter.categoryId != null ||
@@ -181,14 +185,22 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                       ),
                       const SizedBox(width: 8),
                       FilterChip(
-                        label: Text(l10n.filterLowStock),
+                        label: Text(
+                          lowStockCount > 0
+                              ? '${l10n.filterLowStock} ($lowStockCount)'
+                              : l10n.filterLowStock,
+                        ),
                         selected: filter.stockFilter == StockFilter.lowStock,
                         onSelected: (_) => _onStockFilterChanged(StockFilter.lowStock),
                         selectedColor: BrandColors.warningContainer,
                       ),
                       const SizedBox(width: 8),
                       FilterChip(
-                        label: Text(l10n.filterNegativeStock),
+                        label: Text(
+                          negativeStockCount > 0
+                              ? '${l10n.filterNegativeStock} ($negativeStockCount)'
+                              : l10n.filterNegativeStock,
+                        ),
                         selected: filter.stockFilter == StockFilter.negativeStock,
                         onSelected: (_) => _onStockFilterChanged(StockFilter.negativeStock),
                         selectedColor: BrandColors.error.withValues(alpha: 0.2),

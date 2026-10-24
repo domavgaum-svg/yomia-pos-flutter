@@ -317,6 +317,8 @@ class ProductRepository {
         query.where(
           _db.products.isActive.equals(true) &
               _db.products.trackStock.equals(true) &
+              _db.products.minStockMilli.isBiggerThanValue(0) &
+              stockExpr.isBiggerOrEqualValue(0) &
               stockExpr.isSmallerOrEqual(_db.products.minStockMilli),
         );
         break;
@@ -435,9 +437,32 @@ class ProductRepository {
   }
 
   /// Watch products stream using [ProductFilter].
+  /// Reacts to changes in products, stock movements, barcodes, categories, and units.
   Stream<List<ProductWithDetails>> watchProducts(ProductFilter filter) {
-    final triggerStream = _db.select(_db.products).watch();
+    final triggerStream = _db.customSelect(
+      'SELECT 1',
+      readsFrom: {
+        _db.products,
+        _db.stockMovements,
+        _db.productBarcodes,
+        _db.categories,
+        _db.units,
+      },
+    ).watch();
     return triggerStream.asyncMap((_) => queryProducts(filter));
+  }
+
+  /// Watch a single product with full details by [id].
+  Stream<ProductWithDetails?> watchProductById(int id) {
+    final triggerStream = _db.customSelect(
+      'SELECT 1',
+      readsFrom: {
+        _db.products,
+        _db.stockMovements,
+        _db.productBarcodes,
+      },
+    ).watch();
+    return triggerStream.asyncMap((_) => getProductById(id));
   }
 
   /// Fetches recent stock movements for a product.

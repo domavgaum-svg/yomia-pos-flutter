@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
+import '../../../../core/settings/settings_keys.dart';
+import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/money_text.dart';
+import '../../../catalog/data/catalog_providers.dart';
+import '../../../stock/data/stock_providers.dart';
 import '../../domain/models/cart_line.dart';
 import 'quantity_edit_sheet.dart';
 
 /// Renders a single line item in the sale cart list with a quantity stepper,
-/// unit badge, price, and swipe-to-delete.
-class CartItemTile extends StatelessWidget {
+/// unit badge, price, live stock indicators, and swipe-to-delete.
+class CartItemTile extends ConsumerWidget {
   const CartItemTile({
     required this.line,
     required this.onIncrement,
@@ -16,7 +21,7 @@ class CartItemTile extends StatelessWidget {
     required this.onQuantitySet,
     required this.onDelete,
     this.stockMilli,
-    this.allowNegativeStock = true,
+    this.allowNegativeStock,
     super.key,
   });
 
@@ -26,15 +31,32 @@ class CartItemTile extends StatelessWidget {
   final ValueChanged<Qty> onQuantitySet;
   final VoidCallback onDelete;
   final int? stockMilli;
-  final bool allowNegativeStock;
-
-  bool get _isLowStock {
-    if (stockMilli == null) return false;
-    return line.baseQty.milli > stockMilli!;
-  }
+  final bool? allowNegativeStock;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final liveStockAsync = ref.watch(productCurrentStockStreamProvider(line.productId));
+    final liveProductAsync = ref.watch(productWithDetailsStreamProvider(line.productId));
+    final flags = ref.watch(currentFeatureFlagsProvider);
+    final settingsRepo = ref.watch(settingsRepositoryProvider);
+
+    final effectiveAllowNegative = allowNegativeStock ??
+        settingsRepo.getBool(SettingsKeys.allowNegativeStock, defaultValue: true);
+
+    final product = liveProductAsync.value;
+    final isTracked = product?.trackStock ?? true;
+    final minStockMilli = product?.minStockMilli ?? 0;
+    final currentStock = stockMilli ?? liveStockAsync.value;
+
+    final isExceedingStock = isTracked && currentStock != null && line.baseQty.milli > currentStock;
+    final isNegativeStock = isTracked && currentStock != null && currentStock < 0;
+    final isLowStock = isTracked &&
+        currentStock != null &&
+        flags.lowStockAlerts &&
+        currentStock >= 0 &&
+        minStockMilli > 0 &&
+        currentStock <= minStockMilli &&
+        !isExceedingStock;
     return Dismissible(
       key: ValueKey(line.id),
       direction: DismissDirection.endToStart,
@@ -155,25 +177,94 @@ class CartItemTile extends StatelessWidget {
                 ),
               ],
             ),
-            if (_isLowStock) ...[
+            if (isNegativeStock) ...[
               const SizedBox(height: 6),
-              Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    size: 14,
-                    color: BrandColors.brandAmber,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'المتاح بالمخزن ${(stockMilli! / 1000).toStringAsFixed(1)} ${line.unitName}',
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: BrandColors.brandAmber,
-                      fontWeight: FontWeight.w600,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: BrandColors.error.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(BrandRadii.pill),
+                  border: Border.all(color: BrandColors.error.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, size: 14, color: BrandColors.error),
+                    const SizedBox(width: 4),
+                    Text(
+                      'رصيد سالب بالمخزن: ${(currentStock / 1000).toStringAsFixed(1)} ${line.unitName}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: BrandColors.error,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
+                  ],
+                ),
+              ),
+            ],
+            if (isExceedingStock) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: effectiveAllowNegative
+                      ? BrandColors.warningContainer
+                      : BrandColors.error.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(BrandRadii.input),
+                  border: Border.all(
+                    color: effectiveAllowNegative
+                        ? BrandColors.warning.withValues(alpha: 0.5)
+                        : BrandColors.error.withValues(alpha: 0.5),
                   ),
-                ],
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      effectiveAllowNegative ? Icons.warning_amber_rounded : Icons.block,
+                      size: 16,
+                      color: effectiveAllowNegative ? BrandColors.warning : BrandColors.error,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        effectiveAllowNegative
+                            ? 'الكمية تتجاوز الرصيد المتاح (المتاح: ${(currentStock / 1000).toStringAsFixed(1)} ${line.unitName})'
+                            : 'غير مسموح بالبيع بالسالب (المتاح: ${(currentStock / 1000).toStringAsFixed(1)} ${line.unitName})',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: effectiveAllowNegative ? BrandColors.warning : BrandColors.error,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ] else if (isLowStock) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: BrandColors.warningContainer.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(BrandRadii.pill),
+                  border: Border.all(color: BrandColors.warning.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.info_outline, size: 13, color: BrandColors.warning),
+                    const SizedBox(width: 4),
+                    Text(
+                      'نواقص (المتاح بالمخزن: ${(currentStock / 1000).toStringAsFixed(1)} ${line.unitName})',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: BrandColors.warning,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ],

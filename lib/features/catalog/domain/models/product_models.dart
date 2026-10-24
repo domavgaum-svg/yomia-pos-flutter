@@ -95,7 +95,8 @@ class ProductWithDetails {
 
   String? get primaryBarcodeString => primaryBarcode?.barcode;
 
-  bool get isLowStock => trackStock && stockMilli <= minStockMilli && stockMilli >= 0;
+  bool get isLowStock =>
+      trackStock && minStockMilli > 0 && stockMilli <= minStockMilli && stockMilli >= 0;
   bool get isNegativeStock => trackStock && stockMilli < 0;
 
   @override

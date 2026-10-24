@@ -122,6 +122,13 @@ final productDetailsFamily = FutureProvider.family<ProductWithDetails?, int>((re
   return repo.getProductById(productId);
 });
 
+/// Streams live product details by ID.
+final productWithDetailsStreamProvider =
+    StreamProvider.family<ProductWithDetails?, int>((ref, productId) {
+  final repo = ref.watch(productRepositoryProvider);
+  return repo.watchProductById(productId);
+});
+
 /// Fetches stock movements for a specific product.
 final productStockMovementsFamily =
     FutureProvider.family<List<StockMovement>, int>((ref, productId) {
