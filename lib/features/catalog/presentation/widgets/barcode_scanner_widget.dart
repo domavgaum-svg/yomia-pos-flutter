@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -172,6 +173,12 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
 
     _lastScannedBarcode = raw;
     _lastScannedTime = now;
+
+    // Physical haptic vibration and acoustic click feedback
+    try {
+      HapticFeedback.mediumImpact();
+      SystemSound.play(SystemSoundType.click);
+    } catch (_) {}
 
     // Notify listener
     widget.onBarcodeScanned(raw);

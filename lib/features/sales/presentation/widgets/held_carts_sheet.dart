@@ -17,15 +17,8 @@ class HeldCartsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final heldCartsAsync = ref.watch(heldCartsStreamProvider);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.75,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        color: BrandColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,20 +41,34 @@ class HeldCartsSheet extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Expanded(
+          Flexible(
             child: heldCartsAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('خطأ في تحميل الفواتير: $e')),
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (e, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text('خطأ في تحميل الفواتير: $e'),
+                ),
+              ),
               data: (carts) {
                 if (carts.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.pause_circle_outline,
-                    title: 'لا توجد فواتير معلقة',
-                    description: 'يمكنك تعليق الفاتورة الحالية لاستئنافها لاحقاً',
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: EmptyState(
+                      icon: Icons.pause_circle_outline,
+                      title: 'لا توجد فواتير معلقة',
+                      description: 'يمكنك تعليق الفاتورة الحالية لاستئنافها لاحقاً',
+                    ),
                   );
                 }
 
                 return ListView.separated(
+                  shrinkWrap: true,
                   itemCount: carts.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) {

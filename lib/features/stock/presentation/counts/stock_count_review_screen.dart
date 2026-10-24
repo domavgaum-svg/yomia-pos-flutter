@@ -27,12 +27,18 @@ class StockCountReviewScreen extends ConsumerStatefulWidget {
 class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  int _selectedTabIndex = 0;
   bool _isActionLoading = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging && mounted) {
+        setState(() => _selectedTabIndex = _tabController.index);
+      }
+    });
   }
 
   @override
@@ -190,6 +196,11 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
 
               ref.invalidate(activeDraftStockCountProvider);
               ref.invalidate(pastStockCountsProvider);
+              ref.invalidate(stockCountReviewDataProvider(widget.countId));
+              ref.invalidate(stockCountDetailProvider(widget.countId));
+              ref.invalidate(stockCountItemsProvider(widget.countId));
+              ref.invalidate(stockSummaryStreamProvider);
+              ref.invalidate(productsStreamProvider);
 
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -303,6 +314,7 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
               // Tab Bar
               TabBar(
                 controller: _tabController,
+                onTap: (idx) => setState(() => _selectedTabIndex = idx),
                 tabs: [
                   Tab(text: 'الفروقات (${review.shortages.length + review.overages.length})'),
                   Tab(text: 'لم يتم جردها (${review.uncountedProducts.length})'),
@@ -310,20 +322,20 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
                 ],
               ),
 
-              // Tab Views
+              // Tab Views (Rendered directly via selected index to avoid RTL blank issues)
               Expanded(
-                child: TabBarView(
-                  controller: _tabController,
-                  children: [
-                    // Differences tab
-                    _buildDifferencesList(review),
-
-                    // Uncounted tab
-                    _buildUncountedList(review),
-
-                    // All counted items tab
-                    _buildAllList(review),
-                  ],
+                child: Builder(
+                  builder: (context) {
+                    switch (_selectedTabIndex) {
+                      case 1:
+                        return _buildUncountedList(review);
+                      case 2:
+                        return _buildAllList(review);
+                      case 0:
+                      default:
+                        return _buildDifferencesList(review);
+                    }
+                  },
                 ),
               ),
 

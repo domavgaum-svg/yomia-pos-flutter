@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/brand_tokens.dart';
+import '../../../core/backup/backup_providers.dart';
 import '../../../core/money/money.dart';
 import '../../../core/settings/settings_keys.dart';
 import '../../../core/settings/settings_providers.dart';
@@ -28,27 +31,51 @@ class _EndOfDayScreenState extends ConsumerState<EndOfDayScreen> {
   Future<void> _handleBackupNow() async {
     setState(() => _isBackingUp = true);
     try {
-      final settingsRepo = ref.read(settingsRepositoryProvider);
-      final clock = ref.read(clockProvider);
-      final nowIso = clock.now().toIso8601String();
-      await settingsRepo.setString(SettingsKeys.lastBackupAt, nowIso);
+      final backupService = ref.read(backupServiceProvider);
+      if (backupService != null) {
+        final backupFile = await backupService.createBackup();
+        ref.invalidate(localBackupsListProvider);
+        ref.invalidate(endOfDayChecklistProvider);
+        ref.invalidate(isBackupDueProvider);
 
-      ref.invalidate(endOfDayChecklistProvider);
-      ref.invalidate(isBackupDueProvider);
+        if (mounted) {
+          final fileName = backupFile.path.split(Platform.pathSeparator).last;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('تم أخذ وحفظ نسخة احتياطية بنجاح: $fileName'),
+              backgroundColor: BrandColors.success,
+              duration: const Duration(seconds: 4),
+              action: SnackBarAction(
+                label: 'مشاركة',
+                textColor: Colors.white,
+                onPressed: () => backupService.shareBackup(backupFile),
+              ),
+            ),
+          );
+        }
+      } else {
+        final settingsRepo = ref.read(settingsRepositoryProvider);
+        final clock = ref.read(clockProvider);
+        final nowIso = clock.now().toIso8601String();
+        await settingsRepo.setString(SettingsKeys.lastBackupAt, nowIso);
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تم تسجيل النسخة الاحتياطية لليوم بنجاح'),
-            backgroundColor: BrandColors.success,
-          ),
-        );
+        ref.invalidate(endOfDayChecklistProvider);
+        ref.invalidate(isBackupDueProvider);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('تم تسجيل النسخة الاحتياطية لليوم بنجاح'),
+              backgroundColor: BrandColors.success,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('فشل تسجيل النسخة: $e'),
+            content: Text('فشل أخذ النسخة الاحتياطية: $e'),
             backgroundColor: BrandColors.error,
           ),
         );
@@ -174,6 +201,11 @@ class _EndOfDayScreenState extends ConsumerState<EndOfDayScreen> {
         centerTitle: true,
         actions: [
           IconButton(
+            icon: const Icon(Icons.backup_outlined),
+            tooltip: 'إدارة النسخ الاحتياطية',
+            onPressed: () => context.push('/backup'),
+          ),
+          IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'تحديث البيانات',
             onPressed: () => ref.refresh(endOfDayChecklistProvider),
@@ -240,6 +272,29 @@ class _EndOfDayContent extends StatelessWidget {
         children: [
           // 1. Overall Status Banner
           _buildStatusBanner(context),
+          const SizedBox(height: 12),
+
+          // Informative helper tip
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: BrandColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: BrandColors.outlineVariant),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline, size: 20, color: BrandColors.primary),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'خطوات إغلاق اليوم: أغلق الورديات المفتوحة، واحفظ نسخة احتياطية للبيانات، ثم شارك أو اطبع تقرير اليوم.',
+                    style: TextStyle(fontSize: 12, height: 1.4, color: BrandColors.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 16),
 
           // 2. Checklist Section

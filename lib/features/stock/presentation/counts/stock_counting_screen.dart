@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/auth/auth_providers.dart';
+import '../../../../core/auth/role.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/settings/settings_providers.dart';
@@ -11,6 +13,7 @@ import '../../../catalog/data/catalog_providers.dart';
 import '../../../catalog/domain/models/product_models.dart';
 import '../../../catalog/presentation/widgets/barcode_scanner_widget.dart';
 import '../../data/stock_count_providers.dart';
+import '../../data/stock_providers.dart';
 import '../../domain/models/stock_count_models.dart';
 
 class StockCountingScreen extends ConsumerStatefulWidget {
@@ -147,6 +150,53 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
     );
   }
 
+  void _showCancelDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('إلغاء مسودة الجرد'),
+        content: const Text(
+          'هل أنت متأكد من رغبتك في إلغاء مسودة هذا الجرد بالكامل؟ لن يتم حفظ هذه المسودة أو تطبيق أي تعديلات على رصيد المخزن.',
+        ),
+        actions: [
+          TextButton(
+            child: const Text('تراجع'),
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: BrandColors.error),
+            child: const Text('تأكيد الإلغاء'),
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              final user = ref.read(currentUserProvider);
+              if (user == null) return;
+
+              await ref.read(stockCountServiceProvider).cancelCount(
+                    countId: widget.countId,
+                    userId: user.id,
+                    userRole: UserRole.fromValue(user.role),
+                  );
+
+              ref.invalidate(activeDraftStockCountProvider);
+              ref.invalidate(pastStockCountsProvider);
+              ref.invalidate(stockCountDetailProvider(widget.countId));
+              ref.invalidate(stockCountItemsProvider(widget.countId));
+              ref.invalidate(stockSummaryStreamProvider);
+              ref.invalidate(productsStreamProvider);
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('تم إلغاء مسودة الجرد بنجاح')),
+                );
+                context.go('/stock/counts');
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final countAsync = ref.watch(stockCountDetailProvider(widget.countId));
@@ -197,6 +247,12 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
                 tooltip: 'مراجعة الجرد',
                 onPressed: () => context.push('/stock/counts/${count.id}/review'),
               ),
+              if (isDraft)
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: BrandColors.error),
+                  tooltip: 'إلغاء الجرد بالكامل',
+                  onPressed: _showCancelDialog,
+                ),
             ],
           ),
           body: Column(
@@ -399,6 +455,17 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
                       error: (_, _) => const SizedBox.shrink(),
                     ),
                     const Spacer(),
+                    if (isDraft) ...[
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: BrandColors.error,
+                          side: const BorderSide(color: BrandColors.error),
+                        ),
+                        onPressed: _showCancelDialog,
+                        child: const Text('إلغاء الجرد'),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
                     FilledButton.icon(
                       icon: const Icon(Icons.check, size: 20),
                       label: const Text('مراجعة واعتماد الجرد'),

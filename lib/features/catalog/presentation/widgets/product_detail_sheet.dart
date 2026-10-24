@@ -28,7 +28,7 @@ class ProductDetailSheet extends ConsumerWidget {
   }) {
     return showAppSheet<void>(
       context: context,
-      fullHeight: true,
+      fullHeight: false,
       builder: (context) => ProductDetailSheet(productWithDetails: productWithDetails),
     );
   }
@@ -132,8 +132,9 @@ class ProductDetailSheet extends ConsumerWidget {
           ),
           const Divider(height: 24),
 
-          Expanded(
+          Flexible(
             child: ListView(
+              shrinkWrap: true,
               children: [
                 // Price & Margin Card
                 Row(

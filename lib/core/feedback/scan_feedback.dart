@@ -19,10 +19,10 @@ class ScanFeedbackService {
   bool get isSoundEnabled =>
       _settingsRepo?.getBool(SettingsKeys.scanSound, defaultValue: true) ?? true;
 
-  /// Emits success feedback (short click/beep + light haptic).
+  /// Emits success feedback (short click/beep + tactile haptic).
   Future<void> playSuccess() async {
     try {
-      unawaited(HapticFeedback.lightImpact());
+      unawaited(HapticFeedback.mediumImpact());
 
       if (isSoundEnabled) {
         unawaited(SystemSound.play(SystemSoundType.click));
