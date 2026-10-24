@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`4.7` — Low-stock & stock warnings polish**
+**`4.8` — Retail UX walkthrough & polish**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -55,7 +55,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 4.4 Quick add from unknown barcode (2026-10-24, 72319bf)
 - [x] 4.5 Receipts & invoice history (2026-10-24, c12bc44)
 - [x] 4.6 Returns & void (2026-10-24, 8d51beb)
-- [ ] 4.7 Low-stock & stock warnings polish
+- [x] 4.7 Low-stock & stock warnings polish (2026-10-24, d4df5ba)
 - [ ] 4.8 Retail UX walkthrough & polish
 
 ### Phase 5 — Dashboard, count, backup
@@ -128,6 +128,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 4.4 | 2026-10-24 | 72319bf | ProductService.quickCreate, QuickAddProductSheet from S4 unknown barcode dialog with auto-add to cart, cashier permissions gating, 9 tests green (328 total). |
 | 4.5 | 2026-10-24 | c12bc44 | Thermal 80mm roll & A4 receipt PDF generator with Cairo Arabic RTL, reprint badge, S12 invoices history screen with day grouping, search, filters & cashier shift restriction, 8 tests green (336 total). |
 | 4.6 | 2026-10-24 | 8d51beb | Void (same open shift, reversing stock & credit, cashier PIN gate) & Return (F5 proration with remainder allocation, restock toggle, current shift refund, credit reduction), S13 returns screen & void dialog, 12 tests green (348 total). |
+| 4.7 | 2026-10-24 | d4df5ba | Low-stock & stock warnings polish: live query trigger, low-stock & negative-stock filter counts in S7, badges on Products & More tabs, sale-time CartItemTile amber warning line & negative indicator, 11 tests green (359 total). |
 
 ## Tool inventory (fill at step 0.1)
 
