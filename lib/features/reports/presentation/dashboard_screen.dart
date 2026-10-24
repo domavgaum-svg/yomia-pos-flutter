@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/brand_tokens.dart';
 import '../../../core/auth/auth_providers.dart';
@@ -54,12 +55,18 @@ class DashboardScreen extends ConsumerWidget {
         ),
         centerTitle: false,
         actions: [
-          if (!isCashier)
+          if (!isCashier) ...[
+            IconButton(
+              icon: const Icon(Icons.event_available_outlined),
+              tooltip: 'نهاية اليوم',
+              onPressed: () => context.push('/end-of-day'),
+            ),
             IconButton(
               icon: const Icon(Icons.picture_as_pdf),
               tooltip: 'تقرير الفترة (PDF)',
               onPressed: () => _showDayReportDialog(context, ref),
             ),
+          ],
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'تحديث البيانات',
@@ -167,6 +174,53 @@ class _ManagerDashboardView extends ConsumerWidget {
             // Period selector chips
             const PeriodSelectorChips(),
             const SizedBox(height: BrandSpacing.xs),
+
+            // End-of-day prompt when today's shifts are closed
+            if (selectedPeriod == ReportPeriodType.today)
+              shiftsAsync.when(
+                data: (shifts) {
+                  final allClosed =
+                      shifts.isNotEmpty && shifts.every((s) => s.status == 'closed');
+                  if (!allClosed) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: BrandSpacing.md,
+                      vertical: BrandSpacing.xs,
+                    ),
+                    padding: const EdgeInsets.all(BrandSpacing.md),
+                    decoration: BoxDecoration(
+                      color: BrandColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(BrandRadii.card),
+                      border: Border.all(
+                        color: BrandColors.primary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.nightlight_round, color: BrandColors.primary),
+                        const SizedBox(width: BrandSpacing.sm),
+                        const Expanded(
+                          child: Text(
+                            'تم إغلاق ورديات اليوم — هل تود مراجعة نهاية اليوم؟',
+                            style: TextStyle(
+                              fontFamily: 'Cairo',
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: BrandColors.primary,
+                            ),
+                          ),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: () => context.push('/end-of-day'),
+                          child: const Text('نهاية اليوم'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                loading: () => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
+              ),
 
             // Backup reminder banner
             if (isBackupDue) ...[

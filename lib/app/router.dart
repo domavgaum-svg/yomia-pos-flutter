@@ -11,6 +11,7 @@ import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/reports/presentation/dashboard_screen.dart';
+import '../features/reports/presentation/end_of_day_screen.dart';
 import '../features/sales/domain/models/invoice_with_details.dart';
 import '../features/sales/presentation/invoices_screen.dart';
 import '../features/sales/presentation/returns_screen.dart';
@@ -151,6 +152,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/products/import',
         builder: (context, state) => const ProductCsvImportScreen(),
       ),
+      GoRoute(
+        path: '/end-of-day',
+        builder: (context, state) => const EndOfDayScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return RetailShell(navigationShell: navigationShell);
@@ -235,6 +240,14 @@ class MorePlaceholderScreen extends ConsumerWidget {
             subtitle: const Text('فتح وإغلاق الوردية، تسجيل المصروفات وحساب الدرج'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/shift'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.event_available_outlined),
+            title: const Text('نهاية اليوم (End of Day)'),
+            subtitle: const Text('قائمة التحقق، إغلاق الورديات، النسخ الاحتياطي وتقرير اليوم'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/end-of-day'),
           ),
           const Divider(),
           ListTile(
