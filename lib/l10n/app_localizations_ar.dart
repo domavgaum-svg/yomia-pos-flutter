@@ -277,4 +277,134 @@ class AppLocalizationsAr extends AppLocalizations {
   String duplicateBarcodeError(String productName) {
     return 'الباركود مستخدم بالفعل للمنتج: $productName';
   }
+
+  @override
+  String get dashboardPeriodToday => 'اليوم';
+
+  @override
+  String get dashboardPeriodYesterday => 'أمس';
+
+  @override
+  String get dashboardPeriodThisWeek => 'هذا الأسبوع';
+
+  @override
+  String get dashboardPeriodThisMonth => 'هذا الشهر';
+
+  @override
+  String get netSales => 'صافي المبيعات';
+
+  @override
+  String get invoicesCount => 'عدد الفواتير';
+
+  @override
+  String get averageInvoice => 'متوسط الفاتورة';
+
+  @override
+  String get approximateProfit => 'الربح التقريبي';
+
+  @override
+  String get cashSales => 'المبيعات النقدية';
+
+  @override
+  String get creditSales => 'المبيعات الآجلة';
+
+  @override
+  String get debtCollected => 'تحصيل مديونيات';
+
+  @override
+  String get expenses => 'المصروفات';
+
+  @override
+  String get salesTrend => 'حركة المبيعات';
+
+  @override
+  String get salesHourlySubtitle => 'توزيع المبيعات على ساعات اليوم';
+
+  @override
+  String get salesDailySubtitle => 'توزيع المبيعات اليومية خلال الفترة';
+
+  @override
+  String get noSalesInPeriod => 'لا توجد مبيعات في هذه الفترة';
+
+  @override
+  String get topSellingProducts => 'الأصناف الأكثر مبيعاً';
+
+  @override
+  String soldUnitsCount(String count, String unit) {
+    return 'تم بيع $count $unit';
+  }
+
+  @override
+  String get noTopProducts => 'لم يتم تسجيل مبيعات أصناف في هذه الفترة';
+
+  @override
+  String get periodShifts => 'الورديات في هذه الفترة';
+
+  @override
+  String shiftOpenedBy(String name) {
+    return 'كاشير: $name';
+  }
+
+  @override
+  String get shiftStatusOpen => 'مفتوحة';
+
+  @override
+  String get shiftStatusClosed => 'مغلقة';
+
+  @override
+  String get shiftDifferenceExact => 'مطابق';
+
+  @override
+  String shiftDifferenceShortage(String amount) {
+    return 'عجز $amount';
+  }
+
+  @override
+  String shiftDifferenceSurplus(String amount) {
+    return 'زيادة $amount';
+  }
+
+  @override
+  String get noShiftsInPeriod => 'لا توجد ورديات مسجلة في هذه الفترة';
+
+  @override
+  String get myShiftTitle => 'ورديتي';
+
+  @override
+  String get myShiftSubtitle => 'ملخص الوردية الحالية وحركة الصندوق';
+
+  @override
+  String get myShiftNoActive => 'لا توجد وردية مفتوحة لك حالياً';
+
+  @override
+  String get myShiftOpenCta => 'فتح وردية جديدة';
+
+  @override
+  String get myShiftExpectedCash => 'النقدية المتوقعة بالدرج';
+
+  @override
+  String get myShiftSales => 'إجمالي مبيعات الوردية';
+
+  @override
+  String get myShiftInvoices => 'فواتير الوردية';
+
+  @override
+  String get backupReminderBanner =>
+      'تذكير بالنسخ الاحتياطي: احفظ بياناتك وابعتها لنفسك على واتساب';
+
+  @override
+  String get backupNowCta => 'نسخ احتياطي الآن';
+
+  @override
+  String negativeStockAlert(int count) {
+    return 'يوجد $count منتج برصيد سالب!';
+  }
+
+  @override
+  String lowStockAlert(int count) {
+    return 'يوجد $count منتج قارب على النفاد';
+  }
+
+  @override
+  String get viewProductsCta => 'عرض الأصناف';
 }

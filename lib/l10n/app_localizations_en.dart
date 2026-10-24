@@ -279,4 +279,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String duplicateBarcodeError(String productName) {
     return 'Barcode already in use by: $productName';
   }
+
+  @override
+  String get dashboardPeriodToday => 'Today';
+
+  @override
+  String get dashboardPeriodYesterday => 'Yesterday';
+
+  @override
+  String get dashboardPeriodThisWeek => 'This Week';
+
+  @override
+  String get dashboardPeriodThisMonth => 'This Month';
+
+  @override
+  String get netSales => 'Net Sales';
+
+  @override
+  String get invoicesCount => 'Invoices Count';
+
+  @override
+  String get averageInvoice => 'Average Invoice';
+
+  @override
+  String get approximateProfit => 'Estimated Profit';
+
+  @override
+  String get cashSales => 'Cash Sales';
+
+  @override
+  String get creditSales => 'Credit Sales';
+
+  @override
+  String get debtCollected => 'Debt Collected';
+
+  @override
+  String get expenses => 'Expenses';
+
+  @override
+  String get salesTrend => 'Sales Trend';
+
+  @override
+  String get salesHourlySubtitle => 'Sales distribution by hour';
+
+  @override
+  String get salesDailySubtitle => 'Daily sales distribution over period';
+
+  @override
+  String get noSalesInPeriod => 'No sales recorded in this period';
+
+  @override
+  String get topSellingProducts => 'Top Selling Products';
+
+  @override
+  String soldUnitsCount(String count, String unit) {
+    return 'Sold $count $unit';
+  }
+
+  @override
+  String get noTopProducts => 'No product sales in this period';
+
+  @override
+  String get periodShifts => 'Shifts in this period';
+
+  @override
+  String shiftOpenedBy(String name) {
+    return 'Cashier: $name';
+  }
+
+  @override
+  String get shiftStatusOpen => 'Open';
+
+  @override
+  String get shiftStatusClosed => 'Closed';
+
+  @override
+  String get shiftDifferenceExact => 'Exact';
+
+  @override
+  String shiftDifferenceShortage(String amount) {
+    return 'Shortage $amount';
+  }
+
+  @override
+  String shiftDifferenceSurplus(String amount) {
+    return 'Surplus $amount';
+  }
+
+  @override
+  String get noShiftsInPeriod => 'No shifts recorded in this period';
+
+  @override
+  String get myShiftTitle => 'My Shift';
+
+  @override
+  String get myShiftSubtitle => 'Current shift summary & cash drawer';
+
+  @override
+  String get myShiftNoActive => 'No active shift open for you right now';
+
+  @override
+  String get myShiftOpenCta => 'Open New Shift';
+
+  @override
+  String get myShiftExpectedCash => 'Expected Cash in Drawer';
+
+  @override
+  String get myShiftSales => 'Shift Total Sales';
+
+  @override
+  String get myShiftInvoices => 'Shift Invoices';
+
+  @override
+  String get backupReminderBanner =>
+      'Backup reminder: save your data and send it to yourself on WhatsApp';
+
+  @override
+  String get backupNowCta => 'Backup Now';
+
+  @override
+  String negativeStockAlert(int count) {
+    return 'There are $count products with negative stock!';
+  }
+
+  @override
+  String lowStockAlert(int count) {
+    return 'There are $count products running low on stock';
+  }
+
+  @override
+  String get viewProductsCta => 'View Products';
 }

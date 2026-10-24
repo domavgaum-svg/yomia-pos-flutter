@@ -100,5 +100,89 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dashboardPeriodToday": "اليوم",
+  "dashboardPeriodYesterday": "أمس",
+  "dashboardPeriodThisWeek": "هذا الأسبوع",
+  "dashboardPeriodThisMonth": "هذا الشهر",
+  "netSales": "صافي المبيعات",
+  "invoicesCount": "عدد الفواتير",
+  "averageInvoice": "متوسط الفاتورة",
+  "approximateProfit": "الربح التقريبي",
+  "cashSales": "المبيعات النقدية",
+  "creditSales": "المبيعات الآجلة",
+  "debtCollected": "تحصيل مديونيات",
+  "expenses": "المصروفات",
+  "salesTrend": "حركة المبيعات",
+  "salesHourlySubtitle": "توزيع المبيعات على ساعات اليوم",
+  "salesDailySubtitle": "توزيع المبيعات اليومية خلال الفترة",
+  "noSalesInPeriod": "لا توجد مبيعات في هذه الفترة",
+  "topSellingProducts": "الأصناف الأكثر مبيعاً",
+  "soldUnitsCount": "تم بيع {count} {unit}",
+  "@soldUnitsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "noTopProducts": "لم يتم تسجيل مبيعات أصناف في هذه الفترة",
+  "periodShifts": "الورديات في هذه الفترة",
+  "shiftOpenedBy": "كاشير: {name}",
+  "@shiftOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftStatusOpen": "مفتوحة",
+  "shiftStatusClosed": "مغلقة",
+  "shiftDifferenceExact": "مطابق",
+  "shiftDifferenceShortage": "عجز {amount}",
+  "@shiftDifferenceShortage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftDifferenceSurplus": "زيادة {amount}",
+  "@shiftDifferenceSurplus": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noShiftsInPeriod": "لا توجد ورديات مسجلة في هذه الفترة",
+  "myShiftTitle": "ورديتي",
+  "myShiftSubtitle": "ملخص الوردية الحالية وحركة الصندوق",
+  "myShiftNoActive": "لا توجد وردية مفتوحة لك حالياً",
+  "myShiftOpenCta": "فتح وردية جديدة",
+  "myShiftExpectedCash": "النقدية المتوقعة بالدرج",
+  "myShiftSales": "إجمالي مبيعات الوردية",
+  "myShiftInvoices": "فواتير الوردية",
+  "backupReminderBanner": "تذكير بالنسخ الاحتياطي: احفظ بياناتك وابعتها لنفسك على واتساب",
+  "backupNowCta": "نسخ احتياطي الآن",
+  "negativeStockAlert": "يوجد {count} منتج برصيد سالب!",
+  "@negativeStockAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lowStockAlert": "يوجد {count} منتج قارب على النفاد",
+  "@lowStockAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewProductsCta": "عرض الأصناف"
 }

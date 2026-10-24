@@ -79,7 +79,8 @@ void main() {
 
       // Tap on Dashboard tab
       await tester.tap(find.text('لوحة المتابعة'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('لوحة المتابعة'), findsWidgets);
 
       // Tap on More tab

@@ -29,6 +29,7 @@ class ProductFormSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (context) => ProductFormSheet(productWithDetails: productWithDetails),
     );
@@ -235,26 +236,24 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
     final categoriesAsync = ref.watch(activeCategoriesStreamProvider);
     final unitsAsync = ref.watch(allUnitsStreamProvider);
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: BrandColors.card,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
-      padding: EdgeInsets.only(
-        top: 20,
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.9,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: BrandColors.card,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+        ),
+        padding: EdgeInsets.only(
+          top: 20,
+          left: 20,
+          right: 20,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             // Header
             Row(
               children: [
@@ -366,9 +365,12 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                             loading: () => const LinearProgressIndicator(),
                             error: (_, _) => const SizedBox(),
                             data: (categories) {
+                              final validCatId = categories.any((c) => c.id == _selectedCategoryId)
+                                  ? _selectedCategoryId
+                                  : null;
                               return DropdownButtonFormField<int?>(
                                 isExpanded: true,
-                                initialValue: _selectedCategoryId,
+                                initialValue: validCatId,
                                 decoration: InputDecoration(
                                   labelText: l10n.category,
                                   prefixIcon: const Icon(Icons.category_outlined),
@@ -409,13 +411,12 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                             loading: () => const LinearProgressIndicator(),
                             error: (_, _) => const SizedBox(),
                             data: (units) {
-                              if (units.isNotEmpty &&
-                                  !units.any((u) => u.id == _selectedUnitId)) {
-                                _selectedUnitId = units.first.id;
-                              }
-                              return DropdownButtonFormField<int>(
+                              final validUnitId = units.any((u) => u.id == _selectedUnitId)
+                                  ? _selectedUnitId
+                                  : (units.isNotEmpty ? units.first.id : null);
+                              return DropdownButtonFormField<int?>(
                                 isExpanded: true,
-                                initialValue: _selectedUnitId,
+                                initialValue: validUnitId,
                                 decoration: InputDecoration(
                                   labelText: '${l10n.unit} *',
                                   prefixIcon: const Icon(Icons.straighten),
@@ -424,7 +425,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                                   ),
                                 ),
                                 items: units.map((u) {
-                                  return DropdownMenuItem<int>(
+                                  return DropdownMenuItem<int?>(
                                     value: u.id,
                                     child: Text(
                                       '${u.name} ${u.allowFraction ? "(كسور)" : ""}',
@@ -740,6 +741,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }

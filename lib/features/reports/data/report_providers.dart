@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/auth/role.dart';
+import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/utils/providers.dart';
 import '../domain/models/report_models.dart';
@@ -57,6 +58,30 @@ final hourlySalesSeriesProvider =
   final reportService = ref.watch(reportServiceProvider);
   final periodType = ref.watch(selectedReportPeriodTypeProvider);
   return reportService.getHourlySalesSeries(periodType: periodType);
+});
+
+final salesChartSeriesProvider =
+    FutureProvider<List<SalesSeriesPoint>>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(selectedReportPeriodTypeProvider);
+  if (periodType == ReportPeriodType.today ||
+      periodType == ReportPeriodType.yesterday) {
+    return reportService.getHourlySalesSeries(periodType: periodType);
+  } else {
+    return reportService.getDailySalesSeries(periodType: periodType);
+  }
+});
+
+final isBackupDueProvider = Provider<bool>((ref) {
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  final clock = ref.watch(clockProvider);
+  final lastBackupStr = settingsRepo.getString(SettingsKeys.lastBackupAt);
+  if (lastBackupStr.isEmpty) {
+    return true; // Never backed up
+  }
+  final lastBackup = DateTime.tryParse(lastBackupStr);
+  if (lastBackup == null) return true;
+  return clock.now().difference(lastBackup).inDays >= 3;
 });
 
 final topProductsProvider =

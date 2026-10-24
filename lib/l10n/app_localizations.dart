@@ -625,6 +625,240 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الباركود مستخدم بالفعل للمنتج: {productName}'**
   String duplicateBarcodeError(String productName);
+
+  /// No description provided for @dashboardPeriodToday.
+  ///
+  /// In ar, this message translates to:
+  /// **'اليوم'**
+  String get dashboardPeriodToday;
+
+  /// No description provided for @dashboardPeriodYesterday.
+  ///
+  /// In ar, this message translates to:
+  /// **'أمس'**
+  String get dashboardPeriodYesterday;
+
+  /// No description provided for @dashboardPeriodThisWeek.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الأسبوع'**
+  String get dashboardPeriodThisWeek;
+
+  /// No description provided for @dashboardPeriodThisMonth.
+  ///
+  /// In ar, this message translates to:
+  /// **'هذا الشهر'**
+  String get dashboardPeriodThisMonth;
+
+  /// No description provided for @netSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'صافي المبيعات'**
+  String get netSales;
+
+  /// No description provided for @invoicesCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الفواتير'**
+  String get invoicesCount;
+
+  /// No description provided for @averageInvoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'متوسط الفاتورة'**
+  String get averageInvoice;
+
+  /// No description provided for @approximateProfit.
+  ///
+  /// In ar, this message translates to:
+  /// **'الربح التقريبي'**
+  String get approximateProfit;
+
+  /// No description provided for @cashSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبيعات النقدية'**
+  String get cashSales;
+
+  /// No description provided for @creditSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'المبيعات الآجلة'**
+  String get creditSales;
+
+  /// No description provided for @debtCollected.
+  ///
+  /// In ar, this message translates to:
+  /// **'تحصيل مديونيات'**
+  String get debtCollected;
+
+  /// No description provided for @expenses.
+  ///
+  /// In ar, this message translates to:
+  /// **'المصروفات'**
+  String get expenses;
+
+  /// No description provided for @salesTrend.
+  ///
+  /// In ar, this message translates to:
+  /// **'حركة المبيعات'**
+  String get salesTrend;
+
+  /// No description provided for @salesHourlySubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'توزيع المبيعات على ساعات اليوم'**
+  String get salesHourlySubtitle;
+
+  /// No description provided for @salesDailySubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'توزيع المبيعات اليومية خلال الفترة'**
+  String get salesDailySubtitle;
+
+  /// No description provided for @noSalesInPeriod.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد مبيعات في هذه الفترة'**
+  String get noSalesInPeriod;
+
+  /// No description provided for @topSellingProducts.
+  ///
+  /// In ar, this message translates to:
+  /// **'الأصناف الأكثر مبيعاً'**
+  String get topSellingProducts;
+
+  /// No description provided for @soldUnitsCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم بيع {count} {unit}'**
+  String soldUnitsCount(String count, String unit);
+
+  /// No description provided for @noTopProducts.
+  ///
+  /// In ar, this message translates to:
+  /// **'لم يتم تسجيل مبيعات أصناف في هذه الفترة'**
+  String get noTopProducts;
+
+  /// No description provided for @periodShifts.
+  ///
+  /// In ar, this message translates to:
+  /// **'الورديات في هذه الفترة'**
+  String get periodShifts;
+
+  /// No description provided for @shiftOpenedBy.
+  ///
+  /// In ar, this message translates to:
+  /// **'كاشير: {name}'**
+  String shiftOpenedBy(String name);
+
+  /// No description provided for @shiftStatusOpen.
+  ///
+  /// In ar, this message translates to:
+  /// **'مفتوحة'**
+  String get shiftStatusOpen;
+
+  /// No description provided for @shiftStatusClosed.
+  ///
+  /// In ar, this message translates to:
+  /// **'مغلقة'**
+  String get shiftStatusClosed;
+
+  /// No description provided for @shiftDifferenceExact.
+  ///
+  /// In ar, this message translates to:
+  /// **'مطابق'**
+  String get shiftDifferenceExact;
+
+  /// No description provided for @shiftDifferenceShortage.
+  ///
+  /// In ar, this message translates to:
+  /// **'عجز {amount}'**
+  String shiftDifferenceShortage(String amount);
+
+  /// No description provided for @shiftDifferenceSurplus.
+  ///
+  /// In ar, this message translates to:
+  /// **'زيادة {amount}'**
+  String shiftDifferenceSurplus(String amount);
+
+  /// No description provided for @noShiftsInPeriod.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد ورديات مسجلة في هذه الفترة'**
+  String get noShiftsInPeriod;
+
+  /// No description provided for @myShiftTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ورديتي'**
+  String get myShiftTitle;
+
+  /// No description provided for @myShiftSubtitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملخص الوردية الحالية وحركة الصندوق'**
+  String get myShiftSubtitle;
+
+  /// No description provided for @myShiftNoActive.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد وردية مفتوحة لك حالياً'**
+  String get myShiftNoActive;
+
+  /// No description provided for @myShiftOpenCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'فتح وردية جديدة'**
+  String get myShiftOpenCta;
+
+  /// No description provided for @myShiftExpectedCash.
+  ///
+  /// In ar, this message translates to:
+  /// **'النقدية المتوقعة بالدرج'**
+  String get myShiftExpectedCash;
+
+  /// No description provided for @myShiftSales.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي مبيعات الوردية'**
+  String get myShiftSales;
+
+  /// No description provided for @myShiftInvoices.
+  ///
+  /// In ar, this message translates to:
+  /// **'فواتير الوردية'**
+  String get myShiftInvoices;
+
+  /// No description provided for @backupReminderBanner.
+  ///
+  /// In ar, this message translates to:
+  /// **'تذكير بالنسخ الاحتياطي: احفظ بياناتك وابعتها لنفسك على واتساب'**
+  String get backupReminderBanner;
+
+  /// No description provided for @backupNowCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'نسخ احتياطي الآن'**
+  String get backupNowCta;
+
+  /// No description provided for @negativeStockAlert.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوجد {count} منتج برصيد سالب!'**
+  String negativeStockAlert(int count);
+
+  /// No description provided for @lowStockAlert.
+  ///
+  /// In ar, this message translates to:
+  /// **'يوجد {count} منتج قارب على النفاد'**
+  String lowStockAlert(int count);
+
+  /// No description provided for @viewProductsCta.
+  ///
+  /// In ar, this message translates to:
+  /// **'عرض الأصناف'**
+  String get viewProductsCta;
 }
 
 class _AppLocalizationsDelegate

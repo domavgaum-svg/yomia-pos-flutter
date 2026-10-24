@@ -5,12 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../core/auth/auth_providers.dart';
 import '../core/settings/settings_keys.dart';
 import '../core/settings/settings_providers.dart';
-import '../core/widgets/empty_state.dart';
 import '../features/auth/presentation/lock_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
+import '../features/reports/presentation/dashboard_screen.dart';
 import '../features/sales/domain/models/invoice_with_details.dart';
 import '../features/sales/presentation/invoices_screen.dart';
 import '../features/sales/presentation/returns_screen.dart';
@@ -149,11 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/dashboard',
-                builder: (context, state) => const _PlaceholderScreen(
-                  title: 'لوحة المتابعة',
-                  subtitle: 'مؤشرات الأداء، الأرباح، ومبيعات اليوم',
-                  icon: Icons.dashboard,
-                ),
+                builder: (context, state) => const DashboardScreen(),
               ),
             ],
           ),
@@ -170,27 +166,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return EmptyState(
-      title: title,
-      description: subtitle,
-      icon: icon,
-    );
-  }
-}
 
 class MorePlaceholderScreen extends ConsumerWidget {
   const MorePlaceholderScreen({super.key});

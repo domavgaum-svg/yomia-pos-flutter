@@ -28,6 +28,7 @@ class ProductDetailSheet extends ConsumerWidget {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useRootNavigator: true,
       backgroundColor: Colors.transparent,
       builder: (context) => ProductDetailSheet(productWithDetails: productWithDetails),
     );
@@ -50,18 +51,17 @@ class ProductDetailSheet extends ConsumerWidget {
     final formattedSellPrice = Money(p.sellPrice).format();
     final formattedCostPrice = Money(p.costPrice).format();
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: BrandColors.card,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
-      padding: const EdgeInsets.all(20),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.85,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * 0.85,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: BrandColors.card,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           // Header Row
           Row(
             children: [
@@ -516,8 +516,9 @@ class ProductDetailSheet extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   String _movementTypeName(String type) {
     switch (type) {

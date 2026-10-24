@@ -94,5 +94,89 @@
         "type": "String"
       }
     }
-  }
+  },
+  "dashboardPeriodToday": "Today",
+  "dashboardPeriodYesterday": "Yesterday",
+  "dashboardPeriodThisWeek": "This Week",
+  "dashboardPeriodThisMonth": "This Month",
+  "netSales": "Net Sales",
+  "invoicesCount": "Invoices Count",
+  "averageInvoice": "Average Invoice",
+  "approximateProfit": "Estimated Profit",
+  "cashSales": "Cash Sales",
+  "creditSales": "Credit Sales",
+  "debtCollected": "Debt Collected",
+  "expenses": "Expenses",
+  "salesTrend": "Sales Trend",
+  "salesHourlySubtitle": "Sales distribution by hour",
+  "salesDailySubtitle": "Daily sales distribution over period",
+  "noSalesInPeriod": "No sales recorded in this period",
+  "topSellingProducts": "Top Selling Products",
+  "soldUnitsCount": "Sold {count} {unit}",
+  "@soldUnitsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "noTopProducts": "No product sales in this period",
+  "periodShifts": "Shifts in this period",
+  "shiftOpenedBy": "Cashier: {name}",
+  "@shiftOpenedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftStatusOpen": "Open",
+  "shiftStatusClosed": "Closed",
+  "shiftDifferenceExact": "Exact",
+  "shiftDifferenceShortage": "Shortage {amount}",
+  "@shiftDifferenceShortage": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "shiftDifferenceSurplus": "Surplus {amount}",
+  "@shiftDifferenceSurplus": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "noShiftsInPeriod": "No shifts recorded in this period",
+  "myShiftTitle": "My Shift",
+  "myShiftSubtitle": "Current shift summary & cash drawer",
+  "myShiftNoActive": "No active shift open for you right now",
+  "myShiftOpenCta": "Open New Shift",
+  "myShiftExpectedCash": "Expected Cash in Drawer",
+  "myShiftSales": "Shift Total Sales",
+  "myShiftInvoices": "Shift Invoices",
+  "backupReminderBanner": "Backup reminder: save your data and send it to yourself on WhatsApp",
+  "backupNowCta": "Backup Now",
+  "negativeStockAlert": "There are {count} products with negative stock!",
+  "@negativeStockAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lowStockAlert": "There are {count} products running low on stock",
+  "@lowStockAlert": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewProductsCta": "View Products"
 }
