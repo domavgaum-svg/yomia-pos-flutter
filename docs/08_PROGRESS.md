@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`5.1` — ReportService queries**
+**`5.2` — Dashboard**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -59,7 +59,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 4.8 Retail UX walkthrough & polish (2026-10-24, 9a0e2fe)
 
 ### Phase 5 — Dashboard, count, backup
-- [ ] 5.1 ReportService queries
+- [x] 5.1 ReportService queries (2026-10-24, a805c81)
 - [ ] 5.2 Dashboard
 - [ ] 5.3 Z report & day report PDF
 - [ ] 5.4 Stock count (جرد)
@@ -130,6 +130,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 4.6 | 2026-10-24 | 8d51beb | Void (same open shift, reversing stock & credit, cashier PIN gate) & Return (F5 proration with remainder allocation, restock toggle, current shift refund, credit reduction), S13 returns screen & void dialog, 12 tests green (348 total). |
 | 4.7 | 2026-10-24 | d4df5ba | Low-stock & stock warnings polish: live query trigger, low-stock & negative-stock filter counts in S7, badges on Products & More tabs, sale-time CartItemTile amber warning line & negative indicator, 11 tests green (359 total). |
 | 4.8 | 2026-10-24 | 9a0e2fe | QA-Retail walkthrough (steps 1-10) automated test suite, ScanFeedbackService integration in CartNotifier, CartItemTile & CartTotalsBar 1.3x font scale responsive wrap/scaling, stepper min 40x40 hit targets & haptics, BrandCheck in SaleSuccessDialog, setup welcome screen landscape fix, verified on Infinix X6870, 361 tests green |
+| 5.1 | 2026-10-24 | a805c81 | ReportRepository aggregations (COGS, profits, cash movements, stock valuation, customer debts), ReportPeriodHelper business day rules, F6 fixtures exact verification, 8 tests green (369 total), brand launcher icons generated for Android |
 
 ## Tool inventory (fill at step 0.1)
 
