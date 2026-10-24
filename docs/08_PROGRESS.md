@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`4.1` — Cart domain & calculator**
+**`4.2` — Sale screen**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -49,7 +49,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 3.3 Shift guard integration (2026-10-24, a0c9b64)
 
 ### Phase 4 — Retail POS
-- [ ] 4.1 Cart domain & calculator
+- [x] 4.1 Cart domain & calculator (2026-10-24, 0d1b507)
 - [ ] 4.2 Sale screen
 - [ ] 4.3 Checkout & invoice creation
 - [ ] 4.4 Quick add from unknown barcode
@@ -122,6 +122,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 3.1 | 2026-10-24 | 6613094 | ShiftService & ShiftRepository, F2 numeric fixtures & variants (1,825.50 EGP expected, -5.50 shortage), transaction atomicity, permissions, 24h banner flag, 23 tests green (247 total). |
 | 3.2 | 2026-10-24 | c367a68 | ShiftScreen S3 (open, active KPI cards, 24h banner, movements list), CashMovementSheet, CloseShiftSheet with live difference, ZReportSheet, PastShiftsView, shell shift chip integration, 249 tests green. |
 | 3.3 | 2026-10-24 | a0c9b64 | ShiftGuard domain helper (Golden Rule 7 enforcement), NoOpenShiftException, ShiftGuardWidget UI gate with Arabic prompt, Sale screen route integration, 8 tests green (257 total). |
+| 4.1 | 2026-10-24 | 0d1b507 | Cart, CartLine, CartDiscount, CartTotals domain models; CartCalculator with line totals, discounts, caps, price tier & package pricing; F1 numeric fixtures, held carts JSON serialization round-trip, 29 tests green (286 total). |
 
 ## Tool inventory (fill at step 0.1)
 
