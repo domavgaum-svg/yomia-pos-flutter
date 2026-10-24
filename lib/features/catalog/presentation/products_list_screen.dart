@@ -8,6 +8,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../stock/data/stock_providers.dart';
 import '../data/catalog_providers.dart';
 import '../domain/models/product_models.dart';
+import 'widgets/barcode_scanner_widget.dart';
 import 'widgets/product_detail_sheet.dart';
 import 'widgets/product_form_sheet.dart';
 import 'widgets/product_tile.dart';
@@ -54,6 +55,53 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
     ref.read(productFilterProvider.notifier).reset();
   }
 
+  Future<void> _scanBarcode() async {
+    final scanned = await BarcodeScannerWidget.showScanner(
+      context,
+      title: 'مسح باركود منتج',
+    );
+    if (scanned == null || scanned.trim().isEmpty || !mounted) return;
+
+    final cleanCode = scanned.trim();
+    final barcodeService = ref.read(barcodeServiceProvider);
+    final result = await barcodeService.lookup(cleanCode);
+
+    if (!mounted) return;
+
+    final product = result.productOrNull;
+    if (product != null) {
+      await ProductDetailSheet.show(context, productWithDetails: product);
+    } else {
+      final shouldAdd = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('منتج غير مسجل'),
+          content: Text(
+            'الباركود ($cleanCode) غير موجود في قائمة المنتجات. هل ترغب في إضافة منتج جديد بهذا الباركود؟',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: BrandColors.brandGreen,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('إضافة منتج'),
+            ),
+          ],
+        ),
+      );
+
+      if (shouldAdd == true && mounted) {
+        await ProductFormSheet.show(context, initialBarcode: cleanCode);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -75,6 +123,11 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.qr_code_scanner),
+            tooltip: 'مسح باركود بالـكاميرا',
+            onPressed: _scanBarcode,
+          ),
           IconButton(
             icon: const Icon(Icons.file_upload_outlined),
             tooltip: 'استيراد CSV',
@@ -122,7 +175,11 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                               _onSearchChanged('');
                             },
                           )
-                        : null,
+                        : IconButton(
+                            icon: const Icon(Icons.qr_code_scanner, color: BrandColors.brandGreen),
+                            tooltip: 'مسح باركود',
+                            onPressed: _scanBarcode,
+                          ),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     border: OutlineInputBorder(

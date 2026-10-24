@@ -175,15 +175,10 @@ class _StockAdjustmentSheetState extends ConsumerState<StockAdjustmentSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final isDamage = _mode == AdjustmentMode.damage;
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: BrandColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
-      padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: SingleChildScrollView(
         child: Form(
           key: _formKey,

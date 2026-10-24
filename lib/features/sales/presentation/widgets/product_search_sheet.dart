@@ -54,20 +54,8 @@ class _ProductSearchSheetState extends ConsumerState<ProductSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.8,
-      ),
-      padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
-      ),
-      decoration: const BoxDecoration(
-        color: BrandColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Column(
         children: [
           Row(

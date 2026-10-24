@@ -91,15 +91,8 @@ class _UnitFormSheetState extends ConsumerState<UnitFormSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-
     return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 24,
-        bottom: bottomInset + 24,
-      ),
+      padding: const EdgeInsets.all(24),
       child: Form(
         key: _formKey,
         child: Column(

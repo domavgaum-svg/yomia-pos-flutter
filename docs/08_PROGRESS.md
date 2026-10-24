@@ -198,6 +198,21 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
   - Automated regression tests added in `test/features/setup/setup_wizard_fixes_regression_test.dart` verifying both cold-start persistence to `/lock` and scrollable small-viewport recovery code flow.
   - Live on Samsung Galaxy A22: completed setup, killed app with `am force-stop com.yomia.pos`, relaunched app, and verified via screenshot that it opened directly to `/lock` (LockScreen).
 
+### Pre-Pilot Enhancements & Fixes (Barcode Scanning & Keyboard Insets) — 2026-10-24
+- **Item 1: Barcode addition & scanning in Products (`ProductsListScreen` & `ProductFormSheet`):**
+  - **Resolution:**
+    1. Added reusable `BarcodeScannerWidget.showScanner(context, title: ...)` with camera viewfinder, torch toggle, and close action.
+    2. Integrated camera scan button in `ProductsListScreen` AppBar (`Icons.qr_code_scanner`) and search box: scanning looks up product; if found, opens details sheet; if unregistered, prompts cashier to create a new product pre-filled with the scanned barcode.
+    3. Added `initialBarcode` parameter to `ProductFormSheet.show(...)` and integrated camera scanner icon inside the barcode `TextField` `suffixIcon` in `ProductFormSheet`.
+- **Item 2: White blank box over keyboard in Sale screen / Quick Add:**
+  - **Root cause:** Double keyboard padding. `AppSheetContainer` applied `Padding(bottom: viewInsets.bottom)` while inner sheets (`QuickAddProductSheet`, `ProductSearchSheet`, `PaymentSheet`, `CartDiscountSheet`, `QuantityEditSheet`, `StockAdjustmentSheet`, `CategoryFormSheet`, `UnitFormSheet`) also added `MediaQuery.of(context).viewInsets.bottom`. This doubled the keyboard height padding, creating a blank white void equal to keyboard height and pushing contents off-screen.
+  - **Resolution:** Wrapped sheet child in `MediaQuery.removeViewInsets(context: context, removeBottom: true, child: ...)` in `app_sheet.dart` and removed redundant `viewInsets.bottom` from all inner bottom sheets.
+- **Item 3: Data persistence across app updates (APK transfer via ShareIt / Nearby Share):**
+  - Clarified and verified Android SQLite database preservation: installing updated APK with matching package name (`com.yomia.pos`) and release keystore signature preserves `/data/data/com.yomia.pos/databases/yomia.sqlite` intact without data loss. Verified live on test device.
+- **Verification:**
+  - Added unit/widget tests in `test/features/catalog/barcode_addition_and_sheet_insets_test.dart` (3 tests passed). All catalog regression tests passed (7/7).
+  - Live verification on Samsung Galaxy A22: verified camera scanner dialog opens cleanly, search sheet docks flush with virtual keyboard without white space, and products catalog remains intact.
+
 ## Decisions to review (owner)
 
 | Step | Question | Choice Made | Why | How to change |

@@ -14,23 +14,30 @@ import '../../data/catalog_providers.dart';
 import '../../domain/models/product_models.dart';
 import '../../domain/services/barcode_normalizer.dart';
 import '../../domain/services/internal_barcode_generator.dart';
+import 'barcode_scanner_widget.dart';
 
 class ProductFormSheet extends ConsumerStatefulWidget {
   const ProductFormSheet({
     super.key,
     this.productWithDetails,
+    this.initialBarcode,
   });
 
   final ProductWithDetails? productWithDetails;
+  final String? initialBarcode;
 
   static Future<bool?> show(
     BuildContext context, {
     ProductWithDetails? productWithDetails,
+    String? initialBarcode,
   }) {
     return showAppSheet<bool>(
       context: context,
       fullHeight: true,
-      builder: (context) => ProductFormSheet(productWithDetails: productWithDetails),
+      builder: (context) => ProductFormSheet(
+        productWithDetails: productWithDetails,
+        initialBarcode: initialBarcode,
+      ),
     );
   }
 
@@ -95,6 +102,14 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
 
     _barcodes = p?.barcodes.map((b) => b.barcode).toList() ?? [];
     _primaryBarcode = p?.primaryBarcodeString;
+
+    if (widget.initialBarcode != null && widget.initialBarcode!.trim().isNotEmpty) {
+      final cleanInit = BarcodeNormalizer.normalize(widget.initialBarcode!);
+      if (cleanInit.isNotEmpty && !_barcodes.contains(cleanInit)) {
+        _barcodes.add(cleanInit);
+        _primaryBarcode ??= cleanInit;
+      }
+    }
   }
 
   @override
@@ -133,6 +148,16 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
   void _generateInternalBarcode() {
     final code = const InternalBarcodeGenerator().generate();
     _addBarcode(code);
+  }
+
+  Future<void> _scanBarcodeWithCamera() async {
+    final scanned = await BarcodeScannerWidget.showScanner(
+      context,
+      title: 'مسح باركود المنتج بالكاميرا',
+    );
+    if (scanned != null && scanned.trim().isNotEmpty) {
+      _addBarcode(scanned.trim());
+    }
   }
 
   void _removeBarcode(String code) {
@@ -581,6 +606,11 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                                       contentPadding: const EdgeInsets.symmetric(
                                         horizontal: 12,
                                         vertical: 10,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: const Icon(Icons.qr_code_scanner, size: 20, color: BrandColors.brandGreen),
+                                        tooltip: 'مسح الباركود بالكاميرا',
+                                        onPressed: _scanBarcodeWithCamera,
                                       ),
                                       border: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(BrandRadii.input),

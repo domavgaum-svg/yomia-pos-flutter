@@ -42,6 +42,62 @@ class BarcodeScannerWidget extends ConsumerStatefulWidget {
   /// Optional callback when user taps "Manual entry" on permission failure.
   final VoidCallback? onManualEntryPressed;
 
+  /// Opens a camera scanner dialog and returns the first scanned barcode.
+  static Future<String?> showScanner(BuildContext context, {String? title}) {
+    return showDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            color: Colors.black,
+            height: 440,
+            child: Stack(
+              children: [
+                BarcodeScannerWidget(
+                  onBarcodeScanned: (code) {
+                    if (dialogCtx.mounted) {
+                      Navigator.of(dialogCtx).pop(code);
+                    }
+                  },
+                ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: CircleAvatar(
+                    backgroundColor: Colors.black54,
+                    child: IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white),
+                      onPressed: () => Navigator.of(dialogCtx).pop(),
+                    ),
+                  ),
+                ),
+                if (title != null)
+                  Positioned(
+                    top: 18,
+                    left: 20,
+                    right: 64,
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                        shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   ConsumerState<BarcodeScannerWidget> createState() => _BarcodeScannerWidgetState();
 }

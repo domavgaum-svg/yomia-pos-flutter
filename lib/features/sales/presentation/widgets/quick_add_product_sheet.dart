@@ -164,20 +164,8 @@ class _QuickAddProductSheetState extends ConsumerState<QuickAddProductSheet> {
   Widget build(BuildContext context) {
     final categoriesAsync = ref.watch(categoriesWithCountStreamProvider);
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
-      ),
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      decoration: const BoxDecoration(
-        color: BrandColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       child: Form(
         key: _formKey,
         child: SingleChildScrollView(

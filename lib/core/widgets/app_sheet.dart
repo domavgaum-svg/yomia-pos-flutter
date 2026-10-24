@@ -101,27 +101,31 @@ class AppSheetContainer extends StatelessWidget {
             top: false,
             child: Padding(
               padding: EdgeInsets.only(bottom: viewInsets.bottom),
-              child: Column(
-                mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (enableDrag)
-                    Center(
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 8),
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: BrandColors.outlineVariant,
-                          borderRadius: BorderRadius.circular(2),
+              child: MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: true,
+                child: Column(
+                  mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (enableDrag)
+                      Center(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 8),
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: BrandColors.outlineVariant,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
                       ),
-                    ),
-                  if (fullHeight)
-                    Expanded(child: child)
-                  else
-                    Flexible(child: child),
-                ],
+                    if (fullHeight)
+                      Expanded(child: child)
+                    else
+                      Flexible(child: child),
+                  ],
+                ),
               ),
             ),
           ),
