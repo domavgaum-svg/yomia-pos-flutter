@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`5.4` — Stock count (جرد)**
+**`5.5` — End-of-day screen**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -62,7 +62,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 5.1 ReportService queries (2026-10-24, a805c81)
 - [x] 5.2 Dashboard (2026-10-24, f783fdd)
 - [x] 5.3 Z report & day report PDF (2026-10-24, ea1604a)
-- [ ] 5.4 Stock count (جرد)
+- [x] 5.4 Stock count (جرد) (2026-10-24, 884fa43)
 - [ ] 5.5 End-of-day screen
 - [ ] 5.6 Backup & restore
 
@@ -133,6 +133,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 5.1 | 2026-10-24 | a805c81 | ReportRepository aggregations (COGS, profits, cash movements, stock valuation, customer debts), ReportPeriodHelper business day rules, F6 fixtures exact verification, 8 tests green (369 total), brand launcher icons generated for Android |
 | 5.2 | 2026-10-24 | f783fdd | S16 Dashboard screen (period chips, 2-col KPI grid, fl_chart hourly/daily, top 10 products, shifts summary, backup banner, cashier 'ورديتي' view, stock alert banner), GoRouter wired, fixed catalog/stock modal sheet unbounded layout bug, 11 tests green (380 total) |
 | 5.3 | 2026-10-24 | ea1604a | Shift Z-report & day report PDF (thermal 80mm roll & A4 format), exact cash reconciliation per §12 (fixture F2 verified), sales/returns/voids/cash-movements/debt-collections breakdown, Cairo font RTL layout, print & share flows in ZReportSheet and Dashboard, 5 tests green (385 total). |
+| 5.4 | 2026-10-24 | 884fa43 | Stock count (جرد) models, repository, service (numeric fixture F4 verified, uncounted keep/zero policies, blind counting mode, audit log, atomic delta movements), PDF reports (80mm & A4), S11 screens (history, counting, review, detail), 11 tests green (396 total). |
 
 ## Tool inventory (fill at step 0.1)
 
