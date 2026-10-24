@@ -7,6 +7,7 @@ import '../../../../core/auth/role.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../data/shift_providers.dart';
 import '../../domain/models/shift_models.dart';
 
@@ -20,14 +21,9 @@ class CashMovementSheet extends ConsumerStatefulWidget {
   final int shiftId;
 
   static Future<void> show(BuildContext context, int shiftId) {
-    return showModalBottomSheet(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: CashMovementSheet(shiftId: shiftId),
-      ),
+      builder: (ctx) => CashMovementSheet(shiftId: shiftId),
     );
   }
 

@@ -6,6 +6,7 @@ import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/auth/role.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../stock/presentation/widgets/stock_adjustment_sheet.dart';
@@ -25,11 +26,9 @@ class ProductDetailSheet extends ConsumerWidget {
     BuildContext context, {
     required ProductWithDetails productWithDetails,
   }) {
-    return showModalBottomSheet<void>(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
+      fullHeight: true,
       builder: (context) => ProductDetailSheet(productWithDetails: productWithDetails),
     );
   }
@@ -51,17 +50,11 @@ class ProductDetailSheet extends ConsumerWidget {
     final formattedSellPrice = Money(p.sellPrice).format();
     final formattedCostPrice = Money(p.costPrice).format();
 
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.85,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: BrandColors.card,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           // Header Row
           Row(
             children: [
@@ -516,9 +509,8 @@ class ProductDetailSheet extends ConsumerWidget {
           ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 
   String _movementTypeName(String type) {
     switch (type) {

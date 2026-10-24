@@ -6,6 +6,7 @@ import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/auth/role.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../shifts/data/shift_providers.dart';
 import '../../data/stock_count_providers.dart';
 import '../../domain/models/stock_count_models.dart';
@@ -14,20 +15,9 @@ class StockCountStartSheet extends ConsumerStatefulWidget {
   const StockCountStartSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: BrandColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.card)),
-      ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: const StockCountStartSheet(),
-      ),
+      builder: (context) => const StockCountStartSheet(),
     );
   }
 

@@ -169,6 +169,7 @@ class UsersScreen extends ConsumerWidget {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'fab_add_user',
         onPressed: () => _showAddUserDialog(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('مستخدم جديد'),

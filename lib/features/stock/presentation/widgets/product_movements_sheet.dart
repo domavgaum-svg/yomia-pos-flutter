@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/quantity/qty.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../data/stock_providers.dart';
 import 'stock_adjustment_sheet.dart';
@@ -28,10 +29,8 @@ class ProductMovementsSheet extends ConsumerWidget {
     required String unitName,
     required int currentStockMilli,
   }) {
-    return showModalBottomSheet(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (context) => ProductMovementsSheet(
         productId: productId,
         productName: productName,

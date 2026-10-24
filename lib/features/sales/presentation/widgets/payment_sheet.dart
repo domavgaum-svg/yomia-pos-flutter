@@ -10,6 +10,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../shifts/data/shift_providers.dart';
 import '../../data/sales_providers.dart';
@@ -28,10 +29,8 @@ class PaymentSheet extends ConsumerStatefulWidget {
   const PaymentSheet({super.key});
 
   static Future<void> show(BuildContext context) {
-    return showModalBottomSheet<void>(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => const PaymentSheet(),
     );
   }

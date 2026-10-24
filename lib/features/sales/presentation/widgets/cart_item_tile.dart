@@ -6,6 +6,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../../stock/data/stock_providers.dart';
@@ -336,10 +337,8 @@ class CartItemTile extends ConsumerWidget {
   }
 
   void _openQuantityDialog(BuildContext context) {
-    showModalBottomSheet<Qty>(
+    showAppSheet<Qty>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => QuantityEditSheet(
         initialQty: line.qty,
         unitName: line.unitName,

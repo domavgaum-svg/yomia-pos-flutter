@@ -8,6 +8,7 @@ import '../../../core/money/money.dart';
 import '../../../core/settings/settings_keys.dart';
 import '../../../core/settings/settings_providers.dart';
 import '../../../core/utils/providers.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../../stock/presentation/counts/stock_count_start_sheet.dart';
 import '../data/end_of_day_providers.dart';
 import '../data/report_providers.dart';
@@ -61,39 +62,34 @@ class _EndOfDayScreenState extends ConsumerState<EndOfDayScreen> {
 
   Future<void> _showFormatPickerAndShare(EndOfDayChecklistData data) async {
     final pdfService = ref.read(reportPdfServiceProvider);
-    final layout = await showModalBottomSheet<ReportPdfLayout>(
+    final layout = await showAppSheet<ReportPdfLayout>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'اختر مقاس تقرير اليوم',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                leading: const Icon(Icons.receipt_long, color: BrandColors.primary),
-                title: const Text('طابعة فواتير حرارية (80 مم)'),
-                subtitle: const Text('مناسب للطباعة السريعة على ورق الكاشير'),
-                onTap: () => Navigator.pop(context, ReportPdfLayout.thermal80mm),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.picture_as_pdf, color: BrandColors.primary),
-                title: const Text('تقرير قياسي مجمع (A4)'),
-                subtitle: const Text('مناسب للحفظ والمشاركة مع المحاسب أو المالك'),
-                onTap: () => Navigator.pop(context, ReportPdfLayout.a4),
-              ),
-            ],
-          ),
+      builder: (context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'اختر مقاس تقرير اليوم',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ListTile(
+              leading: const Icon(Icons.receipt_long, color: BrandColors.primary),
+              title: const Text('طابعة فواتير حرارية (80 مم)'),
+              subtitle: const Text('مناسب للطباعة السريعة على ورق الكاشير'),
+              onTap: () => Navigator.pop(context, ReportPdfLayout.thermal80mm),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf, color: BrandColors.primary),
+              title: const Text('تقرير قياسي مجمع (A4)'),
+              subtitle: const Text('مناسب للحفظ والمشاركة مع المحاسب أو المالك'),
+              onTap: () => Navigator.pop(context, ReportPdfLayout.a4),
+            ),
+          ],
         ),
       ),
     );
@@ -116,11 +112,8 @@ class _EndOfDayScreenState extends ConsumerState<EndOfDayScreen> {
 
   Future<void> _showFormatPickerAndPrint(EndOfDayChecklistData data) async {
     final pdfService = ref.read(reportPdfServiceProvider);
-    final layout = await showModalBottomSheet<ReportPdfLayout>(
+    final layout = await showAppSheet<ReportPdfLayout>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (context) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -393,16 +386,7 @@ class _EndOfDayContent extends StatelessWidget {
                 style: const TextStyle(color: BrandColors.onSurfaceVariant),
               ),
               trailing: OutlinedButton(
-                onPressed: () {
-                  showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                    ),
-                    builder: (context) => const StockCountStartSheet(),
-                  );
-                },
+                onPressed: () => StockCountStartSheet.show(context),
                 child: const Text('بدء جرد'),
               ),
             ),

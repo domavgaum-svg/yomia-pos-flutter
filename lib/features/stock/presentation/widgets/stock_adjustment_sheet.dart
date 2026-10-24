@@ -7,6 +7,7 @@ import '../../../../core/auth/role.dart';
 import '../../../../core/errors/error_presenter.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../data/stock_providers.dart';
 
@@ -39,11 +40,8 @@ class StockAdjustmentSheet extends ConsumerStatefulWidget {
     required int currentStockMilli,
     AdjustmentMode mode = AdjustmentMode.manualAdjustment,
   }) {
-    return showModalBottomSheet<bool>(
+    return showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
       builder: (context) => StockAdjustmentSheet(
         productId: productId,
         productName: productName,

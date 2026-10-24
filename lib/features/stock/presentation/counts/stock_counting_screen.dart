@@ -6,6 +6,7 @@ import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/settings/settings_providers.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../../catalog/domain/models/product_models.dart';
 import '../../data/stock_count_providers.dart';
@@ -112,10 +113,8 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
   }
 
   void _showAddProductPicker() {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
       builder: (ctx) => _ProductSearchPicker(
         onProductSelected: (product) async {
           Navigator.of(ctx).pop();

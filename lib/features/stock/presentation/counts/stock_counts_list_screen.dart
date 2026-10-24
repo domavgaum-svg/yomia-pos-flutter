@@ -38,6 +38,7 @@ class StockCountsListScreen extends ConsumerWidget {
       ),
       floatingActionButton: isManagerOrOwner
           ? FloatingActionButton.extended(
+              heroTag: 'fab_new_stock_count',
               backgroundColor: BrandColors.brandGreen,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),

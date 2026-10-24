@@ -61,9 +61,8 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
     final filter = ref.watch(productFilterProvider);
     final productsAsync = ref.watch(productsStreamProvider);
     final categoriesAsync = ref.watch(activeCategoriesStreamProvider);
-    final stockSummaryAsync = ref.watch(stockSummaryStreamProvider);
-    final lowStockCount = stockSummaryAsync.value?.lowStockCount ?? 0;
-    final negativeStockCount = stockSummaryAsync.value?.negativeStockCount ?? 0;
+    final lowStockCount = ref.watch(stockSummaryStreamProvider.select((s) => s.value?.lowStockCount ?? 0));
+    final negativeStockCount = ref.watch(stockSummaryStreamProvider.select((s) => s.value?.negativeStockCount ?? 0));
 
     final isFiltered = (filter.query != null && filter.query!.isNotEmpty) ||
         filter.categoryId != null ||
@@ -89,6 +88,8 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        key: const Key('fab_add_product'),
+        heroTag: 'fab_add_product',
         onPressed: () => ProductFormSheet.show(context),
         backgroundColor: BrandColors.brandGreen,
         foregroundColor: Colors.white,

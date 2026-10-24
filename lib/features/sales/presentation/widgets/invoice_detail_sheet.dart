@@ -5,6 +5,7 @@ import 'package:intl/intl.dart' as intl;
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../shifts/data/shift_providers.dart';
 import '../../data/sales_providers.dart';
@@ -22,10 +23,9 @@ class InvoiceDetailSheet extends ConsumerWidget {
   final InvoiceWithDetails details;
 
   static Future<void> show(BuildContext context, InvoiceWithDetails details) {
-    return showModalBottomSheet<void>(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      fullHeight: true,
       builder: (_) => InvoiceDetailSheet(details: details),
     );
   }

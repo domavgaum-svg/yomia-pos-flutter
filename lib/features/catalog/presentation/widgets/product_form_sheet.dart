@@ -8,6 +8,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/catalog_providers.dart';
 import '../../domain/models/product_models.dart';
@@ -26,11 +27,9 @@ class ProductFormSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     ProductWithDetails? productWithDetails,
   }) {
-    return showModalBottomSheet<bool>(
+    return showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
+      fullHeight: true,
       builder: (context) => ProductFormSheet(productWithDetails: productWithDetails),
     );
   }
@@ -61,6 +60,12 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
   bool _isSaving = false;
   String? _errorMessage;
 
+  static String _formatPiastersForInput(int piasters) {
+    final pounds = piasters ~/ 100;
+    final rem = (piasters.abs() % 100).toString().padLeft(2, '0');
+    return rem == '00' ? '$pounds' : '$pounds.$rem';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -68,13 +73,13 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
 
     _nameController = TextEditingController(text: p?.name ?? '');
     _sellPriceController = TextEditingController(
-      text: p != null ? (p.sellPrice / 100.0).toStringAsFixed(2) : '',
+      text: p != null ? _formatPiastersForInput(p.sellPrice) : '',
     );
     _costPriceController = TextEditingController(
-      text: p != null && p.costPrice > 0 ? (p.costPrice / 100.0).toStringAsFixed(2) : '',
+      text: p != null && p.costPrice > 0 ? _formatPiastersForInput(p.costPrice) : '',
     );
     _wholesalePriceController = TextEditingController(
-      text: p?.wholesalePrice != null ? (p!.wholesalePrice! / 100.0).toStringAsFixed(2) : '',
+      text: p?.wholesalePrice != null ? _formatPiastersForInput(p!.wholesalePrice!) : '',
     );
     _minStockController = TextEditingController(
       text: p != null && p.minStockMilli > 0 ? Qty(p.minStockMilli).format() : '0',
@@ -236,24 +241,13 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
     final categoriesAsync = ref.watch(activeCategoriesStreamProvider);
     final unitsAsync = ref.watch(allUnitsStreamProvider);
 
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.9,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: BrandColors.card,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-        ),
-        padding: EdgeInsets.only(
-          top: 20,
-          left: 20,
-          right: 20,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        ),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             // Header
             Row(
               children: [
@@ -365,9 +359,12 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                             loading: () => const LinearProgressIndicator(),
                             error: (_, _) => const SizedBox(),
                             data: (categories) {
-                              final validCatId = categories.any((c) => c.id == _selectedCategoryId)
-                                  ? _selectedCategoryId
-                                  : null;
+                              final catMatches = _selectedCategoryId == null ||
+                                  categories.any((c) => c.id == _selectedCategoryId);
+                              final validCatId = catMatches ? _selectedCategoryId : null;
+                              if (!catMatches) {
+                                _selectedCategoryId = null;
+                              }
                               return DropdownButtonFormField<int?>(
                                 isExpanded: true,
                                 initialValue: validCatId,
@@ -411,9 +408,12 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                             loading: () => const LinearProgressIndicator(),
                             error: (_, _) => const SizedBox(),
                             data: (units) {
-                              final validUnitId = units.any((u) => u.id == _selectedUnitId)
-                                  ? _selectedUnitId
-                                  : (units.isNotEmpty ? units.first.id : null);
+                              if (units.isEmpty) return const SizedBox();
+                              final unitMatches = units.any((u) => u.id == _selectedUnitId);
+                              final validUnitId = unitMatches ? _selectedUnitId : units.first.id;
+                              if (!unitMatches) {
+                                _selectedUnitId = validUnitId;
+                              }
                               return DropdownButtonFormField<int?>(
                                 isExpanded: true,
                                 initialValue: validUnitId,
@@ -741,7 +741,6 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
           ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/brand_tokens.dart';
 import '../../../core/auth/auth_providers.dart';
 import '../../../core/quantity/qty.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../catalog/presentation/widgets/barcode_scanner_widget.dart';
@@ -286,10 +287,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   void _openProductSearchSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => ProductSearchSheet(
         onProductSelected: (product) {
           ref.read(cartNotifierProvider.notifier).addProduct(product);
@@ -299,10 +298,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   void _openHeldCartsSheet(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => HeldCartsSheet(
         onResumeCart: (uuid) async {
           final success =
@@ -322,10 +319,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     CartState cartState,
     CartNotifier cartNotifier,
   ) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => CartDiscountSheet(
         totals: cartState.totals,
         currentDiscount: cartState.cart.discount,

@@ -8,6 +8,7 @@ import '../../../../core/db/app_database.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../data/shift_providers.dart';
 import '../../domain/models/shift_models.dart';
 import 'z_report_sheet.dart';
@@ -22,14 +23,9 @@ class CloseShiftSheet extends ConsumerStatefulWidget {
   final Shift shift;
 
   static Future<void> show(BuildContext context, Shift shift) {
-    return showModalBottomSheet(
+    return showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
-        child: CloseShiftSheet(shift: shift),
-      ),
+      builder: (ctx) => CloseShiftSheet(shift: shift),
     );
   }
 

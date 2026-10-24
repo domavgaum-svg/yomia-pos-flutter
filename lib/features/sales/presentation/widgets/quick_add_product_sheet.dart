@@ -9,6 +9,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../../catalog/domain/models/product_models.dart';
 import '../../data/sales_providers.dart';
@@ -25,10 +26,8 @@ class QuickAddProductSheet extends ConsumerStatefulWidget {
     BuildContext context, {
     String? barcode,
   }) {
-    return showModalBottomSheet<ProductWithDetails>(
+    return showAppSheet<ProductWithDetails>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => QuickAddProductSheet(initialBarcode: barcode),
     );
   }

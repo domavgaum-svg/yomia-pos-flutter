@@ -6,6 +6,7 @@ import '../../../../core/db/app_database.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../reports/data/report_providers.dart';
 import '../../../reports/domain/services/report_pdf_builder.dart';
 
@@ -19,11 +20,8 @@ class ZReportSheet extends ConsumerWidget {
   final Shift shift;
 
   static Future<void> show(BuildContext context, Shift shift) {
-    return showModalBottomSheet(
+    return showAppSheet<void>(
       context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
       builder: (_) => ZReportSheet(shift: shift),
     );
   }

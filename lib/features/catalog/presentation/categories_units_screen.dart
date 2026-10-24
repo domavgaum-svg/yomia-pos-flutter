@@ -7,6 +7,7 @@ import '../../../core/auth/permission.dart';
 import '../../../core/auth/permission_service.dart';
 import '../../../core/auth/role.dart';
 import '../../../core/errors/error_presenter.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../l10n/app_localizations.dart';
@@ -43,49 +44,29 @@ class _CategoriesUnitsScreenState extends ConsumerState<CategoriesUnitsScreen>
   }
 
   void _openAddCategorySheet(BuildContext context) {
-    showModalBottomSheet<bool>(
+    showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (_) => const CategoryFormSheet(),
     );
   }
 
   void _openEditCategorySheet(BuildContext context, CategoryWithCount item) {
-    showModalBottomSheet<bool>(
+    showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (_) => CategoryFormSheet(categoryWithCount: item),
     );
   }
 
   void _openAddUnitSheet(BuildContext context) {
-    showModalBottomSheet<bool>(
+    showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (_) => const UnitFormSheet(),
     );
   }
 
   void _openEditUnitSheet(BuildContext context, UnitWithCount item) {
-    showModalBottomSheet<bool>(
+    showAppSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (_) => UnitFormSheet(unitWithCount: item),
     );
   }
@@ -270,6 +251,7 @@ class _CategoriesUnitsScreenState extends ConsumerState<CategoriesUnitsScreen>
       ),
       floatingActionButton: canManage
           ? FloatingActionButton.extended(
+              heroTag: 'fab_add_category_unit',
               key: const Key('add_catalog_item_fab'),
               backgroundColor: BrandColors.brandGreen,
               foregroundColor: Colors.white,
