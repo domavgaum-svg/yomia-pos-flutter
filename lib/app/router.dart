@@ -19,6 +19,10 @@ import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
 import '../features/shifts/presentation/widgets/shift_guard_widget.dart';
 import '../features/stock/data/stock_providers.dart';
+import '../features/stock/presentation/counts/stock_count_detail_screen.dart';
+import '../features/stock/presentation/counts/stock_count_review_screen.dart';
+import '../features/stock/presentation/counts/stock_counting_screen.dart';
+import '../features/stock/presentation/counts/stock_counts_list_screen.dart';
 import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
@@ -102,6 +106,31 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/stock',
         builder: (context, state) => const StockOverviewScreen(),
+      ),
+      GoRoute(
+        path: '/stock/counts',
+        builder: (context, state) => const StockCountsListScreen(),
+      ),
+      GoRoute(
+        path: '/stock/counts/:id',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return StockCountingScreen(countId: id);
+        },
+      ),
+      GoRoute(
+        path: '/stock/counts/:id/review',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return StockCountReviewScreen(countId: id);
+        },
+      ),
+      GoRoute(
+        path: '/stock/counts/:id/detail',
+        builder: (context, state) {
+          final id = int.parse(state.pathParameters['id']!);
+          return StockCountDetailScreen(countId: id);
+        },
       ),
       GoRoute(
         path: '/shift',
@@ -261,6 +290,14 @@ class MorePlaceholderScreen extends ConsumerWidget {
               ],
             ),
             onTap: () => context.push('/stock'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.inventory_2_outlined),
+            title: const Text('جرد المخزن (Stock Count)'),
+            subtitle: const Text('جرد كلي أو جزئي بالباركود وتسوية الفروقات'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/stock/counts'),
           ),
           const Divider(),
           ListTile(

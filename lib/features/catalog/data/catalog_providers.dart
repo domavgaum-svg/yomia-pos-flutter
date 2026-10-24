@@ -116,6 +116,13 @@ final productsStreamProvider = StreamProvider<List<ProductWithDetails>>((ref) {
   return repo.watchProducts(filter);
 });
 
+/// Searches products by name or barcode.
+final searchProductsProvider =
+    FutureProvider.family<List<ProductWithDetails>, String>((ref, query) {
+  final repo = ref.watch(productRepositoryProvider);
+  return repo.queryProducts(ProductFilter(query: query.isEmpty ? null : query, limit: 30));
+});
+
 /// Fetches product details by ID.
 final productDetailsFamily = FutureProvider.family<ProductWithDetails?, int>((ref, productId) {
   final repo = ref.watch(productRepositoryProvider);

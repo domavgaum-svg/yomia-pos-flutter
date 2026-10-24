@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/auth/auth_providers.dart';
@@ -61,6 +62,13 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('المخزن وحركة البضاعة'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.inventory_2_outlined),
+            tooltip: 'جرد المخزن',
+            onPressed: () => context.push('/stock/counts'),
+          ),
+        ],
       ),
       body: Column(
         children: [
