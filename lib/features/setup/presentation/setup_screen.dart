@@ -517,7 +517,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   }
 
   Widget _buildRecoveryCodeStep(ThemeData theme) {
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -533,9 +533,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             'هذا الكود هو الطريقة الوحيدة لاستعادة حساب المالك إذا نسيت الرقم السري.',
             style: TextStyle(color: Colors.grey.shade600),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
               borderRadius: BorderRadius.circular(16),
@@ -565,7 +565,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -592,7 +592,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               ],
             ),
           ),
-          const Spacer(),
+          const SizedBox(height: 20),
           CheckboxListTile(
             value: _recoveryCodeConfirmed,
             onChanged: (val) {
@@ -603,12 +603,14 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           AppButton(
             text: 'التالي: المراجعة والإنهاء',
             onPressed: _recoveryCodeConfirmed ? _nextPage : null,
           ),
+          const SizedBox(height: 32),
         ],
       ),
     );
@@ -684,9 +686,15 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
             label,
             style: const TextStyle(color: Colors.grey, fontSize: 16),
           ),
-          Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
           ),
         ],
       ),

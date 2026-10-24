@@ -18,6 +18,9 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final clock = ref.watch(clockProvider);
   final repo = SettingsRepository(db: db, clock: clock);
+  if (!repo.isInitialized) {
+    repo.init();
+  }
   ref.onDispose(repo.dispose);
   return repo;
 });

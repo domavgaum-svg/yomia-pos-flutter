@@ -187,6 +187,17 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
   4. Assigned unique `heroTag` to all FloatingActionButtons.
   5. Implemented 7 regression tests in `test/features/catalog/products_screen_freeze_regression_test.dart` asserting that all sheets and dialogs open and dismiss cleanly without exception.
 
+### Pre-Pilot Bug Fixes (Setup Wizard & Persistence) — 2026-10-24
+- **Issue 1 (Recovery code screen button cut off):**
+  - **Root cause:** In `lib/features/setup/presentation/setup_screen.dart`, `_buildRecoveryCodeStep` used a rigid `Column` with `const Spacer()` without a `SingleChildScrollView`. On phones with compact viewports (such as the Samsung Galaxy A22 with 3-button system navigation bar), the height exceeded viewport bounds, pushing the confirmation checkbox and action button out of view. In addition, `_buildSummaryRow` in confirmation step lacked `Flexible` text wrappers, creating horizontal layout overflows on narrow viewports.
+  - **Resolution:** Replaced the unscrollable container with `SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(...))` without `Spacer()`, added safe bottom padding, and wrapped summary text values with `Flexible` in `_buildSummaryRow`.
+- **Issue 2 (Setup wizard reappearing on app restart / cold start):**
+  - **Root cause:** In `lib/main.dart`, `runApp` was called synchronously before awaiting `SettingsRepository.init()`. On cold launch, `SettingsRepository._cache` was empty (`{}`). When GoRouter evaluated `appStateProvider`, `repo.getBool(SettingsKeys.setupCompleted)` returned default `false`, causing GoRouter to redirect to `/setup` every time the process started.
+  - **Resolution:** Updated `main()` in `lib/main.dart` to `async`, initialized and awaited `settingsRepo.init()` prior to `runApp()`, and provided the pre-warmed repository via `ProviderScope(overrides: ...)`. Also added auto-init guard in `settingsRepositoryProvider`.
+- **Verification:**
+  - Automated regression tests added in `test/features/setup/setup_wizard_fixes_regression_test.dart` verifying both cold-start persistence to `/lock` and scrollable small-viewport recovery code flow.
+  - Live on Samsung Galaxy A22: completed setup, killed app with `am force-stop com.yomia.pos`, relaunched app, and verified via screenshot that it opened directly to `/lock` (LockScreen).
+
 ## Decisions to review (owner)
 
 | Step | Question | Choice Made | Why | How to change |
