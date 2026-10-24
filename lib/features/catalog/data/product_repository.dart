@@ -451,4 +451,18 @@ class ProductRepository {
           ..limit(limit))
         .get();
   }
+
+  /// Returns the default unit ('قطعة' or the first unit available).
+  Future<Unit?> getDefaultUnit() async {
+    final piece = await (_db.select(_db.units)..where((u) => u.name.equals('قطعة'))).getSingleOrNull();
+    if (piece != null) return piece;
+    return (_db.select(_db.units)..limit(1)).getSingleOrNull();
+  }
+
+  /// Returns the default category ('عام' or the first category available).
+  Future<Category?> getDefaultCategory() async {
+    final general = await (_db.select(_db.categories)..where((c) => c.name.equals('عام'))).getSingleOrNull();
+    if (general != null) return general;
+    return (_db.select(_db.categories)..limit(1)).getSingleOrNull();
+  }
 }

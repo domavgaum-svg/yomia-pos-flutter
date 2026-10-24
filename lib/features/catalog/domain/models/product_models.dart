@@ -145,6 +145,29 @@ class ProductInput {
   final int? openingStockMilli;
 }
 
+@immutable
+class QuickProductInput {
+  const QuickProductInput({
+    required this.name,
+    required this.sellPrice,
+    this.barcode,
+    this.costPrice = 0,
+    this.openingStockMilli,
+    this.categoryId,
+    this.unitId,
+    this.trackStock = true,
+  });
+
+  final String name;
+  final int sellPrice;
+  final String? barcode;
+  final int costPrice;
+  final int? openingStockMilli;
+  final int? categoryId;
+  final int? unitId;
+  final bool trackStock;
+}
+
 class DuplicateBarcodeException extends AppException {
   const DuplicateBarcodeException({
     required this.barcode,

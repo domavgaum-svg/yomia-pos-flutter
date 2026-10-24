@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/brand_tokens.dart';
 import '../../../core/auth/auth_providers.dart';
@@ -19,6 +18,7 @@ import 'widgets/held_carts_sheet.dart';
 import 'widgets/park_cart_dialog.dart';
 import 'widgets/payment_sheet.dart';
 import 'widgets/product_search_sheet.dart';
+import 'widgets/quick_add_product_sheet.dart';
 
 class SaleScreen extends ConsumerStatefulWidget {
   const SaleScreen({super.key});
@@ -369,8 +369,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
             onPressed: () {
               ref.read(cartNotifierProvider.notifier).clearUnknownBarcode();
               Navigator.of(dialogCtx).pop();
-              // Navigate to quick add sheet or products form
-              context.push('/products');
+              QuickAddProductSheet.show(context, barcode: barcode);
             },
             child: const Text('إضافة منتج جديد'),
           ),

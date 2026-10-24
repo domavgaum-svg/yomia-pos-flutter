@@ -56,6 +56,124 @@ class ProductService {
     return created;
   }
 
+  /// Quickly creates a product (e.g. from POS unknown barcode dialog or quick-add sheet).
+  ///
+  /// Permission rules:
+  /// - Manager and Owner are always allowed.
+  /// - Cashier is allowed if and only if [allowCashierQuickAdd] setting is enabled.
+  /// - Otherwise throws [UnauthorizedException].
+  Future<ProductWithDetails> quickCreate(
+    QuickProductInput input, {
+    required int userId,
+    required UserRole userRole,
+    bool allowCashierQuickAdd = true,
+  }) async {
+    final isManagerOrHigher = userRole == UserRole.manager || userRole == UserRole.owner;
+    if (!isManagerOrHigher) {
+      if (!allowCashierQuickAdd) {
+        throw const PermissionDeniedException(
+          permission: 'allow_cashier_quick_add',
+          message: 'خاصية الإضافة السريعة للكاشير غير مفعّلة، يرجى طلب موافقة المدير',
+        );
+      }
+    }
+
+    final trimmedName = input.name.trim();
+    if (trimmedName.isEmpty) {
+      throw const ValidationException(
+        field: 'name',
+        key: 'product_name_required',
+        message: 'اسم المنتج مطلوب',
+      );
+    }
+
+    if (input.sellPrice <= 0) {
+      throw const ValidationException(
+        field: 'sellPrice',
+        key: 'product_sell_price_positive',
+        message: 'سعر البيع يجب أن يكون أكبر من صفر',
+      );
+    }
+
+    if (input.costPrice < 0) {
+      throw const ValidationException(
+        field: 'costPrice',
+        key: 'product_cost_price_negative',
+        message: 'سعر الشراء لا يمكن أن يكون سالباً',
+      );
+    }
+
+    // Resolve unit: if not provided, find default 'قطعة' or first unit
+    final int resolvedUnitId;
+    if (input.unitId != null) {
+      resolvedUnitId = input.unitId!;
+    } else {
+      final defaultUnit = await _repo.getDefaultUnit();
+      if (defaultUnit == null) {
+        throw const BusinessRuleException(
+          key: 'no_units_available',
+          message: 'لا توجد وحدات قياس مسجلة في النظام',
+        );
+      }
+      resolvedUnitId = defaultUnit.id;
+    }
+
+    // Resolve category: if not provided, find default 'عام' or first category
+    int? resolvedCategoryId = input.categoryId;
+    if (resolvedCategoryId == null) {
+      final defaultCategory = await _repo.getDefaultCategory();
+      resolvedCategoryId = defaultCategory?.id;
+    }
+
+    // Process barcode if provided
+    final List<String> barcodes = [];
+    final trimmedBarcode = input.barcode?.trim();
+    if (trimmedBarcode != null && trimmedBarcode.isNotEmpty) {
+      final normalized = BarcodeNormalizer.normalize(trimmedBarcode);
+      barcodes.add(normalized);
+      await _validateBarcodesUnique(barcodes);
+    }
+
+    final productInput = ProductInput(
+      name: trimmedName,
+      unitId: resolvedUnitId,
+      sellPrice: input.sellPrice,
+      costPrice: input.costPrice,
+      categoryId: resolvedCategoryId,
+      trackStock: input.trackStock,
+      openingStockMilli: input.openingStockMilli,
+      barcodes: barcodes,
+      primaryBarcode: barcodes.isNotEmpty ? barcodes.first : null,
+    );
+
+    final productId = await _repo.createProduct(productInput, userId: userId);
+
+    await _audit.log(
+      userId: userId,
+      action: 'product.quick_create',
+      entity: 'product',
+      entityId: productId,
+      details: {
+        'name': trimmedName,
+        'sell_price': input.sellPrice,
+        'cost_price': input.costPrice,
+        if (barcodes.isNotEmpty) 'barcode': barcodes.first,
+        if (input.openingStockMilli != null && input.openingStockMilli! > 0)
+          'opening_stock_milli': input.openingStockMilli,
+        'created_by_role': userRole.name,
+      },
+    );
+
+    final created = await _repo.getProductById(productId);
+    if (created == null) {
+      throw const NotFoundException(
+        entity: 'product',
+        message: 'تعذر استرجاع المنتج بعد إضافته',
+      );
+    }
+    return created;
+  }
+
   /// Updates an existing product, auditing any sell price changes.
   Future<ProductWithDetails> updateProduct(
     int productId,

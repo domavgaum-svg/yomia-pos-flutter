@@ -6,6 +6,7 @@ import 'package:kashir_pos/core/audit/audit_service.dart';
 import 'package:kashir_pos/core/auth/permission_service.dart';
 import 'package:kashir_pos/core/auth/role.dart';
 import 'package:kashir_pos/core/db/app_database.dart';
+import 'package:kashir_pos/core/errors/app_exception.dart';
 import 'package:kashir_pos/core/utils/clock.dart';
 import 'package:kashir_pos/features/catalog/data/product_repository.dart';
 import 'package:kashir_pos/features/catalog/domain/models/product_models.dart';
@@ -450,6 +451,125 @@ void main() {
         searchWatch.elapsedMilliseconds,
         lessThan(200),
         reason: 'Search in 5k products must be < 200 ms (took ${searchWatch.elapsedMilliseconds} ms)',
+      );
+    });
+  });
+
+  group('ProductService quickCreate Tests', () {
+    test('Successfully quick-creates product with prefilled barcode and audits', () async {
+      const input = QuickProductInput(
+        name: 'شوكولاتة جلاكسي',
+        sellPrice: 3500, // 35.00 EGP
+        barcode: '6221234567890',
+        costPrice: 2500,
+        openingStockMilli: 5000, // 5 pieces
+      );
+
+      final created = await productService.quickCreate(
+        input,
+        userId: defaultUserId,
+        userRole: UserRole.manager,
+      );
+
+      expect(created.name, 'شوكولاتة جلاكسي');
+      expect(created.sellPrice, 3500);
+      expect(created.costPrice, 2500);
+      expect(created.barcodes.length, 1);
+      expect(created.barcodes.first.barcode, '6221234567890');
+      expect(created.unit.name, 'قطعة');
+      expect(created.category?.name, 'عام');
+      expect(created.stockMilli, 5000);
+
+      // Verify audit log
+      final auditLogs = await db.select(db.auditLogs).get();
+      expect(auditLogs.any((a) => a.action == 'product.quick_create'), isTrue);
+    });
+
+    test('Cashier allowed when allowCashierQuickAdd is true', () async {
+      final input = const QuickProductInput(
+        name: 'شيبسي عائلي',
+        sellPrice: 1500,
+      );
+
+      final created = await productService.quickCreate(
+        input,
+        userId: defaultUserId,
+        userRole: UserRole.cashier,
+        allowCashierQuickAdd: true,
+      );
+
+      expect(created.name, 'شيبسي عائلي');
+    });
+
+    test('Cashier blocked when allowCashierQuickAdd is false', () async {
+      final input = const QuickProductInput(
+        name: 'شيبسي عائلي',
+        sellPrice: 1500,
+      );
+
+      expect(
+        () => productService.quickCreate(
+          input,
+          userId: defaultUserId,
+          userRole: UserRole.cashier,
+          allowCashierQuickAdd: false,
+        ),
+        throwsA(isA<PermissionDeniedException>()),
+      );
+    });
+
+    test('Manager allowed even when allowCashierQuickAdd is false', () async {
+      final input = const QuickProductInput(
+        name: 'عصير برتقال',
+        sellPrice: 1200,
+      );
+
+      final created = await productService.quickCreate(
+        input,
+        userId: defaultUserId,
+        userRole: UserRole.manager,
+        allowCashierQuickAdd: false,
+      );
+
+      expect(created.name, 'عصير برتقال');
+    });
+
+    test('Validation: empty name or zero price throws ValidationException', () async {
+      expect(
+        () => productService.quickCreate(
+          const QuickProductInput(name: '   ', sellPrice: 1000),
+          userId: defaultUserId,
+          userRole: UserRole.manager,
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+
+      expect(
+        () => productService.quickCreate(
+          const QuickProductInput(name: 'بيبسي', sellPrice: 0),
+          userId: defaultUserId,
+          userRole: UserRole.manager,
+        ),
+        throwsA(isA<ValidationException>()),
+      );
+    });
+
+    test('Duplicate barcode throws DuplicateBarcodeException', () async {
+      // First quickCreate
+      await productService.quickCreate(
+        const QuickProductInput(name: 'منتج أ', sellPrice: 1000, barcode: '111222333'),
+        userId: defaultUserId,
+        userRole: UserRole.manager,
+      );
+
+      // Second with same barcode
+      expect(
+        () => productService.quickCreate(
+          const QuickProductInput(name: 'منتج ب', sellPrice: 2000, barcode: '111222333'),
+          userId: defaultUserId,
+          userRole: UserRole.manager,
+        ),
+        throwsA(isA<DuplicateBarcodeException>()),
       );
     });
   });
