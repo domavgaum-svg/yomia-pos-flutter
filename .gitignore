@@ -57,3 +57,5 @@ android/key.properties
 *.jks
 *.keystore
 .env
+*.rar
+*.zip

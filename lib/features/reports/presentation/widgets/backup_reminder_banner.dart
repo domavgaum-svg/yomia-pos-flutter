@@ -59,8 +59,7 @@ class BackupReminderBanner extends StatelessWidget {
           const SizedBox(width: BrandSpacing.xs),
           TextButton(
             onPressed: () {
-              // Navigate to more/settings screen
-              context.go('/more');
+              context.push('/backup');
             },
             style: TextButton.styleFrom(
               backgroundColor: BrandColors.brandAmber,

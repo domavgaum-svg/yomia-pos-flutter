@@ -6,6 +6,7 @@ import '../core/auth/auth_providers.dart';
 import '../core/settings/settings_keys.dart';
 import '../core/settings/settings_providers.dart';
 import '../features/auth/presentation/lock_screen.dart';
+import '../features/backup/presentation/backup_restore_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
@@ -155,6 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/end-of-day',
         builder: (context, state) => const EndOfDayScreen(),
+      ),
+      GoRoute(
+        path: '/backup',
+        builder: (context, state) => const BackupRestoreScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -328,11 +333,12 @@ class MorePlaceholderScreen extends ConsumerWidget {
             trailing: Icon(Icons.arrow_forward_ios, size: 16),
           ),
           const Divider(),
-          const ListTile(
-            leading: Icon(Icons.backup_outlined),
-            title: Text('النسخ الاحتياطي'),
-            subtitle: Text('حفظ واسترجاع قاعدة البيانات'),
-            trailing: Icon(Icons.arrow_forward_ios, size: 16),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: const Text('النسخ الاحتياطي والاسترجاع'),
+            subtitle: const Text('حفظ واسترجاع ومشاركة قاعدة البيانات'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/backup'),
           ),
         ],
       ),
