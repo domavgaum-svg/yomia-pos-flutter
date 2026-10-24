@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`6.4` — Schema freeze & pilot launch**
+**`6.4` — Schema freeze & pilot launch (STOP point: user pilots at Client A)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -71,7 +71,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 6.1 Seed script, performance, invariants (2026-10-24, a25f670)
 - [x] 6.2 Copy, accessibility, empty/error states audit (2026-10-24, 765d906)
 - [x] 6.3 Release build & documentation for the owner (2026-10-24, 59a1c72)
-- [ ] 6.4 Schema freeze & pilot launch  ← **STOP point: user pilots at Client A**
+- [x] 6.4 Schema freeze & pilot launch (2026-10-24, 68f8632)  ← **STOP point: user pilots at Client A**
 - [ ] 6.5 Pilot feedback triage
 
 ### Phase 7 — Customers & credit
@@ -142,6 +142,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 6.1 | 2026-10-24 | a25f670 | Large dataset seeder (10k products, 2k customers, 50k invoices), Invariant fuzz test suite (50 random operations, 6 invariants verified), Transaction atomicity matrix (createSale, createReturn, voidInvoice, closeShift, confirmCount), Performance benchmarks (search 8ms <= 200ms, barcode lookup 4ms <= 150ms, checkout 16ms <= 500ms, dashboard day 306ms <= 1000ms, month 586ms <= 1000ms, statement 4ms <= 100ms, 100% index utilization), 439 tests green |
 | 6.2 | 2026-10-24 | 765d906 | Audit: 100% ARB key parity, no technical jargon in Arabic UI, WCAG AA contrast compliance (all colors >= 4.5:1), 56dp primary touch targets, AppErrorView standard widget, font scale 1.3x responsive layout verification with long names, debug scan test menu removed from release (kDebugMode gated), 444 tests green |
 | 6.3 | 2026-10-24 | 59a1c72 | Release keystore generated (RSA 2048, 10,000 days, PKCS12) outside repo with README_KEYS.txt, Gradle release signing config via git-ignored key.properties, Version 0.1.0+1 in pubspec & About dialog, Signed APK built with split-per-abi (arm64-v8a 31.5MB), verified with apksigner v2 scheme, installed and launched live on Samsung Galaxy A22, USER_GUIDE_AR.md & INSTALL_AR.md written, 444 tests green |
+| 6.4 | 2026-10-24 | 68f8632 | Schema v1 officially frozen (ADR-020, docs/02 updated, schema_frozen='1' in settings), tag v0.1.0-pilot1 created, Pilot 1 launch notes prepared in docs/10_PILOT_FEEDBACK.md. STOP point reached per roadmap: awaiting pilot feedback from Client A. |
 
 ## Tool inventory (fill at step 0.1)
 
