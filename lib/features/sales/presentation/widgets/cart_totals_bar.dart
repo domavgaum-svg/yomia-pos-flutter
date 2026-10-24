@@ -44,35 +44,41 @@ class CartTotalsBar extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      '${totals.linesCount} أصناف (${totals.itemCount.isWhole ? totals.itemCount.units : (totals.itemCount.milli / 1000).toStringAsFixed(1)} قطعة)',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: BrandColors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (hasDiscount) ...[
-                      const Text(
-                        'قبل الخصم: ',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: BrandColors.onSurfaceVariant,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${totals.linesCount} أصناف (${totals.itemCount.isWhole ? totals.itemCount.units : (totals.itemCount.milli / 1000).toStringAsFixed(1)} قطعة)',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: BrandColors.onSurfaceVariant,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      MoneyText(
-                        piasters: totals.subtotal.piasters,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          decoration: TextDecoration.lineThrough,
-                          color: BrandColors.onSurfaceVariant,
+                      const SizedBox(width: 8),
+                      if (hasDiscount) ...[
+                        const Text(
+                          'قبل: ',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: BrandColors.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                        MoneyText(
+                          piasters: totals.subtotal.piasters,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            decoration: TextDecoration.lineThrough,
+                            color: BrandColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 InkWell(
                   onTap: onDiscountTap,
                   borderRadius: BorderRadius.circular(BrandRadii.pill),
@@ -118,20 +124,28 @@ class CartTotalsBar extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'الإجمالي المطلوب',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: BrandColors.ink,
+                const Expanded(
+                  child: Text(
+                    'الإجمالي المطلوب',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: BrandColors.ink,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                MoneyText(
-                  piasters: totals.total.piasters,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: BrandColors.primary,
+                const SizedBox(width: 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: MoneyText(
+                    piasters: totals.total.piasters,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: BrandColors.primary,
+                    ),
                   ),
                 ),
               ],
@@ -139,7 +153,7 @@ class CartTotalsBar extends StatelessWidget {
             const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
-              height: 48,
+              height: 52,
               child: AppButton(
                 text: totals.total.piasters > 0
                     ? 'دفع ${totals.total.pounds}.${totals.total.remainingPiasters.toString().padLeft(2, '0')} ج.م'

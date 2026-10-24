@@ -177,36 +177,49 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
   }
 
   Widget _buildWelcomeStep(ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const BrandMark(size: 96),
-          const SizedBox(height: 24),
-          Text(
-            'أهلاً بك في يومية',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: theme.colorScheme.primary,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: (constraints.maxHeight - 48).clamp(0.0, double.infinity),
+            ),
+            child: IntrinsicHeight(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Spacer(),
+                  const BrandMark(size: 96),
+                  const SizedBox(height: 24),
+                  Text(
+                    'أهلاً بك في يومية',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'تطبيق نقاط البيع وإدارة المحلات والمخازن بدون إنترنت.\nسنقوم بتهيئة نشاطك التجاري في خطوات بسيطة.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: Colors.grey.shade700,
+                      height: 1.6,
+                    ),
+                  ),
+                  const Spacer(),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    text: 'بدء الإعداد',
+                    onPressed: _nextPage,
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'تطبيق نقاط البيع وإدارة المحلات والمخازن بدون إنترنت.\nسنقوم بتهيئة نشاطك التجاري في خطوات بسيطة.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: Colors.grey.shade700,
-              height: 1.6,
-            ),
-          ),
-          const Spacer(),
-          AppButton(
-            text: 'بدء الإعداد',
-            onPressed: _nextPage,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

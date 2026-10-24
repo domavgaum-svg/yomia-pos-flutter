@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/db/app_database.dart';
+import '../../../core/feedback/scan_feedback.dart';
 import '../../../core/money/money.dart';
 import '../../../core/quantity/qty.dart';
 import '../../../core/settings/settings_keys.dart';
@@ -68,6 +70,7 @@ class CartNotifier extends Notifier<CartState> {
     final result = await _barcodeService.lookup(barcode);
 
     if (result is BarcodeFoundProduct) {
+      unawaited(ref.read(scanFeedbackProvider).playSuccess());
       final price = _calculator.resolveUnitPrice(
         product: result.product.product,
         defaultPriceTier: state.priceTier,
@@ -87,6 +90,7 @@ class CartNotifier extends Notifier<CartState> {
 
       _addLine(line);
     } else if (result is BarcodeFoundPackage) {
+      unawaited(ref.read(scanFeedbackProvider).playSuccess());
       final price = _calculator.resolveUnitPrice(
         product: result.product.product,
         package: result.package,
@@ -112,6 +116,7 @@ class CartNotifier extends Notifier<CartState> {
 
       _addLine(line);
     } else if (result is BarcodeNotFound) {
+      unawaited(ref.read(scanFeedbackProvider).playError());
       final code = result.normalizedBarcode.isNotEmpty
           ? result.normalizedBarcode
           : result.rawBarcode;
@@ -125,6 +130,7 @@ class CartNotifier extends Notifier<CartState> {
     ProductPackage? package,
     Qty? qty,
   }) {
+    unawaited(ref.read(scanFeedbackProvider).playSuccess());
     final price = _calculator.resolveUnitPrice(
       product: details.product,
       package: package,

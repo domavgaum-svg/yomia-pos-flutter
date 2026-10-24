@@ -26,6 +26,7 @@ class FakeCurrentUserNotifier extends CurrentUserNotifier {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late FakeClock clock;
   late SettingsRepository settingsRepo;

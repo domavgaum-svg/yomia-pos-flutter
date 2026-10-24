@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/brand_check.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../domain/models/invoice_with_details.dart';
 
@@ -55,18 +56,11 @@ class SaleSuccessDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Success icon
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: const BoxDecoration(
-                color: BrandColors.successContainer,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.check_circle_rounded,
-                color: BrandColors.success,
-                size: 48,
-              ),
+            // Animated brand check mark
+            const BrandCheck(
+              size: 64,
+              showLabel: false,
+              color: BrandColors.brandGreen,
             ),
             const SizedBox(height: 16),
 

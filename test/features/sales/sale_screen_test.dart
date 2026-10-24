@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -211,6 +211,36 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CartItemTile), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+
+    testWidgets('1.3x text scale factor with long Arabic product name renders without overflow', (tester) async {
+      tester.view.physicalSize = const Size(400 * 3, 800 * 3);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            textScaler: TextScaler.linear(1.3),
+            size: Size(400, 800),
+          ),
+          child: buildTestApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final element = tester.element(find.byType(SaleScreen));
+      final container = ProviderScope.containerOf(element);
+      await container.read(cartNotifierProvider.notifier).scanBarcode('6221111222233');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CartItemTile), findsOneWidget);
+      expect(find.byType(CartTotalsBar), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 100));

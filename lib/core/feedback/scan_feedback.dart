@@ -21,25 +21,35 @@ class ScanFeedbackService {
 
   /// Emits success feedback (short click/beep + light haptic).
   Future<void> playSuccess() async {
-    unawaited(HapticFeedback.lightImpact());
+    try {
+      unawaited(HapticFeedback.lightImpact());
 
-    if (isSoundEnabled) {
-      unawaited(SystemSound.play(SystemSoundType.click));
+      if (isSoundEnabled) {
+        unawaited(SystemSound.play(SystemSoundType.click));
+      }
+    } catch (_) {
+      // Ignore MissingPluginException in headless test environments
     }
   }
 
   /// Emits error feedback (distinct buzz haptic + alert sound) when barcode is unknown or rejected.
   Future<void> playError() async {
-    // Two rapid heavy pulses mimic an error buzz
-    unawaited(HapticFeedback.heavyImpact());
-    unawaited(
-      Future.delayed(const Duration(milliseconds: 100), () {
-        HapticFeedback.heavyImpact();
-      }),
-    );
+    try {
+      // Two rapid heavy pulses mimic an error buzz
+      unawaited(HapticFeedback.heavyImpact());
+      unawaited(
+        Future.delayed(const Duration(milliseconds: 100), () {
+          try {
+            HapticFeedback.heavyImpact();
+          } catch (_) {}
+        }),
+      );
 
-    if (isSoundEnabled) {
-      unawaited(SystemSound.play(SystemSoundType.alert));
+      if (isSoundEnabled) {
+        unawaited(SystemSound.play(SystemSoundType.alert));
+      }
+    } catch (_) {
+      // Ignore MissingPluginException in headless test environments
     }
   }
 }

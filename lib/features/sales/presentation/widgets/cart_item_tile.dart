@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/money/money.dart';
@@ -96,7 +97,10 @@ class CartItemTile extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Row(
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -115,7 +119,6 @@ class CartItemTile extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
                           MoneyText(
                             piasters: line.unitPrice.piasters,
                             style: const TextStyle(
@@ -124,7 +127,6 @@ class CartItemTile extends ConsumerWidget {
                             ),
                           ),
                           if (line.lineDiscount > const Money.zero()) ...[
-                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 6,
@@ -319,11 +321,16 @@ class CartItemTile extends ConsumerWidget {
     required VoidCallback onPressed,
   }) {
     return InkWell(
-      onTap: onPressed,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onPressed();
+      },
       borderRadius: BorderRadius.circular(BrandRadii.button),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
-        child: Icon(icon, size: 16, color: BrandColors.ink),
+      child: Container(
+        constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(8),
+        child: Icon(icon, size: 18, color: BrandColors.ink),
       ),
     );
   }

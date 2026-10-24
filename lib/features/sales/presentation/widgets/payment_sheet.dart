@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
@@ -399,6 +400,7 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
                       fontSize: 12,
                     ),
                     onPressed: () {
+                      HapticFeedback.selectionClick();
                       setState(() {
                         final p = piasters / 100;
                         _tenderedController.text = piasters % 100 == 0
