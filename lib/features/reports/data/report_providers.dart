@@ -1,0 +1,74 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/auth/auth_providers.dart';
+import '../../../../core/auth/role.dart';
+import '../../../../core/settings/settings_providers.dart';
+import '../../../../core/utils/providers.dart';
+import '../domain/models/report_models.dart';
+import '../domain/services/report_service.dart';
+import 'report_repository.dart';
+
+final reportRepositoryProvider = Provider<ReportRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return ReportRepository(db: db);
+});
+
+final reportServiceProvider = Provider<ReportService>((ref) {
+  final reportRepo = ref.watch(reportRepositoryProvider);
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  final clock = ref.watch(clockProvider);
+  return ReportService(
+    reportRepo: reportRepo,
+    settingsRepo: settingsRepo,
+    clock: clock,
+  );
+});
+
+class SelectedReportPeriodTypeNotifier extends Notifier<ReportPeriodType> {
+  @override
+  ReportPeriodType build() => ReportPeriodType.today;
+
+  void setType(ReportPeriodType type) {
+    state = type;
+  }
+}
+
+final selectedReportPeriodTypeProvider =
+    NotifierProvider<SelectedReportPeriodTypeNotifier, ReportPeriodType>(
+  SelectedReportPeriodTypeNotifier.new,
+);
+
+final dashboardMetricsProvider = FutureProvider<DashboardMetrics>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(selectedReportPeriodTypeProvider);
+  final currentUser = ref.watch(currentUserProvider);
+  final role = currentUser != null
+      ? UserRole.fromValue(currentUser.role)
+      : UserRole.owner;
+
+  return reportService.getDashboardMetrics(
+    periodType: periodType,
+    userRole: role,
+  );
+});
+
+final hourlySalesSeriesProvider =
+    FutureProvider<List<SalesSeriesPoint>>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(selectedReportPeriodTypeProvider);
+  return reportService.getHourlySalesSeries(periodType: periodType);
+});
+
+final topProductsProvider =
+    FutureProvider<List<TopProductMetric>>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(selectedReportPeriodTypeProvider);
+  return reportService.getTopProducts(periodType: periodType, limit: 10);
+});
+
+final shiftsInPeriodProvider =
+    FutureProvider<List<ShiftReportItem>>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(selectedReportPeriodTypeProvider);
+  return reportService.getShiftsInPeriod(periodType: periodType);
+});

@@ -43,6 +43,16 @@ dev_dependencies:
   drift_dev: ^2.35.1
   build_runner: ^2.16.2
   mocktail: ^1.0.5
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/brand/icon_1024.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#0B6B5C"
+  adaptive_icon_foreground: "assets/brand/icon_foreground_1024.png"
+  adaptive_icon_monochrome: "assets/brand/icon_monochrome_1024.png"
 
 flutter:
   uses-material-design: true
