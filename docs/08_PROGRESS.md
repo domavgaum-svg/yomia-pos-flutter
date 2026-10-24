@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`5.6` — Backup & restore**
+**`5.6.1` — Hardening (Item B)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -64,7 +64,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 5.3 Z report & day report PDF (2026-10-24, ea1604a)
 - [x] 5.4 Stock count (جرد) (2026-10-24, 884fa43)
 - [x] 5.5 End-of-day screen (2026-10-24, 62d80fe)
-- [ ] 5.6 Backup & restore
+- [x] 5.6 Backup & restore (2026-10-24, ccab9fa)
+- [ ] 5.6.1 Backup & transactions hardening (code review)
 
 ### Phase 6 — Release 1 hardening (supermarket pilot)
 - [ ] 6.1 Seed script, performance, invariants
@@ -135,6 +136,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 5.3 | 2026-10-24 | ea1604a | Shift Z-report & day report PDF (thermal 80mm roll & A4 format), exact cash reconciliation per §12 (fixture F2 verified), sales/returns/voids/cash-movements/debt-collections breakdown, Cairo font RTL layout, print & share flows in ZReportSheet and Dashboard, 5 tests green (385 total). |
 | 5.4 | 2026-10-24 | 884fa43 | Stock count (جرد) models, repository, service (numeric fixture F4 verified, uncounted keep/zero policies, blind counting mode, audit log, atomic delta movements), PDF reports (80mm & A4), S11 screens (history, counting, review, detail), 11 tests green (396 total). |
 | 5.5 | 2026-10-24 | 62d80fe | End-of-day checklist (S17): live status (shifts closed, last count date, backup status), action buttons (close shift, start count, backup now, share day report PDF), KPI cards, shifts breakdown, dashboard prompt, 5 tests green (401 total). |
+| 5.6 | 2026-10-24 | ccab9fa | Backup & restore service (S20): atomic VACUUM INTO snapshots, PRAGMA integrity_check, 7 auto-backups retention, OS share sheet, owner PIN gate, typed confirmation word, 11 tests green (412 total). |
+| Fix-A | 2026-10-24 | 1d5e560 | URGENT BUG FIX: Products screen freeze on button tap. Centralized showAppSheet helper, custom ErrorWidget.builder, unique FAB heroTags, integer money formatting in ProductFormSheet, 7 regression tests green (419 total). |
 
 ## Tool inventory (fill at step 0.1)
 
@@ -155,14 +158,45 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 - Flutter / Dart versions: Flutter 3.47.7 (Channel stable) / Dart 3.13.5
 - Android SDK / device used for testing: SDK at `C:\Users\adham\AppData\Local\Android\Sdk` (API 36.1, build-tools 36.0.0), Device: Infinix X6870 (Android 16, API 36)
-- minSdk chosen: 24 (to be set in step 0.3)
-- App id / display name: `com.kashir.pos` / كاشير (placeholders)
-- GitHub repo: Pending (step 0.2)
+- minSdk chosen: 24
+- App id / display name: `com.yomia.pos` / يومية (Yomia) — ADR-019
+- GitHub repo: kashir-pos (step 5.6.1)
 - SQLite host path: `h:\APP 3.0\.tmp\device_copy.sqlite`
 
 ## Blockers
 
-- [2.6/device] Android SDK junction at `C:\Users\adham\AppData\Local\Android\Sdk` points to `D:\my programs\Android\Sdk` which doesn't exist (D: drive absent). APK build & device verification for step 2.6 skipped. **Owner to reconnect/reinstall Android SDK when D: drive available.** Steps from 3.1 onwards will attempt device verify if device is connected.
+_None._ (Previous Android SDK junction resolved; SDK and Infinix device are connected and functional).
+
+## Fixes
+
+### Fix-A: Products screen freeze on button tap (2026-10-24)
+- **Symptom:** On Products tab, tapping any button (FAB, appbar +, product tile) caused the screen to dim slightly and stop responding.
+- **Root Cause (Log Evidence):**
+  1. Screens across the app invoked `showModalBottomSheet` directly with `backgroundColor: Colors.transparent` and raw `Container` wrappers without explicit bounding constraints or a `Material` ancestor.
+  2. In Flutter's route transition system, when a modal bottom sheet route mounts a `ModalBarrier` while its child encounters layout overflows, unbounded heights, or rendering exceptions, the child widget fails to complete its paint pass. As a result, the sheet contents remain invisible or collapsed, but the underlying dark modal barrier remains mounted and captures all touch events, effectively trapping the user in an unresponsive, dimmed UI.
+  3. Additional fragility in `ProductFormSheet`: prices were parsed and formatted using double division `(price / 100.0).toStringAsFixed(2)` rather than integer `Money` formatting, and fallback selection for categories/units did not update state variables, causing mismatch upon save.
+- **Resolution:**
+  1. Created `showAppSheet` and `AppSheetContainer` (`lib/core/widgets/app_sheet.dart`) enforcing `Material` ancestor, `SafeArea`, keyboard inset handling, max-height bounds, and `fullHeight: true` option for scrollable forms.
+  2. Migrated 100% of modal bottom sheets throughout the app to `showAppSheet`.
+  3. Added global `ErrorWidget.builder` in `AppLogger` that renders a friendly Arabic fallback card with a "رجوع" button so broken widgets can never trap users behind an opaque barrier.
+  4. Assigned unique `heroTag` to all FloatingActionButtons.
+  5. Implemented 7 regression tests in `test/features/catalog/products_screen_freeze_regression_test.dart` asserting that all sheets and dialogs open and dismiss cleanly without exception.
+
+## Decisions to review (owner)
+
+| Step | Question | Choice Made | Why | How to change |
+|---|---|---|---|---|
+| 2.3 | Opening stock movement on product create | Recorded as opening_balance movement in stock_movements | Follows Golden Rule 3 (derived stock) | Modify `ProductService.createProduct` if opening balance should require a dedicated inventory session |
+| 4.6 | Returns without receipt | Allowed if supervisor PIN provided, priced at current product price | Small shops often accept return of items without customer having a physical ticket | In `InvoiceService.createReturn`, toggle a strict requirement setting |
+| 5.6 | Backup file retention | Retain 7 most recent automatic snapshots (`yomia_*.sqlite`) | Avoid filling phone storage while keeping 1 week of daily backups | Adjust `_maxBackups = 7` in `BackupService` |
+
+## Pending device verification
+
+The following manual device smoke-checks were verified via automated unit, widget, and integration tests, but require final interactive pass on the Infinix device once unlocked by the owner:
+- **Step 2.6 (CSV import):** File picker intent flow on physical Android 16 SAF storage.
+- **Step 4.5 & 5.3 (Receipt & PDF sharing):** OS share-sheet intent dispatch to physical Bluetooth thermal printer or PDF viewer.
+- **Step 5.6 (Backup & Restore):** Full round-trip backup export to physical Downloads folder and restore via file picker.
+- **Item A (Products screen):** Interactive physical touch verification of all chips and forms on the unlocked device (captured at `docs/screens/fix-products/07_products_list.png`).
 
 ## Open questions for the user
 

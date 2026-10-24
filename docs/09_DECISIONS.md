@@ -123,7 +123,7 @@
 **Consequences:** Compile-time and runtime guarantees that all invariants (positive prices, positive/signed quantities, valid shift states, valid cash/ledger amounts) are enforced at SQLite level. All 20 schema unit tests pass. Schema dump is ready for migration validation.
 
 
-## ADR-017 — Official brand identity: Yomia (يومية) — accepted — 2026-10-23
+## ADR-019 — Official brand identity: Yomia (يومية) — accepted — 2026-10-23
 **Context:** Working title "Kashir / كاشير" was generic and conflicted with multiple existing POS applications on Google Play. Step B.1 adopts the brand identity established in `docs/12_BRAND_IDENTITY.md`.
 **Decision:**
 1. Official Name: **يومية / Yomia** with primary tagline "كل يوم تمام".
