@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -249,7 +250,7 @@ class MorePlaceholderScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.event_available_outlined),
-            title: const Text('نهاية اليوم (End of Day)'),
+            title: const Text('نهاية اليوم'),
             subtitle: const Text('قائمة التحقق، إغلاق الورديات، النسخ الاحتياطي وتقرير اليوم'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/end-of-day'),
@@ -273,7 +274,7 @@ class MorePlaceholderScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.file_upload_outlined),
-            title: const Text('استيراد المنتجات (CSV / Excel)'),
+            title: const Text('استيراد المنتجات (ملف خارجي)'),
             subtitle: const Text('إدخال المنتجات والأسعار بكميات كبيرة دفعة واحدة'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/products/import'),
@@ -312,20 +313,22 @@ class MorePlaceholderScreen extends ConsumerWidget {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
-            title: const Text('جرد المخزن (Stock Count)'),
+            title: const Text('جرد المخزن'),
             subtitle: const Text('جرد كلي أو جزئي بالباركود وتسوية الفروقات'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/stock/counts'),
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.qr_code_scanner),
-            title: const Text('اختبار قارئ الباركود (تجريبي)'),
-            subtitle: const Text('اختبار كاميرا الموبايل وقارئ USB/Bluetooth'),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => context.push('/debug/scan-test'),
-          ),
-          const Divider(),
+          if (kDebugMode) ...[
+            ListTile(
+              leading: const Icon(Icons.qr_code_scanner),
+              title: const Text('اختبار قارئ الباركود (تجريبي)'),
+              subtitle: const Text('اختبار كاميرا الموبايل وقارئ USB/Bluetooth'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => context.push('/debug/scan-test'),
+            ),
+            const Divider(),
+          ],
           const ListTile(
             leading: Icon(Icons.settings_outlined),
             title: Text('الإعدادات العامة'),
