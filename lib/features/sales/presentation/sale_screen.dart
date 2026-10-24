@@ -17,6 +17,7 @@ import 'widgets/cart_item_tile.dart';
 import 'widgets/cart_totals_bar.dart';
 import 'widgets/held_carts_sheet.dart';
 import 'widgets/park_cart_dialog.dart';
+import 'widgets/payment_sheet.dart';
 import 'widgets/product_search_sheet.dart';
 
 class SaleScreen extends ConsumerStatefulWidget {
@@ -212,7 +213,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               totals: cartState.totals,
               onDiscountTap: () => _openDiscountSheet(context, cartState, cartNotifier),
               onPayTap: () {
-                context.push('/checkout');
+                PaymentSheet.show(context);
               },
             ),
           ],

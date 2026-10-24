@@ -1,0 +1,504 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/auth/auth_providers.dart';
+import '../../../../core/db/app_database.dart';
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/money/money.dart';
+import '../../../../core/settings/settings_keys.dart';
+import '../../../../core/settings/settings_providers.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/money_text.dart';
+import '../../../shifts/data/shift_providers.dart';
+import '../../data/sales_providers.dart';
+import '../../domain/errors/sales_exceptions.dart';
+import '../../domain/services/invoice_service.dart';
+import 'sale_success_dialog.dart';
+import 'sales_error_dialog.dart';
+
+enum SalePaymentMode {
+  cash,
+  credit,
+  split,
+}
+
+class PaymentSheet extends ConsumerStatefulWidget {
+  const PaymentSheet({super.key});
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const PaymentSheet(),
+    );
+  }
+
+  @override
+  ConsumerState<PaymentSheet> createState() => _PaymentSheetState();
+}
+
+class _PaymentSheetState extends ConsumerState<PaymentSheet> {
+  SalePaymentMode _mode = SalePaymentMode.cash;
+  final _tenderedController = TextEditingController();
+  Customer? _selectedCustomer;
+  bool _isProcessing = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    final cartState = ref.read(cartNotifierProvider);
+    final totalPounds = cartState.totals.total.pounds;
+    final remainingPiasters = cartState.totals.total.remainingPiasters;
+    final totalFormatted = remainingPiasters > 0
+        ? '$totalPounds.${remainingPiasters.toString().padLeft(2, '0')}'
+        : '$totalPounds';
+    _tenderedController.text = totalFormatted;
+  }
+
+  @override
+  void dispose() {
+    _tenderedController.dispose();
+    super.dispose();
+  }
+
+  int get _tenderedPiasters {
+    final text = _tenderedController.text.trim();
+    if (text.isEmpty) return 0;
+    final val = double.tryParse(text) ?? 0.0;
+    return (val * 100).round();
+  }
+
+  List<int> _generateQuickChips(int totalPiasters) {
+    final chips = <int>[totalPiasters];
+    final totalEgp = (totalPiasters / 100).ceil();
+
+    final denominations = [5, 10, 20, 50, 100, 200];
+    for (final denom in denominations) {
+      if (denom > totalEgp) {
+        final candidate = denom * 100;
+        if (!chips.contains(candidate)) {
+          chips.add(candidate);
+        }
+      } else {
+        final nextMultiple = ((totalEgp / denom).ceil()) * denom * 100;
+        if (nextMultiple > totalPiasters && !chips.contains(nextMultiple)) {
+          chips.add(nextMultiple);
+        }
+      }
+    }
+
+    chips.sort();
+    return chips.take(5).toList();
+  }
+
+  Future<void> _processPayment() async {
+    if (_isProcessing) return;
+    final cartState = ref.read(cartNotifierProvider);
+
+    if (_mode == SalePaymentMode.credit || _mode == SalePaymentMode.split) {
+      if (_selectedCustomer == null) {
+        setState(() {
+          _errorMessage = 'يجب اختيار عميل للبيع الآجل أو الجزئي';
+        });
+        return;
+      }
+    }
+
+    setState(() {
+      _isProcessing = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final shiftService = ref.read(shiftServiceProvider);
+      final activeShift = await shiftService.getCurrentShift();
+      if (activeShift == null) {
+        throw const BusinessRuleException(
+          key: 'no_open_shift',
+          message: 'لا توجد وردية مفتوحة حالياً',
+        );
+      }
+
+      final currentUser = ref.read(currentUserProvider);
+      final userId = currentUser?.id ?? 1;
+
+      final int paidAmountPiasters;
+      if (_mode == SalePaymentMode.cash) {
+        paidAmountPiasters = _tenderedPiasters;
+      } else if (_mode == SalePaymentMode.credit) {
+        paidAmountPiasters = 0;
+      } else {
+        // Split
+        paidAmountPiasters = _tenderedPiasters;
+      }
+
+      final invoiceService = ref.read(invoiceServiceProvider);
+      final invoiceDetails = await invoiceService.createSale(
+        CreateSaleParams(
+          cart: cartState.cart,
+          userId: userId,
+          shiftId: activeShift.id,
+          paidAmountPiasters: paidAmountPiasters,
+          customerId: _selectedCustomer?.id,
+        ),
+      );
+
+      if (mounted) {
+        // Pop the payment sheet
+        Navigator.of(context).pop();
+
+        // Show success dialog
+        await SaleSuccessDialog.show(
+          context,
+          invoiceDetails: invoiceDetails,
+          tenderedPiasters: _mode == SalePaymentMode.cash ? _tenderedPiasters : paidAmountPiasters,
+          onNewSale: () {
+            ref.read(cartNotifierProvider.notifier).clearCart();
+          },
+        );
+
+        // Clear cart
+        ref.read(cartNotifierProvider.notifier).clearCart();
+      }
+    } on InsufficientStockException catch (e) {
+      if (mounted) {
+        await SalesErrorDialog.showInsufficientStock(context, e);
+      }
+    } on ClockTamperedException catch (e) {
+      if (mounted) {
+        await SalesErrorDialog.showClockTampered(context, e);
+      }
+    } on CreditLimitExceededException catch (e) {
+      if (mounted) {
+        await SalesErrorDialog.showCreditLimitExceeded(context, e);
+      }
+    } on AppException catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = e.message);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'حدث خطأ غير متوقع: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isProcessing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cartState = ref.watch(cartNotifierProvider);
+    final totalPiasters = cartState.totals.total.piasters;
+    final settingsRepo = ref.watch(settingsRepositoryProvider);
+    final creditSalesEnabled =
+        settingsRepo.getBool(SettingsKeys.creditSalesEnabled, defaultValue: true);
+    final customersAsync = ref.watch(activeCustomersStreamProvider);
+
+    final tendered = _tenderedPiasters;
+    final changePiasters = tendered > totalPiasters ? tendered - totalPiasters : 0;
+    final creditRemainingPiasters =
+        tendered < totalPiasters ? totalPiasters - tendered : 0;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.85,
+      ),
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      decoration: const BoxDecoration(
+        color: BrandColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'إتمام الدفع',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: BrandColors.ink,
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Total amount card
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+              decoration: BoxDecoration(
+                color: BrandColors.paper,
+                borderRadius: BorderRadius.circular(BrandRadii.input),
+                border: Border.all(color: BrandColors.outlineVariant),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'المبلغ الإجمالي',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: BrandColors.ink,
+                    ),
+                  ),
+                  MoneyText(
+                    piasters: totalPiasters,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                      color: BrandColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Payment mode selector (if credit allowed)
+            if (creditSalesEnabled) ...[
+              SegmentedButton<SalePaymentMode>(
+                segments: const [
+                  ButtonSegment(
+                    value: SalePaymentMode.cash,
+                    label: Text('نقدًا'),
+                    icon: Icon(Icons.payments_outlined),
+                  ),
+                  ButtonSegment(
+                    value: SalePaymentMode.credit,
+                    label: Text('آجل'),
+                    icon: Icon(Icons.credit_card_outlined),
+                  ),
+                  ButtonSegment(
+                    value: SalePaymentMode.split,
+                    label: Text('جزئي'),
+                    icon: Icon(Icons.call_split_outlined),
+                  ),
+                ],
+                selected: {_mode},
+                onSelectionChanged: (selected) {
+                  setState(() {
+                    _mode = selected.first;
+                    if (_mode == SalePaymentMode.credit) {
+                      _tenderedController.text = '0';
+                    } else if (_mode == SalePaymentMode.cash) {
+                      final totalPounds = cartState.totals.total.pounds;
+                      final remainingPiasters = cartState.totals.total.remainingPiasters;
+                      _tenderedController.text = remainingPiasters > 0
+                          ? '$totalPounds.${remainingPiasters.toString().padLeft(2, '0')}'
+                          : '$totalPounds';
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 14),
+            ],
+
+            // Customer selector if credit or split
+            if (_mode == SalePaymentMode.credit || _mode == SalePaymentMode.split) ...[
+              customersAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (e, _) => Text('خطأ في تحميل العملاء: $e'),
+                data: (customers) {
+                  return DropdownButtonFormField<Customer>(
+                    initialValue: _selectedCustomer,
+                    decoration: InputDecoration(
+                      labelText: 'اختر العميل (مطلوب)',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(BrandRadii.input),
+                      ),
+                      prefixIcon: const Icon(Icons.person_outline),
+                    ),
+                    items: customers
+                        .map(
+                          (c) => DropdownMenuItem(
+                            value: c,
+                            child: Text('${c.name} ${c.phone != null ? "(${c.phone})" : ""}'),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (c) => setState(() => _selectedCustomer = c),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+            ],
+
+            // Tendered amount (for cash or split)
+            if (_mode != SalePaymentMode.credit) ...[
+              const Text(
+                'المبلغ المستلم من العميل (ج.م)',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: BrandColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _tenderedController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: BrandColors.ink,
+                ),
+                decoration: InputDecoration(
+                  hintText: '0.00',
+                  suffixText: 'ج.م',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 10),
+
+              // Quick cash chips
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _generateQuickChips(totalPiasters).map((piasters) {
+                  final isExact = piasters == totalPiasters;
+                  final pounds = piasters / 100;
+                  final text = isExact ? 'بالضبط (${pounds.toStringAsFixed(0)})' : '${pounds.toStringAsFixed(0)} ج.م';
+
+                  return ActionChip(
+                    label: Text(text),
+                    backgroundColor: isExact ? BrandColors.primaryContainer : BrandColors.paper,
+                    labelStyle: TextStyle(
+                      fontWeight: isExact ? FontWeight.bold : FontWeight.w600,
+                      color: isExact ? BrandColors.onPrimaryContainer : BrandColors.ink,
+                      fontSize: 12,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        final p = piasters / 100;
+                        _tenderedController.text = piasters % 100 == 0
+                            ? p.toStringAsFixed(0)
+                            : p.toStringAsFixed(2);
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 14),
+
+              // Change / Remaining indicator
+              if (_mode == SalePaymentMode.cash) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: changePiasters > 0
+                        ? BrandColors.successContainer
+                        : BrandColors.paper,
+                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'الباقي للعميل',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: changePiasters > 0
+                              ? BrandColors.onSuccessContainer
+                              : BrandColors.onSurfaceVariant,
+                        ),
+                      ),
+                      MoneyText(
+                        piasters: changePiasters,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: changePiasters > 0
+                              ? BrandColors.success
+                              : BrandColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else if (_mode == SalePaymentMode.split) ...[
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: BrandColors.brandAmber.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'المتبقي آجل على العميل',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: BrandColors.ink,
+                        ),
+                      ),
+                      MoneyText(
+                        piasters: creditRemainingPiasters,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: BrandColors.brandAmber,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+
+            // Error display
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage!,
+                style: const TextStyle(
+                  color: BrandColors.error,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+
+            // Pay CTA Button
+            SizedBox(
+              height: 52,
+              child: AppButton(
+                text: _mode == SalePaymentMode.credit
+                    ? 'تسجيل كفاتورة آجلة (${Money(totalPiasters).format()})'
+                    : 'تأكيد ودفع ${Money(_mode == SalePaymentMode.split ? tendered : totalPiasters).format()}',
+                isLoading: _isProcessing,
+                onPressed: _processPayment,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

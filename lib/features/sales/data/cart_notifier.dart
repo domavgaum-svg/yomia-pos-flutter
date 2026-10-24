@@ -300,6 +300,15 @@ class CartNotifier extends Notifier<CartState> {
     return true;
   }
 
+  /// Loads an existing [Cart] into the notifier and recalculates totals.
+  void loadCart(Cart cart) {
+    final totals = _calculator.computeCart(
+      cart,
+      maxCashierDiscountPct: _maxDiscountPct,
+    );
+    state = state.copyWith(cart: cart, totals: totals);
+  }
+
   /// Clears the active cart.
   void clearCart() {
     final freshCart = Cart(
