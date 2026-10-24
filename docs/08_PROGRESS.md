@@ -144,6 +144,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 6.3 | 2026-10-24 | 59a1c72 | Release keystore generated (RSA 2048, 10,000 days, PKCS12) outside repo with README_KEYS.txt, Gradle release signing config via git-ignored key.properties, Version 0.1.0+1 in pubspec & About dialog, Signed APK built with split-per-abi (arm64-v8a 31.5MB), verified with apksigner v2 scheme, installed and launched live on Samsung Galaxy A22, USER_GUIDE_AR.md & INSTALL_AR.md written, 444 tests green |
 | 6.4 | 2026-10-24 | 68f8632 | Schema v1 officially frozen (ADR-020, docs/02 updated, schema_frozen='1' in settings), tag v0.1.0-pilot1 created, Pilot 1 launch notes prepared in docs/10_PILOT_FEEDBACK.md. STOP point reached per roadmap: awaiting pilot feedback from Client A. |
 | Fix-B | 2026-10-25 | 6fe4a12 | Post-6.4 Pilot Fixes: count confirmation variance display & year 58783 fix, cart auto-clear on sale checkout, universal camera barcode scanning across stock & search screens, 27/27 stock tests & 94/94 sales tests pass, live verified on Samsung A22 |
+| Fix-C | 2026-10-25 | 6a2bbfa | Pilot feedback resolution: held carts white sheet fix, product detail sheet height fix, barcode scan haptic vibration + click sound, stock count review RTL render fix, stock count cancel draft buttons & provider invalidations, real DB backup snapshot on end-of-day with direct share, bump versionCode to 2 (v0.1.1+2) for native Android update support, 100% tests green & live verified |
 
 ## Tool inventory (fill at step 0.1)
 
