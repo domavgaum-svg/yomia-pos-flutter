@@ -11,12 +11,15 @@ import '../domain/services/text_normalizer.dart';
 
 class ProductRepository {
   ProductRepository({
-    required this._db,
-    this._clock = const SystemClock(),
+    required this.db,
+    this.clock = const SystemClock(),
   });
 
-  final AppDatabase _db;
-  final Clock _clock;
+  final AppDatabase db;
+  final Clock clock;
+
+  AppDatabase get _db => db;
+  Clock get _clock => clock;
 
   /// Creates a new product with its barcodes and optional opening stock inside one transaction.
   Future<int> createProduct(
