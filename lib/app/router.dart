@@ -11,6 +11,7 @@ import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
+import '../features/sales/presentation/invoices_screen.dart';
 import '../features/sales/presentation/sale_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
@@ -103,6 +104,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ShiftScreen(),
       ),
       GoRoute(
+        path: '/invoices',
+        builder: (context, state) => const InvoicesScreen(),
+      ),
+      GoRoute(
         path: '/products/import',
         builder: (context, state) => const ProductCsvImportScreen(),
       ),
@@ -186,6 +191,14 @@ class _MorePlaceholderScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('سجل الفواتير'),
+            subtitle: const Text('عرض الفواتير السابقة وإعادة الطباعة والمشاركة'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/invoices'),
+          ),
+          const Divider(),
           ListTile(
             leading: const Icon(Icons.point_of_sale_outlined),
             title: const Text('إدارة الوردية والدرج'),

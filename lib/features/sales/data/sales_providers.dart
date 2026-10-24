@@ -8,6 +8,7 @@ import '../../shifts/data/shift_providers.dart';
 import '../../stock/data/stock_providers.dart';
 import '../domain/services/cart_calculator.dart';
 import '../domain/services/invoice_service.dart';
+import '../domain/services/receipt_service.dart';
 import 'cart_notifier.dart';
 import 'cart_state.dart';
 import 'held_carts_repository.dart';
@@ -71,4 +72,9 @@ final invoiceServiceProvider = Provider<InvoiceService>((ref) {
 final activeCustomersStreamProvider = StreamProvider<List<Customer>>((ref) {
   final repo = ref.watch(invoiceRepositoryProvider);
   return repo.watchActiveCustomers();
+});
+
+final receiptServiceProvider = Provider<ReceiptService>((ref) {
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  return ReceiptService(settingsRepo: settingsRepo);
 });

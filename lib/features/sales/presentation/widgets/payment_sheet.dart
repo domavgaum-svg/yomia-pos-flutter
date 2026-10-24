@@ -158,6 +158,12 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
           onNewSale: () {
             ref.read(cartNotifierProvider.notifier).clearCart();
           },
+          onPrintReceipt: () {
+            ref.read(receiptServiceProvider).shareReceipt(
+              details: invoiceDetails,
+              tenderedPiasters: _mode == SalePaymentMode.cash ? _tenderedPiasters : paidAmountPiasters,
+            );
+          },
         );
 
         // Clear cart

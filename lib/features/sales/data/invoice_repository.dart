@@ -126,4 +126,73 @@ class InvoiceRepository {
           ..orderBy([(t) => OrderingTerm.asc(t.name)]))
         .watch();
   }
+
+  /// Watches invoices joined with user and customer details reactively with multi-criteria filtering.
+  Stream<List<InvoiceWithDetails>> watchInvoicesWithDetails({
+    int? shiftId,
+    int? userId,
+    String? status,
+    String? paymentMethod,
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? searchQuery,
+    int limit = 100,
+    int offset = 0,
+  }) {
+    final query = db.select(db.invoices).join([
+      leftOuterJoin(db.users, db.users.id.equalsExp(db.invoices.userId)),
+      leftOuterJoin(db.customers, db.customers.id.equalsExp(db.invoices.customerId)),
+    ]);
+
+    if (shiftId != null) {
+      query.where(db.invoices.shiftId.equals(shiftId));
+    }
+    if (userId != null) {
+      query.where(db.invoices.userId.equals(userId));
+    }
+    if (status != null && status.isNotEmpty) {
+      query.where(db.invoices.status.equals(status));
+    }
+    if (paymentMethod != null && paymentMethod.isNotEmpty) {
+      if (paymentMethod == 'credit') {
+        query.where(db.invoices.creditAmount.isBiggerThanValue(0));
+      } else if (paymentMethod == 'cash') {
+        query.where(db.invoices.paymentMethod.equals('cash') & db.invoices.creditAmount.equals(0));
+      }
+    }
+    if (fromDate != null) {
+      query.where(db.invoices.createdAt.isBiggerOrEqualValue(fromDate.toUtc().millisecondsSinceEpoch));
+    }
+    if (toDate != null) {
+      query.where(db.invoices.createdAt.isSmallerOrEqualValue(toDate.toUtc().millisecondsSinceEpoch));
+    }
+    if (searchQuery != null && searchQuery.trim().isNotEmpty) {
+      final term = '%${searchQuery.trim()}%';
+      query.where(db.invoices.number.like(term) | db.customers.name.like(term));
+    }
+
+    query
+      ..orderBy([OrderingTerm.desc(db.invoices.createdAt)])
+      ..limit(limit, offset: offset);
+
+    return query.watch().asyncMap((rows) async {
+      final results = <InvoiceWithDetails>[];
+      for (final row in rows) {
+        final invoice = row.readTable(db.invoices);
+        final user = row.readTableOrNull(db.users);
+        final customer = row.readTableOrNull(db.customers);
+        final items = await getInvoiceItems(invoice.id);
+
+        results.add(
+          InvoiceWithDetails(
+            invoice: invoice,
+            items: items,
+            customer: customer,
+            cashier: user,
+          ),
+        );
+      }
+      return results;
+    });
+  }
 }
