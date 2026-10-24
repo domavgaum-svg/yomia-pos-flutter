@@ -30,6 +30,7 @@ import '../features/stock/presentation/stock_overview_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
 import 'theme/brand_tokens.dart';
+import '../core/widgets/brand_mark.dart';
 
 class AppState {
   const AppState({
@@ -342,6 +343,22 @@ class MorePlaceholderScreen extends ConsumerWidget {
             subtitle: const Text('حفظ واسترجاع ومشاركة قاعدة البيانات'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/backup'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('عن تطبيق يومية'),
+            subtitle: const Text('الإصدار v0.1.0+1 (النسخة التجريبية الأولى)'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'يومية / Yomia POS',
+                applicationVersion: 'v0.1.0+1 (Pilot 1)',
+                applicationIcon: const BrandMark(size: 48),
+                applicationLegalese: 'تطبيق نقاط بيع ومخزون للمحلات والأنشطة التجارية في مصر.\nيعمل بالكامل بدون إنترنت (Offline-First).',
+              );
+            },
           ),
         ],
       ),
