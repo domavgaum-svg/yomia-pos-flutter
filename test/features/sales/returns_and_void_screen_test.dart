@@ -278,6 +278,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(milliseconds: 100));
     });
+
+    testWidgets('ReturnsScreen without initialInvoice displays tabs and recent sales', (tester) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          child: const ReturnsScreen(),
+          user: ownerUser,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('مرتجع المبيعات'), findsOneWidget);
+      expect(find.text('سجل المرتجعات'), findsOneWidget);
+      expect(find.text('عمل مرتجع'), findsOneWidget);
+
+      // Initially on history tab
+      expect(find.text('لا توجد مرتجعات مسجلة'), findsOneWidget);
+
+      // Switch to new return tab
+      await tester.tap(find.text('عمل مرتجع'));
+      await tester.pumpAndSettle();
+
+      // Recent sales section is visible with our test invoice
+      expect(find.textContaining('أحدث فواتير البيع'), findsOneWidget);
+      expect(find.text(testInvoice.invoice.number), findsOneWidget);
+      expect(find.text('إرجاع'), findsOneWidget);
+
+      // Tapping "إرجاع" selects the invoice and loads its items
+      await tester.tap(find.text('إرجاع'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('شيبسي عائلي'), findsOneWidget);
+      expect(find.textContaining('المتاح للإرجاع: 3 قطعة'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 200));
+    });
   });
 
   group('VoidInvoiceDialog Widget Tests', () {

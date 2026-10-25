@@ -146,6 +146,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | Fix-B | 2026-10-25 | 6fe4a12 | Post-6.4 Pilot Fixes: count confirmation variance display & year 58783 fix, cart auto-clear on sale checkout, universal camera barcode scanning across stock & search screens, 27/27 stock tests & 94/94 sales tests pass, live verified on Samsung A22 |
 | Fix-C | 2026-10-25 | 6a2bbfa | Pilot feedback resolution: held carts white sheet fix, product detail sheet height fix, barcode scan haptic vibration + click sound, stock count review RTL render fix, stock count cancel draft buttons & provider invalidations, real DB backup snapshot on end-of-day with direct share, bump versionCode to 2 (v0.1.1+2) for native Android update support, 100% tests green & live verified |
 | Fix-D | 2026-10-25 | 86f7eb4 | Pilot feedback polish: Held carts sheet complete card UI (no whiteout), End-of-day checklist RTL text & 4 KPI cards redesign, Android native haptics (100ms) & ToneGenerator supermarket beep, Camera2 sensor lifecycle contention fix across tabs, 443 tests green & live verified |
+| Fix-E | 2026-10-25 | pending | Returns audit & UI overhaul: ReturnsScreen TabBar (Returns Log + Create Return), recent sales picker, camera barcode scanner, Invoices Log returns filter chips & amber styling, InvoiceDetailSheet return banner & return receipts, 95 tests green & live verified on Samsung A22 |
 
 ## Tool inventory (fill at step 0.1)
 

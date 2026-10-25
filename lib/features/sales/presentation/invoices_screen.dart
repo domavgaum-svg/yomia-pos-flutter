@@ -20,6 +20,7 @@ class InvoicesScreen extends ConsumerStatefulWidget {
 
 class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
   final _searchController = TextEditingController();
+  String _selectedType = ''; // '' = all, 'sale', 'return'
   String _selectedStatus = ''; // '' = all, 'completed', 'voided'
   String _selectedPaymentMethod = ''; // '' = all, 'cash', 'credit'
 
@@ -76,6 +77,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
     final invoiceRepo = ref.watch(invoiceRepositoryProvider);
     final invoicesStream = invoiceRepo.watchInvoicesWithDetails(
       shiftId: shiftFilter,
+      type: _selectedType.isNotEmpty ? _selectedType : null,
       status: _selectedStatus.isNotEmpty ? _selectedStatus : null,
       paymentMethod: _selectedPaymentMethod.isNotEmpty ? _selectedPaymentMethod : null,
       searchQuery: _searchController.text.trim().isNotEmpty ? _searchController.text.trim() : null,
@@ -150,14 +152,35 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      // Status filters
+                      // Type & Status filters
                       _filterChip(
                         label: 'الكل',
-                        isSelected: _selectedStatus.isEmpty && _selectedPaymentMethod.isEmpty,
+                        isSelected: _selectedType.isEmpty && _selectedStatus.isEmpty && _selectedPaymentMethod.isEmpty,
                         onSelected: () {
                           setState(() {
+                            _selectedType = '';
                             _selectedStatus = '';
                             _selectedPaymentMethod = '';
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      _filterChip(
+                        label: 'مبيعات',
+                        isSelected: _selectedType == 'sale',
+                        onSelected: () {
+                          setState(() {
+                            _selectedType = _selectedType == 'sale' ? '' : 'sale';
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      _filterChip(
+                        label: 'مرتجعات',
+                        isSelected: _selectedType == 'return',
+                        onSelected: () {
+                          setState(() {
+                            _selectedType = _selectedType == 'return' ? '' : 'return';
                           });
                         },
                       ),
@@ -264,6 +287,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                         ...dayInvoices.map((inv) {
                           final invoice = inv.invoice;
                           final isVoided = invoice.status == 'voided';
+                          final isReturn = invoice.type == 'return';
                           final isCredit = invoice.creditAmount > 0;
 
                           return Card(
@@ -287,12 +311,22 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                       decoration: BoxDecoration(
                                         color: isVoided
                                             ? BrandColors.error.withValues(alpha: 0.1)
-                                            : BrandColors.primaryContainer,
+                                            : isReturn
+                                                ? const Color(0xFFFFF3E0)
+                                                : BrandColors.primaryContainer,
                                         shape: BoxShape.circle,
                                       ),
                                       child: Icon(
-                                        isVoided ? Icons.close : Icons.receipt_outlined,
-                                        color: isVoided ? BrandColors.error : BrandColors.primary,
+                                        isVoided
+                                            ? Icons.close
+                                            : isReturn
+                                                ? Icons.assignment_return_outlined
+                                                : Icons.receipt_outlined,
+                                        color: isVoided
+                                            ? BrandColors.error
+                                            : isReturn
+                                                ? const Color(0xFFE65100)
+                                                : BrandColors.primary,
                                         size: 20,
                                       ),
                                     ),
@@ -314,6 +348,25 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
+                                              if (isReturn)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 1,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFFFF3E0),
+                                                    borderRadius: BorderRadius.circular(4),
+                                                  ),
+                                                  child: const Text(
+                                                    'مرتجع',
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Color(0xFFE65100),
+                                                    ),
+                                                  ),
+                                                ),
                                               if (isVoided)
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(
@@ -337,7 +390,7 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                           ),
                                           const SizedBox(height: 3),
                                           Text(
-                                            '${timeFormat.format(invoice.createdAt.toLocal())} • ${inv.cashier?.name ?? 'كاشير'}${inv.customer != null ? ' • ${inv.customer!.name}' : ''}',
+                                            '${timeFormat.format(invoice.createdAt.toLocal())} • ${isReturn ? 'إشعار مرتجع' : (inv.cashier?.name ?? 'كاشير')}${inv.customer != null ? ' • ${inv.customer!.name}' : ''}',
                                             style: const TextStyle(
                                               fontSize: 12,
                                               color: BrandColors.onSurfaceVariant,
@@ -351,10 +404,25 @@ class _InvoicesScreenState extends ConsumerState<InvoicesScreen> {
                                     Column(
                                       crossAxisAlignment: CrossAxisAlignment.end,
                                       children: [
-                                        MoneyText(
-                                          piasters: invoice.total,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (isReturn)
+                                              const Text(
+                                                '- ',
+                                                style: TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(0xFFE65100),
+                                                ),
+                                              ),
+                                            MoneyText(
+                                              piasters: invoice.total,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: isReturn ? const Color(0xFFE65100) : null,
+                                            ),
+                                          ],
                                         ),
                                         const SizedBox(height: 2),
                                         Container(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
 
 import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/db/app_database.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/app_sheet.dart';
@@ -34,6 +35,7 @@ class InvoiceDetailSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final invoice = details.invoice;
     final isVoided = invoice.status == 'voided';
+    final isReturn = invoice.type == 'return';
     final dateFormat = intl.DateFormat('yyyy/MM/dd  hh:mm a');
     final formattedDate = dateFormat.format(invoice.createdAt.toLocal());
     final openShiftAsync = ref.watch(openShiftStreamProvider);
@@ -89,15 +91,19 @@ class InvoiceDetailSheet extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: isVoided
                           ? BrandColors.error.withValues(alpha: 0.1)
-                          : BrandColors.successContainer,
+                          : isReturn
+                              ? const Color(0xFFFFF3E0)
+                              : BrandColors.successContainer,
                       borderRadius: BorderRadius.circular(BrandRadii.pill),
                     ),
                     child: Text(
-                      isVoided ? 'ملغاة' : 'مكتملة',
+                      isVoided ? 'ملغاة' : (isReturn ? 'إشعار مرتجع' : 'مكتملة'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isVoided ? BrandColors.error : BrandColors.success,
+                        color: isVoided
+                            ? BrandColors.error
+                            : (isReturn ? const Color(0xFFE65100) : BrandColors.success),
                       ),
                     ),
                   ),
@@ -135,18 +141,61 @@ class InvoiceDetailSheet extends ConsumerWidget {
                         ],
                         const SizedBox(height: 4),
                         _metaRow(
-                          'طريقة السداد',
-                          invoice.creditAmount > 0 ? 'آجل / جزئي' : 'نقداً',
+                          isReturn ? 'طريقة الاسترداد' : 'طريقة السداد',
+                          isReturn
+                              ? (invoice.creditAmount > 0 && invoice.paidAmount > 0
+                                  ? 'نقداً + تخفيض آجل'
+                                  : (invoice.creditAmount > 0 ? 'تخفيض آجل' : 'نقداً'))
+                              : (invoice.creditAmount > 0 ? 'آجل / جزئي' : 'نقداً'),
                         ),
+                        if (isReturn && invoice.originalInvoiceId != null) ...[
+                          const SizedBox(height: 4),
+                          _metaRow('النوع', 'مرتجع مبيعات'),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
 
+                  // Linked returns banner for sale invoices
+                  if (!isReturn && !isVoided)
+                    FutureBuilder<List<Invoice>>(
+                      future: ref.read(invoiceRepositoryProvider).getReturnsForInvoice(invoice.id),
+                      builder: (context, snap) {
+                        final returns = snap.data ?? [];
+                        if (returns.isEmpty) return const SizedBox.shrink();
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF3E0),
+                            borderRadius: BorderRadius.circular(BrandRadii.card),
+                            border: Border.all(color: const Color(0xFFFFB74D)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.assignment_return_outlined, size: 18, color: Color(0xFFE65100)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'تم عمل مرتجع على هذه الفاتورة: ${returns.map((r) => '${r.number} (${Money(r.total).format()})').join('، ')}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFE65100),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+
                   // Line Items Title
-                  const Text(
-                    'بنود الفاتورة',
-                    style: TextStyle(
+                  Text(
+                    isReturn ? 'الأصناف المرتجعة' : 'بنود الفاتورة',
+                    style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
                       color: BrandColors.ink,
@@ -228,29 +277,32 @@ class InvoiceDetailSheet extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'الصافي المطلوب',
+                            Text(
+                              isReturn ? 'إجمالي المسترد' : 'الصافي المطلوب',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: BrandColors.primary,
+                                color: isReturn ? const Color(0xFFE65100) : BrandColors.primary,
                               ),
                             ),
                             MoneyText(
                               piasters: invoice.total,
                               fontSize: 18,
-                              color: BrandColors.primary,
+                              color: isReturn ? const Color(0xFFE65100) : BrandColors.primary,
                             ),
                           ],
                         ),
                         if (invoice.paidAmount > 0) ...[
                           const SizedBox(height: 6),
-                          _totalRow('المدفوع نقداً', Money(invoice.paidAmount).format()),
+                          _totalRow(
+                            isReturn ? 'مسترد نقداً' : 'المدفوع نقداً',
+                            Money(invoice.paidAmount).format(),
+                          ),
                         ],
                         if (invoice.creditAmount > 0) ...[
                           const SizedBox(height: 6),
                           _totalRow(
-                            'المتبقي آجل',
+                            isReturn ? 'تخفيض آجل' : 'المتبقي آجل',
                             Money(invoice.creditAmount).format(),
                             valueColor: BrandColors.brandAmber,
                           ),

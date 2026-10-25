@@ -6,6 +6,7 @@ import '../../../core/settings/settings_providers.dart';
 import '../../../core/utils/providers.dart';
 import '../../shifts/data/shift_providers.dart';
 import '../../stock/data/stock_providers.dart';
+import '../domain/models/invoice_with_details.dart';
 import '../domain/services/cart_calculator.dart';
 import '../domain/services/invoice_service.dart';
 import '../domain/services/receipt_service.dart';
@@ -89,4 +90,16 @@ final activeCustomersStreamProvider = StreamProvider<List<Customer>>((ref) {
 final receiptServiceProvider = Provider<ReceiptService>((ref) {
   final settingsRepo = ref.watch(settingsRepositoryProvider);
   return ReceiptService(settingsRepo: settingsRepo);
+});
+
+final returnsStreamProvider =
+    StreamProvider.autoDispose<List<InvoiceWithDetails>>((ref) {
+  final repo = ref.watch(invoiceRepositoryProvider);
+  return repo.watchReturns();
+});
+
+final recentSalesStreamProvider =
+    StreamProvider.autoDispose<List<InvoiceWithDetails>>((ref) {
+  final repo = ref.watch(invoiceRepositoryProvider);
+  return repo.watchRecentSales(limit: 15);
 });

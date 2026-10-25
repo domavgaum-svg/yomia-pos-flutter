@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' as intl;
 
 import '../../../app/theme/brand_tokens.dart';
 import '../../../core/auth/auth_providers.dart';
@@ -10,11 +11,14 @@ import '../../../core/money/money.dart';
 import '../../../core/quantity/qty.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_scaffold.dart';
+import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
+import '../../catalog/presentation/widgets/barcode_scanner_widget.dart';
 import '../data/invoice_repository.dart';
 import '../data/sales_providers.dart';
 import '../domain/models/invoice_with_details.dart';
 import '../domain/services/invoice_service.dart';
+import 'widgets/invoice_detail_sheet.dart';
 
 class ReturnsScreen extends ConsumerStatefulWidget {
   const ReturnsScreen({
@@ -28,7 +32,9 @@ class ReturnsScreen extends ConsumerStatefulWidget {
   ConsumerState<ReturnsScreen> createState() => _ReturnsScreenState();
 }
 
-class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
+class _ReturnsScreenState extends ConsumerState<ReturnsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
   final _searchController = TextEditingController();
   final _pinController = TextEditingController();
 
@@ -45,6 +51,14 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.initialInvoice != null ? 1 : 0,
+    );
+    _tabController.addListener(() {
+      if (mounted) setState(() {});
+    });
     if (widget.initialInvoice != null) {
       _selectInvoice(widget.initialInvoice!);
     }
@@ -52,6 +66,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
 
   @override
   void dispose() {
+    _tabController.dispose();
     _searchController.dispose();
     _pinController.dispose();
     super.dispose();
@@ -321,7 +336,18 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
             ElevatedButton(
               onPressed: () {
                 Navigator.of(ctx).pop();
-                context.pop();
+                if (widget.initialInvoice != null && Navigator.of(context).canPop()) {
+                  context.pop();
+                } else {
+                  setState(() {
+                    _selectedInvoice = null;
+                    _returnableLines.clear();
+                    _selectedQtysMilli.clear();
+                    _restockMap.clear();
+                  });
+                  _tabController.animateTo(0);
+                  ref.invalidate(returnsStreamProvider);
+                }
               },
               child: const Text('تم والعودة'),
             ),
@@ -333,44 +359,440 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.initialInvoice != null) {
+      return AppScaffold(
+        title: 'مرتجع المبيعات',
+        body: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  _buildInvoiceHeader(),
+                  if (_errorMessage != null) _buildErrorMessage(),
+                  Expanded(
+                    child: _selectedInvoice == null
+                        ? _buildEmptySearchState()
+                        : _buildItemsList(),
+                  ),
+                  if (_selectedInvoice != null) _buildBottomBar(),
+                ],
+              ),
+      );
+    }
+
     return AppScaffold(
       title: 'مرتجع المبيعات',
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                // Top Search / Invoice Header Bar
-                _buildInvoiceHeader(),
+      bottom: TabBar(
+        controller: _tabController,
+        tabs: const [
+          Tab(
+            text: 'سجل المرتجعات',
+            icon: Icon(Icons.history_rounded, size: 20),
+          ),
+          Tab(
+            text: 'عمل مرتجع',
+            icon: Icon(Icons.assignment_return_outlined, size: 20),
+          ),
+        ],
+      ),
+      floatingActionButton: _tabController.index == 0
+          ? FloatingActionButton.extended(
+              heroTag: 'fab_returns_create',
+              icon: const Icon(Icons.add),
+              label: const Text('عمل مرتجع جديد'),
+              onPressed: () {
+                _tabController.animateTo(1);
+                setState(() {});
+              },
+            )
+          : null,
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildReturnsHistoryTab(),
+          _buildNewReturnTab(),
+        ],
+      ),
+    );
+  }
 
-                if (_errorMessage != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    color: BrandColors.error.withValues(alpha: 0.1),
-                    child: Text(
-                      _errorMessage!,
-                      style: const TextStyle(color: BrandColors.error, fontSize: 13),
+  Widget _buildErrorMessage() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      color: BrandColors.error.withValues(alpha: 0.1),
+      child: Text(
+        _errorMessage!,
+        style: const TextStyle(color: BrandColors.error, fontSize: 13),
+      ),
+    );
+  }
+
+  Widget _buildReturnsHistoryTab() {
+    final returnsAsync = ref.watch(returnsStreamProvider);
+
+    return returnsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, st) => Center(
+        child: Text(
+          'فشل تحميل سجل المرتجعات: $e',
+          style: const TextStyle(color: BrandColors.error),
+        ),
+      ),
+      data: (returns) {
+        if (returns.isEmpty) {
+          return Center(
+            child: EmptyState(
+              title: 'لا توجد مرتجعات مسجلة',
+              description: 'لم يتم تسجيل أي فواتير مرتجع حتى الآن',
+              icon: Icons.assignment_return_outlined,
+              actionLabel: 'عمل مرتجع جديد',
+              onActionPressed: () {
+                _tabController.animateTo(1);
+                setState(() {});
+              },
+            ),
+          );
+        }
+
+        final dateFormat = intl.DateFormat('yyyy/MM/dd  hh:mm a');
+
+        return RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(returnsStreamProvider);
+          },
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            itemCount: returns.length,
+            itemBuilder: (context, index) {
+              final ret = returns[index];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(BrandRadii.card),
+                  side: const BorderSide(color: BrandColors.outlineVariant),
+                ),
+                elevation: 0,
+                color: BrandColors.surface,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(BrandRadii.card),
+                  onTap: () => InvoiceDetailSheet.show(context, ret),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(7),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFFF3E0),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.assignment_return_outlined,
+                                    color: Color(0xFFE65100),
+                                    size: 18,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  ret.invoice.number,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    color: BrandColors.ink,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFFF3E0),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'مرتجع',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFFE65100),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  '- ',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFFE65100),
+                                  ),
+                                ),
+                                MoneyText(
+                                  piasters: ret.invoice.total,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFE65100),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              dateFormat.format(ret.invoice.createdAt.toLocal()),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: BrandColors.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              'الكاشير: ${ret.cashier?.name ?? '—'}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: BrandColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (ret.customer != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'العميل: ${ret.customer!.name}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: BrandColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        const Divider(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'الأصناف المسترجعة: ${ret.items.length}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ret.invoice.creditAmount > 0
+                                    ? BrandColors.brandAmber.withValues(alpha: 0.15)
+                                    : const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                ret.invoice.creditAmount > 0
+                                    ? (ret.invoice.paidAmount > 0
+                                        ? 'نقداً + تخفيض آجل'
+                                        : 'تخفيض آجل')
+                                    : 'نقداً بالكامل',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: ret.invoice.creditAmount > 0
+                                      ? BrandColors.brandAmber
+                                      : BrandColors.success,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-
-                // Returnable Items List
-                Expanded(
-                  child: _selectedInvoice == null
-                      ? _buildEmptySearchState()
-                      : _buildItemsList(),
                 ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
 
-                // Bottom Summary & Confirm Action
-                if (_selectedInvoice != null) _buildBottomBar(),
-              ],
+  Widget _buildNewReturnTab() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return Column(
+      children: [
+        _buildInvoiceHeader(),
+        if (_errorMessage != null) _buildErrorMessage(),
+        Expanded(
+          child: _selectedInvoice == null
+              ? _buildInvoiceSearchAndRecentSales()
+              : _buildItemsList(),
+        ),
+        if (_selectedInvoice != null) _buildBottomBar(),
+      ],
+    );
+  }
+
+  Widget _buildInvoiceSearchAndRecentSales() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.history_toggle_off, size: 20, color: BrandColors.primary),
+              SizedBox(width: 8),
+              Text(
+                'أحدث فواتير البيع (اختر فاتورة للإرجاع)',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  color: BrandColors.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _buildRecentSalesList(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentSalesList() {
+    final recentAsync = ref.watch(recentSalesStreamProvider);
+
+    return recentAsync.when(
+      loading: () => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: CircularProgressIndicator(),
+        ),
+      ),
+      error: (e, _) => Center(
+        child: Text('خطأ في تحميل الفواتير: $e'),
+      ),
+      data: (sales) {
+        if (sales.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'لا توجد فواتير بيع سابقة لإجراء مرتجع عليها',
+                style: TextStyle(color: BrandColors.onSurfaceVariant),
+              ),
             ),
+          );
+        }
+
+        final timeFormat = intl.DateFormat('hh:mm a');
+
+        return ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: sales.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final sale = sales[index];
+            return Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: BrandColors.surface,
+                borderRadius: BorderRadius.circular(BrandRadii.card),
+                border: Border.all(color: BrandColors.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: BrandColors.primaryContainer,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.receipt_outlined,
+                      size: 20,
+                      color: BrandColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          sale.invoice.number,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: BrandColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${timeFormat.format(sale.invoice.createdAt.toLocal())} • ${sale.cashier?.name ?? 'كاشير'}${sale.customer != null ? ' • ${sale.customer!.name}' : ''}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: BrandColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      MoneyText(
+                        piasters: sale.invoice.total,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      const SizedBox(height: 4),
+                      FilledButton.tonal(
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          visualDensity: VisualDensity.compact,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        onPressed: () => _selectInvoice(sale),
+                        child: const Text('إرجاع', style: TextStyle(fontSize: 11)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
   Widget _buildInvoiceHeader() {
     if (_selectedInvoice == null) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
+      return Container(
+        color: BrandColors.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             Expanded(
@@ -378,19 +800,63 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: 'ابحث برقم الفاتورة (مثال: INV-000001)...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: () => _searchController.clear(),
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_searchController.text.isNotEmpty)
+                        IconButton(
+                          icon: const Icon(Icons.clear, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                          },
+                        ),
+                      IconButton(
+                        icon: const Icon(Icons.qr_code_scanner, color: BrandColors.primary),
+                        tooltip: 'مسح باركود الفاتورة بالكاميرا',
+                        onPressed: () async {
+                          final code = await BarcodeScannerWidget.showScanner(
+                            context,
+                            title: 'امسح باركود الفاتورة',
+                          );
+                          if (code != null && code.trim().isNotEmpty) {
+                            _searchController.text = code.trim();
+                            await _searchInvoice();
+                          }
+                        },
+                      ),
+                    ],
                   ),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(BrandRadii.button)),
+                  isDense: true,
+                  filled: true,
+                  fillColor: BrandColors.paper,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                    borderSide: const BorderSide(color: BrandColors.outlineVariant),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                    borderSide: const BorderSide(color: BrandColors.outlineVariant),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(BrandRadii.input),
+                    borderSide: const BorderSide(color: BrandColors.primary, width: 2),
+                  ),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
                 onSubmitted: (_) => _searchInvoice(),
               ),
             ),
             const SizedBox(width: 8),
-            ElevatedButton(
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(64, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(BrandRadii.button),
+                ),
+              ),
               onPressed: _searchInvoice,
               child: const Text('بحث'),
             ),

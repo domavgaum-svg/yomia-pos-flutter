@@ -131,6 +131,7 @@ class InvoiceRepository {
   Stream<List<InvoiceWithDetails>> watchInvoicesWithDetails({
     int? shiftId,
     int? userId,
+    String? type,
     String? status,
     String? paymentMethod,
     DateTime? fromDate,
@@ -149,6 +150,9 @@ class InvoiceRepository {
     }
     if (userId != null) {
       query.where(db.invoices.userId.equals(userId));
+    }
+    if (type != null && type.isNotEmpty) {
+      query.where(db.invoices.type.equals(type));
     }
     if (status != null && status.isNotEmpty) {
       query.where(db.invoices.status.equals(status));
@@ -194,6 +198,29 @@ class InvoiceRepository {
       }
       return results;
     });
+  }
+
+  /// Returns a reactive stream of return invoices with customer and cashier details.
+  Stream<List<InvoiceWithDetails>> watchReturns({
+    int? shiftId,
+    String? searchQuery,
+    int limit = 100,
+  }) {
+    return watchInvoicesWithDetails(
+      type: 'return',
+      shiftId: shiftId,
+      searchQuery: searchQuery,
+      limit: limit,
+    );
+  }
+
+  /// Returns recent sales for quick selection in the return screen.
+  Stream<List<InvoiceWithDetails>> watchRecentSales({int limit = 10}) {
+    return watchInvoicesWithDetails(
+      type: 'sale',
+      status: 'completed',
+      limit: limit,
+    );
   }
 
   /// Returns all completed return invoices for an original invoice.
