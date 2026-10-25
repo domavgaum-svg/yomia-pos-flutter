@@ -276,7 +276,7 @@ class _EndOfDayContent extends StatelessWidget {
 
           // Informative helper tip
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               color: BrandColors.surface,
               borderRadius: BorderRadius.circular(12),
@@ -284,46 +284,64 @@ class _EndOfDayContent extends StatelessWidget {
             ),
             child: const Row(
               children: [
-                Icon(Icons.info_outline, size: 20, color: BrandColors.primary),
+                Icon(Icons.lightbulb_outline, size: 22, color: BrandColors.primary),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'خطوات إغلاق اليوم: أغلق الورديات المفتوحة، واحفظ نسخة احتياطية للبيانات، ثم شارك أو اطبع تقرير اليوم.',
-                    style: TextStyle(fontSize: 12, height: 1.4, color: BrandColors.onSurfaceVariant),
+                    style: TextStyle(fontSize: 13, height: 1.4, color: BrandColors.onSurfaceVariant),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 16),
-
-          // 2. Checklist Section
-          const Text(
-            'قائمة مهام نهاية اليوم',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          _buildChecklistCard(context),
           const SizedBox(height: 20),
 
-          // 3. Day Summary Section
-          const Text(
-            'ملخص أداء اليوم',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          // 2. Checklist Section Header
+          const Row(
+            children: [
+              Icon(Icons.checklist, size: 20, color: BrandColors.primary),
+              SizedBox(width: 8),
+              Text(
+                'قائمة مهام نهاية اليوم',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          _buildChecklistCards(context),
+          const SizedBox(height: 24),
+
+          // 3. Day Summary Section Header
+          const Row(
+            children: [
+              Icon(Icons.analytics_outlined, size: 20, color: BrandColors.primary),
+              SizedBox(width: 8),
+              Text(
+                'ملخص أداء اليوم',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           _buildSummaryCards(context),
-          const SizedBox(height: 16),
+          const SizedBox(height: 24),
 
           // 4. Shifts Breakdown Table
           if (data.dayReport.shifts.isNotEmpty) ...[
-            const Text(
-              'ورديات اليوم',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            const Row(
+              children: [
+                Icon(Icons.history_toggle_off, size: 20, color: BrandColors.primary),
+                SizedBox(width: 8),
+                Text(
+                  'ورديات اليوم',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             _buildShiftsList(context),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
           ],
 
           // 5. Action Buttons
@@ -339,10 +357,10 @@ class _EndOfDayContent extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isReady ? BrandColors.primaryContainer : const Color(0xFFFFF3E0),
+        color: isReady ? const Color(0xFFE8F5E9) : const Color(0xFFFFF3E0),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isReady ? BrandColors.primary : const Color(0xFFFFB74D),
+          color: isReady ? BrandColors.success : const Color(0xFFFFB74D),
           width: 1.5,
         ),
       ),
@@ -350,7 +368,7 @@ class _EndOfDayContent extends StatelessWidget {
         children: [
           Icon(
             isReady ? Icons.check_circle : Icons.warning_amber_rounded,
-            color: isReady ? BrandColors.primary : const Color(0xFFE65100),
+            color: isReady ? BrandColors.success : const Color(0xFFE65100),
             size: 36,
           ),
           const SizedBox(width: 14),
@@ -363,7 +381,7 @@ class _EndOfDayContent extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: isReady ? BrandColors.primary : const Color(0xFFE65100),
+                    color: isReady ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -381,106 +399,213 @@ class _EndOfDayContent extends StatelessWidget {
     );
   }
 
-  Widget _buildChecklistCard(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: BrandColors.surface,
-      shape: RoundedRectangleBorder(
+  Widget _buildChecklistCards(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: BrandColors.surface,
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE0E0E0)),
+        border: Border.all(color: const Color(0xFFE0E0E0)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          children: [
-            // Item 1: Shifts
-            ListTile(
-              leading: Icon(
-                data.allShiftsClosed ? Icons.check_circle : Icons.cancel,
-                color: data.allShiftsClosed ? BrandColors.success : BrandColors.error,
-                size: 28,
-              ),
-              title: const Text(
-                'إغلاق جميع الورديات',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                data.allShiftsClosed
-                    ? 'جميع ورديات اليوم مقفولة'
-                    : 'يوجد ${data.openShiftsCount} وردية مفتوحة حالياً',
-                style: TextStyle(
-                  color: data.allShiftsClosed ? BrandColors.onSurfaceVariant : BrandColors.error,
-                ),
-              ),
-              trailing: data.allShiftsClosed
-                  ? null
-                  : FilledButton.tonal(
-                      onPressed: () => context.push('/shift'),
-                      child: const Text('إغلاق الوردية'),
+      child: Column(
+        children: [
+          // Item 1: Shifts Task
+          _buildChecklistItem(
+            icon: data.allShiftsClosed ? Icons.check_circle : Icons.error_outline,
+            iconColor: data.allShiftsClosed ? BrandColors.success : BrandColors.error,
+            title: 'إغلاق جميع الورديات',
+            subtitle: data.allShiftsClosed
+                ? 'جميع ورديات اليوم مقفولة'
+                : 'يوجد ${data.openShiftsCount} وردية مفتوحة حالياً',
+            subtitleColor:
+                data.allShiftsClosed ? BrandColors.onSurfaceVariant : BrandColors.error,
+            trailing: data.allShiftsClosed
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F5E9),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-            ),
-            const Divider(indent: 16, endIndent: 16),
-
-            // Item 2: Stock Count (Optional)
-            ListTile(
-              leading: Icon(
-                data.isStockCountDoneToday ? Icons.check_circle : Icons.inventory_2_outlined,
-                color: data.isStockCountDoneToday ? BrandColors.success : BrandColors.primary,
-                size: 28,
-              ),
-              title: const Text(
-                'جرد المخزن (اختياري)',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                data.isStockCountDoneToday
-                    ? 'تم اعتماد جرد اليوم'
-                    : (data.lastStockCountDate != null
-                        ? 'آخر جرد: ${_formatDateTime(data.lastStockCountDate!)}'
-                        : 'لم يتم إجراء جرد بعد'),
-                style: const TextStyle(color: BrandColors.onSurfaceVariant),
-              ),
-              trailing: OutlinedButton(
-                onPressed: () => StockCountStartSheet.show(context),
-                child: const Text('بدء جرد'),
-              ),
-            ),
-            const Divider(indent: 16, endIndent: 16),
-
-            // Item 3: Backup
-            ListTile(
-              leading: Icon(
-                data.isBackupDoneToday ? Icons.check_circle : Icons.backup_outlined,
-                color: data.isBackupDoneToday ? BrandColors.success : const Color(0xFFE65100),
-                size: 28,
-              ),
-              title: const Text(
-                'نسخة احتياطية للبيانات',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                data.isBackupDoneToday
-                    ? 'تم حفظ نسخة احتياطية اليوم'
-                    : (data.lastBackupDate != null
-                        ? 'آخر نسخة: ${_formatDateTime(data.lastBackupDate!)}'
-                        : 'لم يتم حفظ نسخة اليوم'),
-                style: TextStyle(
-                  color: data.isBackupDoneToday ? BrandColors.onSurfaceVariant : const Color(0xFFE65100),
-                ),
-              ),
-              trailing: isBackingUp
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : OutlinedButton(
-                      onPressed: onBackupNow,
-                      child: const Text('نسخ الآن'),
+                    child: const Text(
+                      'مكتملة',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2E7D32),
+                      ),
                     ),
+                  )
+                : FilledButton(
+                    onPressed: () => context.push('/shift'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: BrandColors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(96, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'إغلاق الوردية',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+          ),
+          const Divider(height: 1, indent: 14, endIndent: 14),
+
+          // Item 2: Stock Count Task (Optional)
+          _buildChecklistItem(
+            icon: data.isStockCountDoneToday
+                ? Icons.check_circle
+                : Icons.inventory_2_outlined,
+            iconColor: data.isStockCountDoneToday
+                ? BrandColors.success
+                : BrandColors.primary,
+            title: 'جرد المخزن (اختياري)',
+            subtitle: data.isStockCountDoneToday
+                ? 'تم اعتماد جرد اليوم'
+                : (data.lastStockCountDate != null
+                    ? 'آخر جرد: ${_formatDateTime(data.lastStockCountDate!)}'
+                    : 'لم يتم إجراء جرد بعد'),
+            subtitleColor: BrandColors.onSurfaceVariant,
+            trailing: data.isStockCountDoneToday
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F5E9),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'تم الجرد',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2E7D32),
+                      ),
+                    ),
+                  )
+                : OutlinedButton(
+                    onPressed: () => StockCountStartSheet.show(context),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: BrandColors.primary),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(80, 36),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'بدء جرد',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: BrandColors.primary,
+                      ),
+                    ),
+                  ),
+          ),
+          const Divider(height: 1, indent: 14, endIndent: 14),
+
+          // Item 3: Backup Task
+          _buildChecklistItem(
+            icon: data.isBackupDoneToday
+                ? Icons.check_circle
+                : Icons.cloud_upload_outlined,
+            iconColor: data.isBackupDoneToday
+                ? BrandColors.success
+                : const Color(0xFFE65100),
+            title: 'نسخة احتياطية للبيانات',
+            subtitle: data.isBackupDoneToday
+                ? 'تم حفظ نسخة احتياطية اليوم'
+                : (data.lastBackupDate != null
+                    ? 'آخر نسخة: ${_formatDateTime(data.lastBackupDate!)}'
+                    : 'لم يتم حفظ نسخة اليوم'),
+            subtitleColor: data.isBackupDoneToday
+                ? BrandColors.onSurfaceVariant
+                : const Color(0xFFE65100),
+            trailing: data.isBackupDoneToday
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F5E9),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'محفوظة',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2E7D32),
+                      ),
+                    ),
+                  )
+                : (isBackingUp
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : OutlinedButton(
+                        onPressed: onBackupNow,
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFE65100)),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          minimumSize: const Size(80, 36),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'نسخ الآن',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFFE65100),
+                          ),
+                        ),
+                      )),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChecklistItem({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required Color subtitleColor,
+    required Widget trailing,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Icon(icon, color: iconColor, size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(fontSize: 12, color: subtitleColor),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 10),
+          trailing,
+        ],
       ),
     );
   }
@@ -504,41 +629,51 @@ class _EndOfDayContent extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _buildMetricTile(
+              child: _buildMetricCard(
                 title: 'صافي المبيعات',
                 value: metrics.netSales.format(),
+                subtitle: 'إجمالي مبيعات اليوم',
                 color: BrandColors.primary,
+                bgColor: const Color(0xFFF1F8F5),
                 icon: Icons.point_of_sale,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
-              child: _buildMetricTile(
+              child: _buildMetricCard(
                 title: 'عدد الفواتير',
                 value: '${metrics.invoicesCount} فاتورة',
+                subtitle: 'فواتير تم تنفيذها',
                 color: const Color(0xFF0288D1),
+                bgColor: const Color(0xFFF0F7FB),
                 icon: Icons.receipt_long,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: _buildMetricTile(
-                title: 'فارق الكاش بالورديات',
+              child: _buildMetricCard(
+                title: 'فارق الكاش',
                 value: '$diffPrefix${diff.format()}',
+                subtitle: diff.piasters == 0 ? 'الدرج متطابق تماماً' : 'فارق الدرج المحسوب',
                 color: diffColor,
+                bgColor: diff.piasters == 0
+                    ? const Color(0xFFF1F8F5)
+                    : (diff.piasters < 0 ? const Color(0xFFFDF2F2) : const Color(0xFFF0F7FB)),
                 icon: Icons.account_balance_wallet,
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
-              child: _buildMetricTile(
-                title: 'إجمالي المصروفات',
+              child: _buildMetricCard(
+                title: 'المصروفات',
                 value: metrics.expenses.format(),
+                subtitle: 'إجمالي مسحوبات اليوم',
                 color: const Color(0xFFC2185B),
+                bgColor: const Color(0xFFFDF2F7),
                 icon: Icons.money_off,
               ),
             ),
@@ -548,39 +683,69 @@ class _EndOfDayContent extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricTile({
+  Widget _buildMetricCard({
     required String title,
     required String value,
+    required String subtitle,
     required Color color,
+    required Color bgColor,
     required IconData icon,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
         color: BrandColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE0E0E0)),
+        border: Border.all(color: const Color(0xFFE2E4E8), width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: color),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 16, color: color),
+              ),
               const SizedBox(width: 6),
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12, color: BrandColors.onSurfaceVariant),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: BrandColors.onSurfaceVariant,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+          const SizedBox(height: 2),
           Text(
-            value,
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
+              fontSize: 10,
+              color: Colors.grey.shade600,
             ),
           ),
         ],

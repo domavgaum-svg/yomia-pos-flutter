@@ -28,9 +28,32 @@ class SaleScreen extends ConsumerStatefulWidget {
   ConsumerState<SaleScreen> createState() => _SaleScreenState();
 }
 
-class _SaleScreenState extends ConsumerState<SaleScreen> {
-  bool _isCameraExpanded = false;
+class _SaleScreenState extends ConsumerState<SaleScreen>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
+    }
+  }
+
+  @override
+  void deactivate() {
+    ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
+    super.deactivate();
+  }
   @override
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartNotifierProvider);
@@ -214,6 +237,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
               totals: cartState.totals,
               onDiscountTap: () => _openDiscountSheet(context, cartState, cartNotifier),
               onPayTap: () {
+                ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
                 PaymentSheet.show(context);
               },
             ),
@@ -224,6 +248,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   Widget _buildScannerStrip(BuildContext context, CartNotifier cartNotifier) {
+    final isCameraExpanded = ref.watch(saleCameraExpandedProvider);
+
     return Container(
       decoration: BoxDecoration(
         color: BrandColors.surface,
@@ -233,7 +259,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
       ),
       child: Column(
         children: [
-          if (_isCameraExpanded)
+          if (isCameraExpanded)
             SizedBox(
               height: 200,
               child: BarcodeScannerWidget(
@@ -269,13 +295,11 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                 const SizedBox(width: 8),
                 IconButton.filledTonal(
                   icon: Icon(
-                    _isCameraExpanded ? Icons.camera_alt : Icons.camera_alt_outlined,
+                    isCameraExpanded ? Icons.camera_alt : Icons.camera_alt_outlined,
                   ),
-                  tooltip: _isCameraExpanded ? 'إغلاق الكاميرا' : 'فتح الكاميرا للمسح',
+                  tooltip: isCameraExpanded ? 'إغلاق الكاميرا' : 'فتح الكاميرا للمسح',
                   onPressed: () {
-                    setState(() {
-                      _isCameraExpanded = !_isCameraExpanded;
-                    });
+                    ref.read(saleCameraExpandedProvider.notifier).toggle();
                   },
                 ),
               ],
@@ -287,6 +311,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   void _openProductSearchSheet(BuildContext context) {
+    ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
     showAppSheet<void>(
       context: context,
       builder: (_) => ProductSearchSheet(
@@ -298,6 +323,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
   }
 
   void _openHeldCartsSheet(BuildContext context) {
+    ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
     showAppSheet<void>(
       context: context,
       builder: (_) => HeldCartsSheet(
@@ -319,6 +345,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
     CartState cartState,
     CartNotifier cartNotifier,
   ) {
+    ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
     showAppSheet<void>(
       context: context,
       builder: (_) => CartDiscountSheet(

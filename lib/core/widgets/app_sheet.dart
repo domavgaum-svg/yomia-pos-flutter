@@ -90,43 +90,38 @@ class AppSheetContainer extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: maxHeight,
-          minHeight: 0,
-        ),
-        child: SizedBox(
-          height: fullHeight ? maxHeight : null,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.only(bottom: viewInsets.bottom),
-              child: MediaQuery.removeViewInsets(
-                context: context,
-                removeBottom: true,
-                child: Column(
-                  mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (enableDrag)
-                      Center(
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 8),
-                          width: 36,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: BrandColors.outlineVariant,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: viewInsets.bottom),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: maxHeight,
+            ),
+            child: Column(
+              mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (enableDrag)
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: BrandColors.outlineVariant,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                    if (fullHeight)
-                      Expanded(child: child)
-                    else
-                      Flexible(child: child),
-                  ],
-                ),
-              ),
+                    ),
+                  ),
+                if (fullHeight)
+                  Expanded(child: child)
+                else
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: child,
+                  ),
+              ],
             ),
           ),
         ),

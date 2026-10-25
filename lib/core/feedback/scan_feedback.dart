@@ -13,29 +13,37 @@ class ScanFeedbackService {
     SettingsRepository? settingsRepository,
   }) : _settingsRepo = settingsRepository;
 
+  static const MethodChannel _channel = MethodChannel('com.yomia.pos/feedback');
+
   final SettingsRepository? _settingsRepo;
 
   /// Whether sound is enabled in user settings (default true).
   bool get isSoundEnabled =>
       _settingsRepo?.getBool(SettingsKeys.scanSound, defaultValue: true) ?? true;
 
-  /// Emits success feedback (short click/beep + tactile haptic).
+  /// Emits success feedback (scanner beep tone + tactile vibration motor).
+  /// Fire-and-forget so UI updates immediately without microtask delay.
   Future<void> playSuccess() async {
     try {
-      unawaited(HapticFeedback.mediumImpact());
+      unawaited(_channel.invokeMethod<void>('playSuccess').catchError((_) => null));
+    } catch (_) {}
 
+    try {
+      unawaited(HapticFeedback.vibrate());
       if (isSoundEnabled) {
         unawaited(SystemSound.play(SystemSoundType.click));
       }
-    } catch (_) {
-      // Ignore MissingPluginException in headless test environments
-    }
+    } catch (_) {}
   }
 
-  /// Emits error feedback (distinct buzz haptic + alert sound) when barcode is unknown or rejected.
+  /// Emits error feedback (error buzz tone + double vibration pulse) when barcode is unknown or rejected.
+  /// Fire-and-forget so UI updates immediately without microtask delay.
   Future<void> playError() async {
     try {
-      // Two rapid heavy pulses mimic an error buzz
+      unawaited(_channel.invokeMethod<void>('playError').catchError((_) => null));
+    } catch (_) {}
+
+    try {
       unawaited(HapticFeedback.heavyImpact());
       unawaited(
         Future.delayed(const Duration(milliseconds: 100), () {
@@ -44,13 +52,10 @@ class ScanFeedbackService {
           } catch (_) {}
         }),
       );
-
       if (isSoundEnabled) {
         unawaited(SystemSound.play(SystemSoundType.alert));
       }
-    } catch (_) {
-      // Ignore MissingPluginException in headless test environments
-    }
+    } catch (_) {}
   }
 }
 

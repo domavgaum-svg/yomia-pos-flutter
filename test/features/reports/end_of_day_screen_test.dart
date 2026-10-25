@@ -244,8 +244,8 @@ void main() {
       // Verify KPI summary cards
       expect(find.text('صافي المبيعات'), findsOneWidget);
       expect(find.text('عدد الفواتير'), findsOneWidget);
-      expect(find.text('فارق الكاش بالورديات'), findsOneWidget);
-      expect(find.text('إجمالي المصروفات'), findsOneWidget);
+      expect(find.text('فارق الكاش'), findsOneWidget);
+      expect(find.text('المصروفات'), findsOneWidget);
 
       // Action buttons
       expect(find.text('مشاركة تقرير اليوم (PDF)'), findsOneWidget);

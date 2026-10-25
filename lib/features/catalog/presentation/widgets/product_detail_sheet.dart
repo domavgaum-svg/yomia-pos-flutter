@@ -50,9 +50,10 @@ class ProductDetailSheet extends ConsumerWidget {
     final formattedSellPrice = Money(p.sellPrice).format();
     final formattedCostPrice = Money(p.costPrice).format();
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header Row
@@ -132,11 +133,7 @@ class ProductDetailSheet extends ConsumerWidget {
           ),
           const Divider(height: 24),
 
-          Flexible(
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                // Price & Margin Card
+          // Price & Margin Card
                 Row(
                   children: [
                     Expanded(
@@ -429,9 +426,6 @@ class ProductDetailSheet extends ConsumerWidget {
                     );
                   },
                 ),
-              ],
-            ),
-          ),
 
           const SizedBox(height: 16),
 

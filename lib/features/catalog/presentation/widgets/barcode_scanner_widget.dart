@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/feedback/scan_feedback.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../sales/data/sales_providers.dart';
 
 /// Camera barcode scanner widget powered by [MobileScanner].
 ///
@@ -44,7 +46,18 @@ class BarcodeScannerWidget extends ConsumerStatefulWidget {
   final VoidCallback? onManualEntryPressed;
 
   /// Opens a camera scanner dialog and returns the first scanned barcode.
-  static Future<String?> showScanner(BuildContext context, {String? title}) {
+  static Future<String?> showScanner(BuildContext context, {String? title}) async {
+    try {
+      final container = ProviderScope.containerOf(context, listen: false);
+      final wasExpanded = container.read(saleCameraExpandedProvider);
+      if (wasExpanded) {
+        container.read(saleCameraExpandedProvider.notifier).setExpanded(false);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    } catch (_) {}
+
+    if (!context.mounted) return null;
+
     return showDialog<String>(
       context: context,
       barrierDismissible: true,
@@ -174,11 +187,13 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
     _lastScannedBarcode = raw;
     _lastScannedTime = now;
 
-    // Physical haptic vibration and acoustic click feedback
+    // Physical haptic vibration and acoustic scanner beep feedback
     try {
-      HapticFeedback.mediumImpact();
+      ref.read(scanFeedbackProvider).playSuccess();
+    } catch (_) {
+      HapticFeedback.vibrate();
       SystemSound.play(SystemSoundType.click);
-    } catch (_) {}
+    }
 
     // Notify listener
     widget.onBarcodeScanned(raw);
@@ -259,13 +274,17 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
             ),
             const SizedBox(height: 8),
             Text(
-              error.errorCode.name,
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              error.errorCode == MobileScannerErrorCode.controllerUninitialized
+                  ? 'الكاميرا مشغولة في شاشة أخرى أو جاري تهيئتها'
+                  : 'حدث خطأ: ${error.errorCode.name}',
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+              textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
-            ElevatedButton(
+            ElevatedButton.icon(
               onPressed: () => _controller.start(),
-              child: const Text('إعادة المحاولة'),
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('إعادة المحاولة'),
             ),
           ],
         ),

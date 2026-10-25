@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/auth/role.dart';
+import '../../../../core/feedback/scan_feedback.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
 import '../../../../core/settings/settings_providers.dart';
@@ -59,6 +61,7 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
     final product = await catalogRepo.getProductByBarcode(trimmed);
 
     if (product != null) {
+      unawaited(ref.read(scanFeedbackProvider).playSuccess());
       final service = ref.read(stockCountServiceProvider);
       await service.incrementItemCount(
         countId: widget.countId,
@@ -76,6 +79,7 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
         );
       }
     } else {
+      unawaited(ref.read(scanFeedbackProvider).playError());
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

@@ -145,6 +145,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 6.4 | 2026-10-24 | 68f8632 | Schema v1 officially frozen (ADR-020, docs/02 updated, schema_frozen='1' in settings), tag v0.1.0-pilot1 created, Pilot 1 launch notes prepared in docs/10_PILOT_FEEDBACK.md. STOP point reached per roadmap: awaiting pilot feedback from Client A. |
 | Fix-B | 2026-10-25 | 6fe4a12 | Post-6.4 Pilot Fixes: count confirmation variance display & year 58783 fix, cart auto-clear on sale checkout, universal camera barcode scanning across stock & search screens, 27/27 stock tests & 94/94 sales tests pass, live verified on Samsung A22 |
 | Fix-C | 2026-10-25 | 6a2bbfa | Pilot feedback resolution: held carts white sheet fix, product detail sheet height fix, barcode scan haptic vibration + click sound, stock count review RTL render fix, stock count cancel draft buttons & provider invalidations, real DB backup snapshot on end-of-day with direct share, bump versionCode to 2 (v0.1.1+2) for native Android update support, 100% tests green & live verified |
+| Fix-D | 2026-10-25 | HEAD | Pilot feedback polish: Held carts sheet complete card UI (no whiteout), End-of-day checklist RTL text & 4 KPI cards redesign, Android native haptics (100ms) & ToneGenerator supermarket beep, Camera2 sensor lifecycle contention fix across tabs, 443 tests green & live verified |
 
 ## Tool inventory (fill at step 0.1)
 
@@ -225,6 +226,21 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - **Verification:**
   - Added unit/widget tests in `test/features/catalog/barcode_addition_and_sheet_insets_test.dart` (3 tests passed). All catalog regression tests passed (7/7).
   - Live verification on Samsung Galaxy A22: verified camera scanner dialog opens cleanly, search sheet docks flush with virtual keyboard without white space, and products catalog remains intact.
+
+### Fix-D: Held Carts Sheet, End of Day Screen Redesign, Physical Feedback, and Camera Hardware Contention (2026-10-25)
+- **Item 1: Held Carts Sheet White Blank Box Resolution:**
+  - **Root Cause:** In `HeldCartsSheet`, `SingleChildScrollView` wrapped a `Column` containing rows with `Expanded` widgets. Because `SingleChildScrollView` unconstrains the cross/main axis during intrinsic measurement passes, `Expanded` collapsed to `[0,0][0,0]` width/height, causing all text and action buttons to collapse to 0 pixels and leaving a pure white sheet.
+  - **Resolution:** Refactored `HeldCartsSheet` in `lib/features/sales/presentation/widgets/held_carts_sheet.dart`: wrapped content in a `Container` with explicit maxHeight (`MediaQuery.of(context).size.height * 0.72`) and `Column(crossAxisAlignment: CrossAxisAlignment.stretch)`. Each cart is rendered as an individual styled card tile with circular pause icon, title, timestamp, delete button, and green "استعادة" button. Verified resume cart and delete operations live on device.
+- **Item 2: End-of-Day Screen Formatting & Rich KPI Metrics:**
+  - **Root Cause:** Vertical squashed letters on checklist items in RTL on small viewports, and plain boxes without rich status details.
+  - **Resolution:** Re-architected checklist items with explicit row layout and fixed title/subtitle hierarchy. Enhanced summary cards with 4 clear KPI boxes ("صافي المبيعات", "فارق الكاش", "المصروفات", "عدد الفواتير") featuring distinct icons, background tints, and subtitles ("إجمالي مبيعات اليوم", "فارق الدرج المحسوب", "إجمالي مسحوبات اليوم", "فواتير تم تنفيذها").
+- **Item 3: Physical Haptic & Audio Feedback on Barcode Scan:**
+  - **Root Cause:** Method call name mismatch between Dart (`invokeMethod('playSuccess')`) and Kotlin (`when (call.method) "scanSuccess"`).
+  - **Resolution:** Added `"playSuccess"` and `"playError"` handlers in `MainActivity.kt`. Boosted vibration waveform to 100ms with max amplitude (255) and tone volume to 95 on `STREAM_MUSIC` for crisp physical feedback.
+- **Item 4: Camera Hardware Contention across Navigation Tabs:**
+  - **Root Cause:** Android Camera2 sensor exclusivity — opening camera dialog while sale screen camera strip was active threw "الكاميرا مش متاحة".
+  - **Resolution:** In `retail_shell.dart`, auto-close sale camera (`setExpanded(false)`) when switching tabs. In `sale_screen.dart`, auto-close camera in `deactivate()` and on app lifecycle pause. In `barcode_scanner_widget.dart`, turn off sale camera and add a 300ms hardware release window before opening modal scanner.
+- **Verification:** 443/443 tests pass (100% green), `flutter analyze` 0 warnings, verified live on connected Samsung Galaxy A22 (`SM-A225F`).
 
 ## Decisions to review (owner)
 

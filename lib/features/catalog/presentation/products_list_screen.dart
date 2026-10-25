@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../sales/data/sales_providers.dart';
 import '../../stock/data/stock_providers.dart';
 import '../data/catalog_providers.dart';
 import '../domain/models/product_models.dart';
@@ -56,6 +57,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
   }
 
   Future<void> _scanBarcode() async {
+    ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
     final scanned = await BarcodeScannerWidget.showScanner(
       context,
       title: 'مسح باركود منتج',

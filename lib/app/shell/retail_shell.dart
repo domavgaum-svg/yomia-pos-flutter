@@ -5,6 +5,7 @@ import '../../core/auth/auth_providers.dart';
 import '../../core/settings/settings_keys.dart';
 import '../../core/settings/settings_providers.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../features/sales/data/sales_providers.dart';
 import '../../features/shifts/data/shift_providers.dart';
 import '../../features/stock/data/stock_providers.dart';
 import '../theme/app_theme.dart';
@@ -52,6 +53,9 @@ class RetailShell extends ConsumerWidget {
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
+          if (index != 0) {
+            ref.read(saleCameraExpandedProvider.notifier).setExpanded(false);
+          }
           navigationShell.goBranch(
             index,
             initialLocation: index == navigationShell.currentIndex,

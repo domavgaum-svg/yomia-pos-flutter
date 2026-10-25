@@ -34,6 +34,18 @@ final heldCartsStreamProvider = StreamProvider<List<HeldCart>>((ref) {
   return repo.watchHeldCarts();
 });
 
+/// Controls whether the embedded camera scanner in the SaleScreen is active.
+class SaleCameraExpandedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setExpanded(bool value) => state = value;
+  void toggle() => state = !state;
+}
+
+final saleCameraExpandedProvider =
+    NotifierProvider<SaleCameraExpandedNotifier, bool>(SaleCameraExpandedNotifier.new);
+
 final cartNotifierProvider =
     NotifierProvider<CartNotifier, CartState>(CartNotifier.new);
 

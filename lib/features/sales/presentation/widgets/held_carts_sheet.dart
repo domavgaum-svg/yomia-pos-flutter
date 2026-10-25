@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/db/app_database.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../data/sales_providers.dart';
@@ -17,8 +18,11 @@ class HeldCartsSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final heldCartsAsync = ref.watch(heldCartsStreamProvider);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.72,
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -69,75 +73,109 @@ class HeldCartsSheet extends ConsumerWidget {
 
                 return ListView.separated(
                   shrinkWrap: true,
+                  physics: const ClampingScrollPhysics(),
                   itemCount: carts.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final record = carts[index];
-                    final dateStr =
-                        '${record.createdAt.hour}:${record.createdAt.minute.toString().padLeft(2, '0')}';
-
-                    return Material(
-                      color: Colors.transparent,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                        title: Text(
-                          record.name?.isNotEmpty == true
-                              ? record.name!
-                              : 'فاتورة معلقة #${record.id}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: BrandColors.ink,
-                          ),
-                        ),
-                        subtitle: Text(
-                          'وقت التعليق: $dateStr',
-                          style: const TextStyle(
-                            color: BrandColors.onSurfaceVariant,
-                            fontSize: 12,
-                          ),
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline, color: BrandColors.error),
-                              onPressed: () async {
-                                final confirm = await ConfirmDialog.show(
-                                  context,
-                                  title: 'حذف الفاتورة المعلقة',
-                                  message: 'هل أنت متأكد من حذف هذه الفاتورة نهائياً؟',
-                                  confirmLabel: 'حذف',
-                                  isDestructive: true,
-                                );
-                                if (confirm == true) {
-                                  await ref
-                                      .read(heldCartsRepositoryProvider)
-                                      .deleteHeldCart(record.uuid);
-                                }
-                              },
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: BrandColors.primary,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(BrandRadii.button),
-                                ),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              ),
-                              onPressed: () {
-                                Navigator.of(context).pop();
-                                onResumeCart(record.uuid);
-                              },
-                              child: const Text('استعادة'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, index) =>
+                      _buildCartTile(context, ref, carts[index]),
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCartTile(BuildContext context, WidgetRef ref, HeldCart record) {
+    final dateStr =
+        '${record.createdAt.hour}:${record.createdAt.minute.toString().padLeft(2, '0')}';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: BrandColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: BrandColors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: const BoxDecoration(
+              color: BrandColors.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.pause_circle_outline,
+              color: BrandColors.primary,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  record.name?.isNotEmpty == true
+                      ? record.name!
+                      : 'فاتورة معلقة #${record.id}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: BrandColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'وقت التعليق: $dateStr',
+                  style: const TextStyle(
+                    color: BrandColors.onSurfaceVariant,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, color: BrandColors.error),
+            tooltip: 'حذف الفاتورة',
+            onPressed: () async {
+              final confirm = await ConfirmDialog.show(
+                context,
+                title: 'حذف الفاتورة المعلقة',
+                message: 'هل أنت متأكد من حذف هذه الفاتورة نهائياً؟',
+                confirmLabel: 'حذف',
+                isDestructive: true,
+              );
+              if (confirm == true) {
+                await ref
+                    .read(heldCartsRepositoryProvider)
+                    .deleteHeldCart(record.uuid);
+              }
+            },
+          ),
+          const SizedBox(width: 6),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: BrandColors.primary,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              onResumeCart(record.uuid);
+            },
+            icon: const Icon(Icons.play_arrow, size: 18),
+            label: const Text(
+              'استعادة',
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
         ],
