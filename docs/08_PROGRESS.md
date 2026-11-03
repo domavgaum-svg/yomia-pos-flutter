@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`7.6` — Debts overview (docs/07 §7.6)**
+**`8.1` — Wholesale mode infrastructure (docs/07 §8.1)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -80,7 +80,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 7.3 Credit in checkout (2026-11-03, 1a54a22)
 - [x] 7.4 Customer payments (سداد) (2026-11-03, bf8e442)
 - [x] 7.5 Customer statement (2026-11-03, 84d6ea7)
-- [ ] 7.6 Debts overview
+- [x] 7.6 Debts overview (2026-11-04, 1eba0a5)
 
 ### Phase 8 — Wholesale mode
 - [ ] 8.1 Wholesale mode infrastructure
@@ -152,6 +152,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 7.3 | 2026-11-03 | 1a54a22 | CheckoutCustomerPicker with live balance & limit banner, credit limit policy (off/warn/block with supervisor PIN), ReturnRefundSplitDialog debt reduction, 11 tests green (479 total) |
 | 7.4 | 2026-11-03 | bf8e442 | CustomerPaymentSheet (full balance & quick chips), over-payment confirm, PaymentReceiptPdfBuilder (80mm & A4), shift expected cash & Z-report debt collections, 12 tests green (491 total) |
 | 7.5 | 2026-11-03 | 84d6ea7 | CustomerStatementScreen with period filters, running balance timeline, A4 PDF builder & sharing, GoRouter route, 5 tests green (496 total) |
+| 7.6 | 2026-11-04 | 1eba0a5 | DebtsOverviewScreen with total receivables, aggregate aging buckets (0-30, 31-60, 61-90, 90+), debtor cards sorted descending, filter tabs, instant search, call & WhatsApp launcher, 8 tests green (504 total) |
 
 ## Tool inventory (fill at step 0.1)
 
