@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`7.5` — Customer statement (docs/07 §7.5)**
+**`7.6` — Debts overview (docs/07 §7.6)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -79,7 +79,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 7.2 LedgerService (2026-11-03)
 - [x] 7.3 Credit in checkout (2026-11-03, 1a54a22)
 - [x] 7.4 Customer payments (سداد) (2026-11-03, bf8e442)
-- [ ] 7.5 Customer statement
+- [x] 7.5 Customer statement (2026-11-03, 84d6ea7)
 - [ ] 7.6 Debts overview
 
 ### Phase 8 — Wholesale mode
@@ -151,6 +151,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 7.2 | 2026-11-03 | bcead74 | LedgerService & LedgerRepository, derived balances, F3 fixture verification, FIFO aging buckets, statements with running balance, 7 tests green (468 total) |
 | 7.3 | 2026-11-03 | 1a54a22 | CheckoutCustomerPicker with live balance & limit banner, credit limit policy (off/warn/block with supervisor PIN), ReturnRefundSplitDialog debt reduction, 11 tests green (479 total) |
 | 7.4 | 2026-11-03 | bf8e442 | CustomerPaymentSheet (full balance & quick chips), over-payment confirm, PaymentReceiptPdfBuilder (80mm & A4), shift expected cash & Z-report debt collections, 12 tests green (491 total) |
+| 7.5 | 2026-11-03 | 84d6ea7 | CustomerStatementScreen with period filters, running balance timeline, A4 PDF builder & sharing, GoRouter route, 5 tests green (496 total) |
 
 ## Tool inventory (fill at step 0.1)
 
