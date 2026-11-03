@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`7.4` — Customer payments (سداد) (docs/07 §7.4)**
+**`7.5` — Customer statement (docs/07 §7.5)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -78,7 +78,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 7.1 Customers CRUD (2026-11-03)
 - [x] 7.2 LedgerService (2026-11-03)
 - [x] 7.3 Credit in checkout (2026-11-03, 1a54a22)
-- [ ] 7.4 Customer payments (سداد)
+- [x] 7.4 Customer payments (سداد) (2026-11-03, bf8e442)
 - [ ] 7.5 Customer statement
 - [ ] 7.6 Debts overview
 
@@ -150,6 +150,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 7.1 | 2026-11-03 | 50f3836 | CustomerService & CustomerRepository (Drift), S14 list/form/detail/quick-create sheets, Arabic normalization search, opening balance ledger entry, deactivation balance guard (Golden Rule 9), 17 tests green (461 total) |
 | 7.2 | 2026-11-03 | bcead74 | LedgerService & LedgerRepository, derived balances, F3 fixture verification, FIFO aging buckets, statements with running balance, 7 tests green (468 total) |
 | 7.3 | 2026-11-03 | 1a54a22 | CheckoutCustomerPicker with live balance & limit banner, credit limit policy (off/warn/block with supervisor PIN), ReturnRefundSplitDialog debt reduction, 11 tests green (479 total) |
+| 7.4 | 2026-11-03 | bf8e442 | CustomerPaymentSheet (full balance & quick chips), over-payment confirm, PaymentReceiptPdfBuilder (80mm & A4), shift expected cash & Z-report debt collections, 12 tests green (491 total) |
 
 ## Tool inventory (fill at step 0.1)
 
