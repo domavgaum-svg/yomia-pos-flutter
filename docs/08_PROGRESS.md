@@ -147,7 +147,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | Fix-C | 2026-10-25 | 6a2bbfa | Pilot feedback resolution: held carts white sheet fix, product detail sheet height fix, barcode scan haptic vibration + click sound, stock count review RTL render fix, stock count cancel draft buttons & provider invalidations, real DB backup snapshot on end-of-day with direct share, bump versionCode to 2 (v0.1.1+2) for native Android update support, 100% tests green & live verified |
 | Fix-D | 2026-10-25 | 86f7eb4 | Pilot feedback polish: Held carts sheet complete card UI (no whiteout), End-of-day checklist RTL text & 4 KPI cards redesign, Android native haptics (100ms) & ToneGenerator supermarket beep, Camera2 sensor lifecycle contention fix across tabs, 443 tests green & live verified |
 | Fix-E | 2026-10-25 | e88c17f | Returns audit & UI overhaul: ReturnsScreen TabBar (Returns Log + Create Return), recent sales picker, camera barcode scanner, Invoices Log returns filter chips & amber styling, InvoiceDetailSheet return banner & return receipts, 95 tests green & live verified on Samsung A22 |
-| 7.1 | 2026-11-03 | pending | CustomerService & CustomerRepository (Drift), S14 list/form/detail/quick-create sheets, Arabic normalization search, opening balance ledger entry, deactivation balance guard (Golden Rule 9), 17 tests green (461 total) |
+| 7.1 | 2026-11-03 | 50f3836 | CustomerService & CustomerRepository (Drift), S14 list/form/detail/quick-create sheets, Arabic normalization search, opening balance ledger entry, deactivation balance guard (Golden Rule 9), 17 tests green (461 total) |
 
 ## Tool inventory (fill at step 0.1)
 
