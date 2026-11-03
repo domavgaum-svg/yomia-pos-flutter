@@ -57,6 +57,11 @@ class DashboardScreen extends ConsumerWidget {
         actions: [
           if (!isCashier) ...[
             IconButton(
+              icon: const Icon(Icons.credit_score),
+              tooltip: 'المديونيات والأعمار',
+              onPressed: () => context.push('/customers/debts'),
+            ),
+            IconButton(
               icon: const Icon(Icons.event_available_outlined),
               tooltip: 'نهاية اليوم',
               onPressed: () => context.push('/end-of-day'),

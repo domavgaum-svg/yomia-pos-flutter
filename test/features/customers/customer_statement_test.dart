@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -149,7 +148,6 @@ void main() {
     test('F3 timeline produces exact statement lines, running balances, and totals', () async {
       // Setup F3 customer:
       // Initial opening balance: +1,000.00 EGP (Day 1)
-      final t0 = DateTime.utc(2026, 10, 1, 10, 0);
       final customer = await customerService.createCustomer(
         CustomerInput(
           name: 'عميل كشف حساب F3',

@@ -14,6 +14,7 @@ import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
 import '../features/customers/presentation/customer_statement_screen.dart';
 import '../features/customers/presentation/customers_list_screen.dart';
+import '../features/customers/presentation/debts_overview_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/reports/presentation/dashboard_screen.dart';
 import '../features/reports/presentation/end_of_day_screen.dart';
@@ -169,6 +170,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/customers',
         builder: (context, state) => const CustomersListScreen(),
         routes: [
+          GoRoute(
+            path: 'debts',
+            builder: (context, state) => const DebtsOverviewScreen(),
+          ),
           GoRoute(
             path: ':id/statement',
             builder: (context, state) {

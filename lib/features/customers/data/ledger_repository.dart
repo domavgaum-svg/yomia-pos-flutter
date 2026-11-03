@@ -4,6 +4,7 @@ import '../../../../core/db/app_database.dart';
 import '../../../../core/db/converters/utc_epoch_converter.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/utils/clock.dart';
+import '../domain/models/debts_overview_models.dart';
 import '../domain/models/ledger_models.dart';
 
 class LedgerRepository {
@@ -270,6 +271,88 @@ class LedgerRepository {
       bucket61to90: Money(bucket61to90),
       bucket90Plus: Money(bucket90Plus),
       unallocatedCredit: Money(remainingCredit),
+      asOfDate: asOf,
+    );
+  }
+
+  /// Computes the complete receivables & aging overview across all customers per docs/03 §9 & docs/07 §7.6.
+  Future<DebtsOverviewData> getDebtsOverview({DateTime? asOfDate}) async {
+    final asOf = asOfDate ?? _clock.now();
+
+    final query = '''
+      SELECT
+        c.*,
+        COALESCE(SUM(l.amount), 0) AS balance
+      FROM customers c
+      LEFT JOIN customer_ledger l ON c.id = l.customer_id
+      WHERE c.is_active = 1
+      GROUP BY c.id
+    ''';
+
+    final rows = await _db.customSelect(
+      query,
+      readsFrom: {_db.customers, _db.customerLedger},
+    ).get();
+
+    var totalReceivablesPiasters = 0;
+    var totalStoreCreditsPiasters = 0;
+    var debtorCount = 0;
+    var overLimitCount = 0;
+
+    var aggregateBucket0to30 = 0;
+    var aggregateBucket31to60 = 0;
+    var aggregateBucket61to90 = 0;
+    var aggregateBucket90Plus = 0;
+
+    final debtors = <CustomerDebtItem>[];
+
+    for (final row in rows) {
+      final customer = _db.customers.map(row.data);
+      final balancePiasters = row.read<int>('balance');
+      final balance = Money(balancePiasters);
+
+      if (balance.isNegative) {
+        totalStoreCreditsPiasters += (-balancePiasters);
+      } else if (balance.isPositive) {
+        totalReceivablesPiasters += balancePiasters;
+        debtorCount++;
+
+        final limit = customer.creditLimit != null ? Money(customer.creditLimit!) : null;
+        if (limit != null && balance > limit) {
+          overLimitCount++;
+        }
+
+        final aging = await getAging(customer.id, asOfDate: asOf);
+
+        aggregateBucket0to30 += aging.bucket0to30.piasters;
+        aggregateBucket31to60 += aging.bucket31to60.piasters;
+        aggregateBucket61to90 += aging.bucket61to90.piasters;
+        aggregateBucket90Plus += aging.bucket90Plus.piasters;
+
+        debtors.add(
+          CustomerDebtItem(
+            customer: customer,
+            balance: balance,
+            creditLimit: limit,
+            aging: aging,
+          ),
+        );
+      }
+    }
+
+    // Sort debtors: highest debt first
+    debtors.sort((a, b) => b.balance.compareTo(a.balance));
+
+    return DebtsOverviewData(
+      totalReceivables: Money(totalReceivablesPiasters),
+      totalStoreCredits: Money(totalStoreCreditsPiasters),
+      debtorCount: debtorCount,
+      overLimitCount: overLimitCount,
+      bucket0to30: Money(aggregateBucket0to30),
+      bucket31to60: Money(aggregateBucket31to60),
+      bucket61to90: Money(aggregateBucket61to90),
+      bucket90Plus: Money(aggregateBucket90Plus),
+      debtors: debtors,
       asOfDate: asOf,
     );
   }

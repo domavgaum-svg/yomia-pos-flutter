@@ -4,6 +4,7 @@ import '../../../../core/audit/audit_service.dart';
 import '../../../../core/auth/permission_service.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../domain/models/customer_models.dart';
+import '../domain/models/debts_overview_models.dart';
 import '../domain/models/ledger_models.dart';
 import '../domain/services/customer_service.dart';
 import '../domain/services/customer_statement_pdf_service.dart';
@@ -141,4 +142,9 @@ final customerFilteredStatementProvider =
     fromDate: query.fromDate,
     toDate: query.toDate,
   );
+});
+
+final debtsOverviewProvider = FutureProvider<DebtsOverviewData>((ref) async {
+  final service = ref.watch(ledgerServiceProvider);
+  return service.getDebtsOverview();
 });

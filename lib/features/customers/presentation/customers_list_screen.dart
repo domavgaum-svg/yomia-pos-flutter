@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/brand_tokens.dart';
 import '../../../core/money/money.dart';
@@ -50,6 +51,11 @@ class _CustomersListScreenState extends ConsumerState<CustomersListScreen> {
       appBar: AppBar(
         title: const Text('العملاء وحسابات الآجل'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.analytics_outlined),
+            tooltip: 'نظرة عامة على المديونيات والأعمار',
+            onPressed: () => context.push('/customers/debts'),
+          ),
           IconButton(
             icon: const Icon(Icons.person_add_outlined),
             tooltip: 'إضافة عميل',

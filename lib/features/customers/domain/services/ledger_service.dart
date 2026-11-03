@@ -10,6 +10,7 @@ import '../../../../core/money/money.dart';
 import '../../../../core/settings/settings_repository.dart';
 import '../../../../core/utils/clock.dart';
 import '../../data/ledger_repository.dart';
+import '../models/debts_overview_models.dart';
 import '../models/ledger_models.dart';
 
 class LedgerService {
@@ -300,6 +301,12 @@ class LedgerService {
   Future<CustomerAging> getAging(int customerId, {DateTime? asOfDate}) async {
     await _ensureCustomersEnabled();
     return _repo.getAging(customerId, asOfDate: asOfDate);
+  }
+
+  /// Generates the complete debts & aging overview.
+  Future<DebtsOverviewData> getDebtsOverview({DateTime? asOfDate}) async {
+    await _ensureCustomersEnabled();
+    return _repo.getDebtsOverview(asOfDate: asOfDate);
   }
 
   Future<void> _ensureCustomersEnabled() async {
