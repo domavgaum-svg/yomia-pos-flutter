@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`8.1` — Wholesale mode infrastructure (docs/07 §8.1)**
+**`8.2` — Product packages (docs/07 §8.2)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -83,7 +83,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 7.6 Debts overview (2026-11-04, 1eba0a5)
 
 ### Phase 8 — Wholesale mode
-- [ ] 8.1 Wholesale mode infrastructure
+- [x] 8.1 Wholesale mode infrastructure (2026-11-04)
 - [ ] 8.2 Product packages
 - [ ] 8.3 Wholesale invoice screen
 - [ ] 8.4 Suppliers & goods receipts
@@ -153,6 +153,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 7.4 | 2026-11-03 | bf8e442 | CustomerPaymentSheet (full balance & quick chips), over-payment confirm, PaymentReceiptPdfBuilder (80mm & A4), shift expected cash & Z-report debt collections, 12 tests green (491 total) |
 | 7.5 | 2026-11-03 | 84d6ea7 | CustomerStatementScreen with period filters, running balance timeline, A4 PDF builder & sharing, GoRouter route, 5 tests green (496 total) |
 | 7.6 | 2026-11-04 | 1eba0a5 | DebtsOverviewScreen with total receivables, aggregate aging buckets (0-30, 31-60, 61-90, 90+), debtor cards sorted descending, filter tabs, instant search, call & WhatsApp launcher, 8 tests green (504 total) |
+| 8.1 | 2026-11-04 | 8ad4cc0 | ModeSwitchService with balance dependency guards, adaptive Retail (4 tabs) & Wholesale (5 tabs per docs/04 §3) shell navigation, SettingsFeaturesScreen, 12 tests green (516 total) |
 
 ## Tool inventory (fill at step 0.1)
 

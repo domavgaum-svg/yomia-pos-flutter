@@ -143,3 +143,16 @@
 3. Any subsequent schema modifications (during Phase 7 or later) must strictly follow Golden Rule 12: increment `schemaVersion`, write an explicit `MigrationStep`, and verify with `SchemaVerifier` test.
 4. Release tag `v0.1.0-pilot1` created.
 **Consequences:** Guaranteed database stability and forward-compatibility for pilot clients without risk of accidental destructive DDL changes.
+
+## ADR-021 — ModeSwitchService, adaptive shell navigation, and dependency validation — accepted — 2026-11-04
+**Context:** Step 8.1 requires wholesale mode infrastructure: activating the wholesale preset, adapting the bottom navigation bar per `docs/04` §3 without restarting the app, a dedicated Settings → Features screen (`SettingsFeaturesScreen`), and preventing mode switch or flag deactivation if active customer debts exist.
+**Decision:**
+1. Created `ModeSwitchService` in `lib/core/settings/mode_switch_service.dart`.
+2. Implemented strict dependency validation: switching from wholesale to retail, or disabling `customers_enabled` or `credit_sales_enabled`, checks `ledgerRepo.getAllBalances()`. If any customer has a non-zero balance (`balance != Money.zero`), it throws `BusinessRuleException(key: 'active_customer_balances_exist')`.
+3. Applied presets dynamically from `ModePresets.getPreset(targetMode)` and logged audit actions (`settings.mode_switched`, `settings.flag_updated`).
+4. Made `RetailShell` dynamically adaptive:
+   - In Retail mode: 4 tabs (`بيع`, `المنتجات`, `لوحة المتابعة`, `المزيد`).
+   - In Wholesale mode: 5 tabs (`فاتورة`, `العملاء`, `المخزن`, `لوحة المتابعة`, `المزيد`).
+   - `StatefulShellRoute` branches map seamlessly to the active mode destinations without restarting the app.
+5. Implemented `SettingsFeaturesScreen` with grouped toggles, explanations, mode switch dialog with full descriptions, and real-time reactive updates.
+**Consequences:** Flawless mode switching between Retail and Wholesale, zero restart bugs, strict protection against data/financial inconsistencies with outstanding credit balances, and full compliance with `docs/04` §3.

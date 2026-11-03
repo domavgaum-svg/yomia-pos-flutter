@@ -22,6 +22,7 @@ import '../features/sales/domain/models/invoice_with_details.dart';
 import '../features/sales/presentation/invoices_screen.dart';
 import '../features/sales/presentation/returns_screen.dart';
 import '../features/sales/presentation/sale_screen.dart';
+import '../features/settings/presentation/settings_features_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
 import '../features/shifts/presentation/widgets/shift_guard_widget.dart';
@@ -167,6 +168,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BackupRestoreScreen(),
       ),
       GoRoute(
+        path: '/settings/features',
+        builder: (context, state) => const SettingsFeaturesScreen(),
+      ),
+      GoRoute(
         path: '/customers',
         builder: (context, state) => const CustomersListScreen(),
         routes: [
@@ -219,6 +224,22 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/more',
                 builder: (context, state) => const MorePlaceholderScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/shell-customers',
+                builder: (context, state) => const CustomersListScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/shell-stock',
+                builder: (context, state) => const StockOverviewScreen(),
               ),
             ],
           ),
@@ -360,11 +381,12 @@ class MorePlaceholderScreen extends ConsumerWidget {
             ),
             const Divider(),
           ],
-          const ListTile(
-            leading: Icon(Icons.settings_outlined),
-            title: Text('الإعدادات العامة'),
-            subtitle: Text('بيانات المحل وخيارات النظام'),
-            trailing: Icon(Icons.arrow_forward_ios, size: 16),
+          ListTile(
+            leading: const Icon(Icons.tune_outlined),
+            title: const Text('الميزات وأنماط العمل'),
+            subtitle: const Text('التحويل بين التجزئة والجملة، فئات الأسعار والخصائص المتقدمة'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/settings/features'),
           ),
           const Divider(),
           ListTile(

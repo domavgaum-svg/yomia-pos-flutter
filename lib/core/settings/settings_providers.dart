@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/customers/data/customer_providers.dart';
+import '../audit/audit_providers.dart';
 import '../db/app_database.dart';
 import '../services/counter_service.dart';
 import '../utils/providers.dart';
 import 'feature_flags.dart';
 import 'mode_presets.dart';
+import 'mode_switch_service.dart';
 import 'settings_repository.dart';
 
 /// Central database provider. Can be overridden in tests.
@@ -52,4 +55,17 @@ final currentFeatureFlagsProvider = Provider<FeatureFlags>((ref) {
 final counterServiceProvider = Provider<CounterService>((ref) {
   final db = ref.watch(appDatabaseProvider);
   return CounterService(db);
+});
+
+/// ModeSwitchService provider for safely switching app modes and toggling flags.
+final modeSwitchServiceProvider = Provider<ModeSwitchService>((ref) {
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  final ledgerRepo = ref.watch(ledgerRepositoryProvider);
+  final auditService = ref.watch(auditServiceProvider);
+
+  return ModeSwitchService(
+    settingsRepo: settingsRepo,
+    ledgerRepo: ledgerRepo,
+    auditService: auditService,
+  );
 });
