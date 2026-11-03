@@ -6,6 +6,7 @@ import '../../../../core/settings/settings_providers.dart';
 import '../domain/models/customer_models.dart';
 import '../domain/models/ledger_models.dart';
 import '../domain/services/customer_service.dart';
+import '../domain/services/customer_statement_pdf_service.dart';
 import '../domain/services/ledger_service.dart';
 import '../domain/services/payment_receipt_service.dart';
 import 'customer_repository.dart';
@@ -57,6 +58,12 @@ final paymentReceiptServiceProvider = Provider<PaymentReceiptService>((ref) {
   return PaymentReceiptService(settingsRepo: settingsRepo);
 });
 
+final customerStatementPdfServiceProvider =
+    Provider<CustomerStatementPdfService>((ref) {
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  return CustomerStatementPdfService(settingsRepo: settingsRepo);
+});
+
 class CustomerFilterNotifier extends Notifier<CustomerFilter> {
   @override
   CustomerFilter build() => const CustomerFilter(onlyActive: true);
@@ -101,4 +108,37 @@ final customerStatementProvider =
     FutureProvider.family<CustomerStatement, int>((ref, customerId) async {
   final service = ref.watch(ledgerServiceProvider);
   return service.getStatement(customerId: customerId);
+});
+
+class StatementQuery {
+  const StatementQuery({
+    required this.customerId,
+    this.fromDate,
+    this.toDate,
+  });
+
+  final int customerId;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StatementQuery &&
+          other.customerId == customerId &&
+          other.fromDate == fromDate &&
+          other.toDate == toDate;
+
+  @override
+  int get hashCode => Object.hash(customerId, fromDate, toDate);
+}
+
+final customerFilteredStatementProvider =
+    FutureProvider.family<CustomerStatement, StatementQuery>((ref, query) async {
+  final service = ref.watch(ledgerServiceProvider);
+  return service.getStatement(
+    customerId: query.customerId,
+    fromDate: query.fromDate,
+    toDate: query.toDate,
+  );
 });

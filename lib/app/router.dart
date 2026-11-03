@@ -12,6 +12,7 @@ import '../features/backup/presentation/backup_restore_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
+import '../features/customers/presentation/customer_statement_screen.dart';
 import '../features/customers/presentation/customers_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/reports/presentation/dashboard_screen.dart';
@@ -167,6 +168,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/customers',
         builder: (context, state) => const CustomersListScreen(),
+        routes: [
+          GoRoute(
+            path: ':id/statement',
+            builder: (context, state) {
+              final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+              return CustomerStatementScreen(customerId: id);
+            },
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

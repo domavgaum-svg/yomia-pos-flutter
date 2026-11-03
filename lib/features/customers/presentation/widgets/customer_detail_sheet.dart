@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../data/customer_providers.dart';
 import '../../domain/models/customer_models.dart';
+import '../customer_statement_screen.dart';
 import 'customer_form_sheet.dart';
 import 'customer_payment_sheet.dart';
 
@@ -485,12 +486,8 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet> {
                   subtitle: const Text('سجل تفصيلي بالحركات والفواتير ومشاركة PDF'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'خاصية كشف الحساب ومشاركة PDF ستتوفر في الخطوة 7.5',
-                        ),
-                      ),
+                    Navigator.of(context).push(
+                      CustomerStatementScreen.route(_customer.id),
                     );
                   },
                 ),
