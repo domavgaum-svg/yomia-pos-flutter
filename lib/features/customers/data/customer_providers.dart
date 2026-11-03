@@ -4,8 +4,11 @@ import '../../../../core/audit/audit_service.dart';
 import '../../../../core/auth/permission_service.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../domain/models/customer_models.dart';
+import '../domain/models/ledger_models.dart';
 import '../domain/services/customer_service.dart';
+import '../domain/services/ledger_service.dart';
 import 'customer_repository.dart';
+import 'ledger_repository.dart';
 
 final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
@@ -24,6 +27,27 @@ final customerServiceProvider = Provider<CustomerService>((ref) {
     auditService: auditService,
     settingsRepository: settingsRepo,
     permissionService: permService,
+  );
+});
+
+final ledgerRepositoryProvider = Provider<LedgerRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return LedgerRepository(db: db);
+});
+
+final ledgerServiceProvider = Provider<LedgerService>((ref) {
+  final repo = ref.watch(ledgerRepositoryProvider);
+  final db = ref.watch(appDatabaseProvider);
+  final auditService = AuditService(db: db);
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  const permService = PermissionService();
+
+  return LedgerService(
+    ledgerRepository: repo,
+    auditService: auditService,
+    settingsRepository: settingsRepo,
+    permissionService: permService,
+    db: db,
   );
 });
 
@@ -59,4 +83,16 @@ final customerDetailProvider =
     FutureProvider.family<CustomerWithBalance?, int>((ref, customerId) async {
   final repo = ref.watch(customerRepositoryProvider);
   return repo.getCustomerWithBalance(customerId);
+});
+
+final customerAgingProvider =
+    FutureProvider.family<CustomerAging, int>((ref, customerId) async {
+  final service = ref.watch(ledgerServiceProvider);
+  return service.getAging(customerId);
+});
+
+final customerStatementProvider =
+    FutureProvider.family<CustomerStatement, int>((ref, customerId) async {
+  final service = ref.watch(ledgerServiceProvider);
+  return service.getStatement(customerId: customerId);
 });
