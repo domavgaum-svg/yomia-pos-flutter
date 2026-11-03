@@ -9,10 +9,12 @@ class CustomerTile extends StatelessWidget {
     super.key,
     required this.customerWithBalance,
     required this.onTap,
+    this.onPay,
   });
 
   final CustomerWithBalance customerWithBalance;
   final VoidCallback onTap;
+  final VoidCallback? onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +178,15 @@ class CustomerTile extends StatelessWidget {
                   ],
                 ],
               ),
+              if (onPay != null && balance.isPositive) ...[
+                const SizedBox(width: 4),
+                IconButton(
+                  icon: const Icon(Icons.payments_outlined, color: BrandColors.primary),
+                  tooltip: 'سداد مديونية',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: onPay,
+                ),
+              ],
             ],
           ),
         ),

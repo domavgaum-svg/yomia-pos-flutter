@@ -5,11 +5,13 @@ import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/auth/auth_providers.dart';
 import '../../../../core/auth/role.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../data/customer_providers.dart';
 import '../../domain/models/customer_models.dart';
 import 'customer_form_sheet.dart';
+import 'customer_payment_sheet.dart';
 
 class CustomerDetailSheet extends ConsumerStatefulWidget {
   const CustomerDetailSheet({
@@ -393,6 +395,19 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet> {
           ),
           const SizedBox(height: 20),
 
+          // Prominent Pay Button when customer has debt
+          if (balance.isPositive) ...[
+            AppButton(
+              onPressed: () async {
+                await CustomerPaymentSheet.show(context, customer: _customer);
+                await _refresh();
+              },
+              icon: Icons.payments_outlined,
+              text: 'تسجيل سداد نقدية (${balance.format()})',
+            ),
+            const SizedBox(height: 12),
+          ],
+
           // Action Buttons
           Row(
             children: [
@@ -455,14 +470,9 @@ class _CustomerDetailSheetState extends ConsumerState<CustomerDetailSheet> {
                   title: const Text('تسجيل سداد دفعة (سداد مديونية)'),
                   subtitle: const Text('تسجيل تحصيل نقدي للدرج وتخفيض رصيد العميل'),
                   trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'خاصية تسجيل السداد التلقائي ستتوفر في الخطوة 7.4',
-                        ),
-                      ),
-                    );
+                  onTap: () async {
+                    await CustomerPaymentSheet.show(context, customer: _customer);
+                    await _refresh();
                   },
                 ),
                 const Divider(height: 1),

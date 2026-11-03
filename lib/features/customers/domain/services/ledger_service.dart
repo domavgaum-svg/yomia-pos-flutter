@@ -69,7 +69,7 @@ class LedgerService {
 
   /// Records a customer payment (سداد) into an open shift cash drawer.
   /// Reduces what the customer owes (stored as negative amount in customer_ledger).
-  Future<CustomerBalanceInfo> recordPayment({
+  Future<CustomerPaymentResult> recordPayment({
     required int customerId,
     required Money amount,
     required int shiftId,
@@ -110,15 +110,19 @@ class LedgerService {
       );
     }
 
+    final previousBalance = await _repo.getBalance(customerId);
+    final paymentDate = createdAt ?? clock.now();
+    final cleanNote = note?.trim().isNotEmpty == true ? note!.trim() : 'سداد نقدي';
+
     final entryId = await _repo.insertEntry(
       customerId: customerId,
       type: 'payment',
       amount: -amount.piasters, // Negative: reduces customer debt
       shiftId: shiftId,
       paymentMethod: 'cash',
-      note: note?.trim().isNotEmpty == true ? note!.trim() : 'سداد نقدي',
+      note: cleanNote,
       userId: operator.id,
-      createdAt: createdAt,
+      createdAt: paymentDate,
     );
 
     await _audit.log(
@@ -134,7 +138,23 @@ class LedgerService {
       },
     );
 
-    return getBalanceInfo(customerId);
+    final newBalanceInfo = await getBalanceInfo(customerId);
+
+    return CustomerPaymentResult(
+      customerId: customerId,
+      customerName: customer.name,
+      balance: newBalanceInfo.balance,
+      creditLimit: newBalanceInfo.creditLimit,
+      ledgerId: entryId,
+      amount: amount,
+      previousBalance: previousBalance,
+      shiftId: shiftId,
+      operatorId: operator.id,
+      operatorName: operator.name,
+      createdAt: paymentDate,
+      customerPhone: customer.phone,
+      note: cleanNote,
+    );
   }
 
   /// Records an adjustment entry (تسوية حساب / خصم مديونية / تصحيح رصيد).

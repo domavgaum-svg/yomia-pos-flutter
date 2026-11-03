@@ -38,6 +38,52 @@ class CustomerBalanceInfo {
   }
 }
 
+/// Result of a recorded customer payment (سداد نقدية)
+class CustomerPaymentResult extends CustomerBalanceInfo {
+  const CustomerPaymentResult({
+    required super.customerId,
+    required super.customerName,
+    required super.balance,
+    super.creditLimit,
+    required this.ledgerId,
+    required this.amount,
+    required this.previousBalance,
+    required this.shiftId,
+    required this.operatorId,
+    required this.operatorName,
+    required this.createdAt,
+    this.customerPhone,
+    this.note,
+  });
+
+  /// The customer_ledger entry id.
+  final int ledgerId;
+
+  /// The payment amount paid in cash (positive).
+  final Money amount;
+
+  /// Balance before this payment was recorded.
+  final Money previousBalance;
+
+  /// Associated open shift id.
+  final int shiftId;
+
+  /// Operator user id.
+  final int operatorId;
+
+  /// Operator name.
+  final String operatorName;
+
+  /// Timestamp when recorded.
+  final DateTime createdAt;
+
+  /// Customer phone number (if available).
+  final String? customerPhone;
+
+  /// Optional note / description.
+  final String? note;
+}
+
 /// A single entry in a customer statement with its running balance.
 class StatementLine {
   const StatementLine({

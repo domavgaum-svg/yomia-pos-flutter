@@ -8,6 +8,7 @@ import '../data/customer_providers.dart';
 import '../domain/models/customer_models.dart';
 import 'widgets/customer_detail_sheet.dart';
 import 'widgets/customer_form_sheet.dart';
+import 'widgets/customer_payment_sheet.dart';
 import 'widgets/customer_tile.dart';
 
 class CustomersListScreen extends ConsumerStatefulWidget {
@@ -295,6 +296,9 @@ class _CustomersListScreenState extends ConsumerState<CustomersListScreen> {
                       customerWithBalance: customer,
                       onTap: () {
                         CustomerDetailSheet.show(context, customer: customer);
+                      },
+                      onPay: () {
+                        CustomerPaymentSheet.show(context, customer: customer);
                       },
                     );
                   },

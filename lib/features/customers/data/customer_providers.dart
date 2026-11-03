@@ -7,6 +7,7 @@ import '../domain/models/customer_models.dart';
 import '../domain/models/ledger_models.dart';
 import '../domain/services/customer_service.dart';
 import '../domain/services/ledger_service.dart';
+import '../domain/services/payment_receipt_service.dart';
 import 'customer_repository.dart';
 import 'ledger_repository.dart';
 
@@ -49,6 +50,11 @@ final ledgerServiceProvider = Provider<LedgerService>((ref) {
     permissionService: permService,
     db: db,
   );
+});
+
+final paymentReceiptServiceProvider = Provider<PaymentReceiptService>((ref) {
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  return PaymentReceiptService(settingsRepo: settingsRepo);
 });
 
 class CustomerFilterNotifier extends Notifier<CustomerFilter> {
