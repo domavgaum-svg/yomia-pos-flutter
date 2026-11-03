@@ -14,11 +14,13 @@ import '../../../core/widgets/app_scaffold.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/money_text.dart';
 import '../../catalog/presentation/widgets/barcode_scanner_widget.dart';
+import '../../customers/data/customer_providers.dart';
 import '../data/invoice_repository.dart';
 import '../data/sales_providers.dart';
 import '../domain/models/invoice_with_details.dart';
 import '../domain/services/invoice_service.dart';
 import 'widgets/invoice_detail_sheet.dart';
+import 'widgets/return_refund_split_dialog.dart';
 
 class ReturnsScreen extends ConsumerStatefulWidget {
   const ReturnsScreen({
@@ -253,6 +255,26 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen>
         }
       }
 
+      int? refundCashPiasters;
+      final customerId = _selectedInvoice!.invoice.customerId;
+      if (customerId != null) {
+        final customerRepo = ref.read(customerRepositoryProvider);
+        final customerWithBalance = await customerRepo.getCustomerWithBalance(customerId);
+        if (customerWithBalance != null && customerWithBalance.balance.piasters > 0 && mounted) {
+          final chosenCash = await ReturnRefundSplitDialog.show(
+            context,
+            customer: customerWithBalance.customer,
+            currentDebt: customerWithBalance.balance,
+            totalRefund: Money(_totalRefundPiasters),
+          );
+          if (chosenCash == null) {
+            setState(() => _isLoading = false);
+            return;
+          }
+          refundCashPiasters = chosenCash;
+        }
+      }
+
       final invoiceService = ref.read(invoiceServiceProvider);
       final returnWithDetails = await invoiceService.createReturn(
         CreateReturnParams(
@@ -260,6 +282,7 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen>
           userId: currentUser.id,
           approverId: approverId,
           items: items,
+          refundCashPiasters: refundCashPiasters,
         ),
       );
 

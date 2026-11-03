@@ -4,19 +4,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/auth/auth_providers.dart';
-import '../../../../core/db/app_database.dart';
+import '../../../../core/auth/role.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_sheet.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/money_text.dart';
+import '../../../../core/widgets/supervisor_pin_dialog.dart';
+import '../../../customers/domain/models/customer_models.dart';
 import '../../../shifts/data/shift_providers.dart';
 import '../../data/sales_providers.dart';
 import '../../domain/errors/sales_exceptions.dart';
 import '../../domain/models/invoice_with_details.dart';
 import '../../domain/services/invoice_service.dart';
+import 'checkout_customer_picker.dart';
 import 'sale_success_dialog.dart';
 import 'sales_error_dialog.dart';
 
@@ -71,7 +75,7 @@ class PaymentSheet extends ConsumerStatefulWidget {
 class _PaymentSheetState extends ConsumerState<PaymentSheet> {
   SalePaymentMode _mode = SalePaymentMode.cash;
   final _tenderedController = TextEditingController();
-  Customer? _selectedCustomer;
+  CustomerWithBalance? _selectedCustomer;
   bool _isProcessing = false;
   String? _errorMessage;
 
@@ -164,6 +168,87 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
         paidAmountPiasters = _tenderedPiasters;
       }
 
+      final totalPiasters = cartState.totals.total.piasters;
+      final creditAmountPiasters = totalPiasters > paidAmountPiasters
+          ? totalPiasters - paidAmountPiasters
+          : 0;
+
+      bool creditOverrideApproved = false;
+      int? approverId;
+
+      // Credit limit policy check before creating sale
+      if (creditAmountPiasters > 0 &&
+          _selectedCustomer != null &&
+          _selectedCustomer!.customer.creditLimit != null) {
+        final limit = Money(_selectedCustomer!.customer.creditLimit!);
+        final newBalance =
+            _selectedCustomer!.balance + Money(creditAmountPiasters);
+
+        if (newBalance > limit) {
+          final settingsRepo = ref.read(settingsRepositoryProvider);
+          final policy = settingsRepo.getString(
+            SettingsKeys.creditLimitPolicy,
+            defaultValue: 'off',
+          );
+
+          if (policy == 'warn') {
+            if (!mounted) return;
+            final confirmed = await ConfirmDialog.show(
+              context,
+              title: 'تنبيه: تجاوز الحد الائتماني',
+              message:
+                  'الرصيد بعد هذه الفاتورة سيكون ${newBalance.format()}، متجاوزاً الحد الائتماني (${limit.format()}) بمقدار ${(newBalance - limit).format()}.\n\nهل تريد المتابعة وإتمام الفاتورة؟',
+              confirmLabel: 'متابعة وإتمام',
+              cancelLabel: 'إلغاء',
+              isDestructive: false,
+            );
+            if (confirmed != true) {
+              if (mounted) setState(() => _isProcessing = false);
+              return;
+            }
+            creditOverrideApproved = true;
+          } else if (policy == 'block') {
+            final isSupervisor = currentUser != null &&
+                (currentUser.role == UserRole.owner.value ||
+                    currentUser.role == UserRole.manager.value);
+
+            if (isSupervisor) {
+              if (!mounted) return;
+              final confirmed = await ConfirmDialog.show(
+                context,
+                title: 'تجاوز الحد الائتماني (صلاحية مدير)',
+                message:
+                    'العميل سيتجاوز الحد الائتماني المسموح به (${limit.format()}).\nالرصيد بعد الفاتورة: ${newBalance.format()}.\n\nبصفتك مديراً، هل توافق على تجاوز الحد وإتمام الفاتورة؟',
+                confirmLabel: 'موافقة وإتمام',
+                cancelLabel: 'إلغاء',
+                isDestructive: false,
+              );
+              if (confirmed != true) {
+                if (mounted) setState(() => _isProcessing = false);
+                return;
+              }
+              creditOverrideApproved = true;
+              approverId = currentUser.id;
+            } else {
+              // Cashier needs supervisor PIN prompt
+              if (!mounted) return;
+              final supervisor = await SupervisorPinDialog.show(
+                context,
+                title: 'مطلوب إذن المدير لتجاوز الحد',
+                message:
+                    'العميل سيتجاوز الحد الائتماني (${limit.format()}). يرجى إدخال الرقم السري للمدير للموافقة على الفاتورة.',
+              );
+              if (supervisor == null) {
+                if (mounted) setState(() => _isProcessing = false);
+                return;
+              }
+              creditOverrideApproved = true;
+              approverId = supervisor.id;
+            }
+          }
+        }
+      }
+
       final invoiceService = ref.read(invoiceServiceProvider);
       final invoiceDetails = await invoiceService.createSale(
         CreateSaleParams(
@@ -171,7 +256,9 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
           userId: userId,
           shiftId: activeShift.id,
           paidAmountPiasters: paidAmountPiasters,
-          customerId: _selectedCustomer?.id,
+          customerId: _selectedCustomer?.customer.id,
+          creditOverrideApproved: creditOverrideApproved,
+          approverId: approverId,
         ),
       );
 
@@ -221,7 +308,6 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
     final settingsRepo = ref.watch(settingsRepositoryProvider);
     final creditSalesEnabled =
         settingsRepo.getBool(SettingsKeys.creditSalesEnabled, defaultValue: true);
-    final customersAsync = ref.watch(activeCustomersStreamProvider);
 
     final tendered = _tenderedPiasters;
     final changePiasters = tendered > totalPiasters ? tendered - totalPiasters : 0;
@@ -328,30 +414,14 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
 
             // Customer selector if credit or split
             if (_mode == SalePaymentMode.credit || _mode == SalePaymentMode.split) ...[
-              customersAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Text('خطأ في تحميل العملاء: $e'),
-                data: (customers) {
-                  return DropdownButtonFormField<Customer>(
-                    initialValue: _selectedCustomer,
-                    decoration: InputDecoration(
-                      labelText: 'اختر العميل (مطلوب)',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(BrandRadii.input),
-                      ),
-                      prefixIcon: const Icon(Icons.person_outline),
-                    ),
-                    items: customers
-                        .map(
-                          (c) => DropdownMenuItem(
-                            value: c,
-                            child: Text('${c.name} ${c.phone != null ? "(${c.phone})" : ""}'),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (c) => setState(() => _selectedCustomer = c),
-                  );
-                },
+              CheckoutCustomerPicker(
+                selectedCustomer: _selectedCustomer,
+                onCustomerChanged: (cust) => setState(() => _selectedCustomer = cust),
+                requestedCredit: Money(
+                  _mode == SalePaymentMode.credit
+                      ? totalPiasters
+                      : creditRemainingPiasters,
+                ),
               ),
               const SizedBox(height: 14),
             ],
