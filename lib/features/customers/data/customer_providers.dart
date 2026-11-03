@@ -1,0 +1,62 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/audit/audit_service.dart';
+import '../../../../core/auth/permission_service.dart';
+import '../../../../core/settings/settings_providers.dart';
+import '../domain/models/customer_models.dart';
+import '../domain/services/customer_service.dart';
+import 'customer_repository.dart';
+
+final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return CustomerRepository(db: db);
+});
+
+final customerServiceProvider = Provider<CustomerService>((ref) {
+  final repo = ref.watch(customerRepositoryProvider);
+  final db = ref.watch(appDatabaseProvider);
+  final auditService = AuditService(db: db);
+  final settingsRepo = ref.watch(settingsRepositoryProvider);
+  const permService = PermissionService();
+
+  return CustomerService(
+    customerRepository: repo,
+    auditService: auditService,
+    settingsRepository: settingsRepo,
+    permissionService: permService,
+  );
+});
+
+class CustomerFilterNotifier extends Notifier<CustomerFilter> {
+  @override
+  CustomerFilter build() => const CustomerFilter(onlyActive: true);
+
+  void updateFilter(CustomerFilter Function(CustomerFilter) updater) {
+    state = updater(state);
+  }
+
+  void setFilter(CustomerFilter filter) {
+    state = filter;
+  }
+
+  void reset() {
+    state = const CustomerFilter(onlyActive: true);
+  }
+}
+
+final customerFilterProvider =
+    NotifierProvider<CustomerFilterNotifier, CustomerFilter>(
+  CustomerFilterNotifier.new,
+);
+
+final customersStreamProvider = StreamProvider<List<CustomerWithBalance>>((ref) {
+  final repo = ref.watch(customerRepositoryProvider);
+  final filter = ref.watch(customerFilterProvider);
+  return repo.watchCustomersWithBalance(filter);
+});
+
+final customerDetailProvider =
+    FutureProvider.family<CustomerWithBalance?, int>((ref, customerId) async {
+  final repo = ref.watch(customerRepositoryProvider);
+  return repo.getCustomerWithBalance(customerId);
+});

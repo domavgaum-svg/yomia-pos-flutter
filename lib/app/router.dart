@@ -12,6 +12,7 @@ import '../features/backup/presentation/backup_restore_screen.dart';
 import '../features/catalog/presentation/categories_units_screen.dart';
 import '../features/catalog/presentation/product_csv_import_screen.dart';
 import '../features/catalog/presentation/products_list_screen.dart';
+import '../features/customers/presentation/customers_list_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/reports/presentation/dashboard_screen.dart';
 import '../features/reports/presentation/end_of_day_screen.dart';
@@ -163,6 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/backup',
         builder: (context, state) => const BackupRestoreScreen(),
       ),
+      GoRoute(
+        path: '/customers',
+        builder: (context, state) => const CustomersListScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return RetailShell(navigationShell: navigationShell);
@@ -241,6 +246,16 @@ class MorePlaceholderScreen extends ConsumerWidget {
             onTap: () => context.push('/returns'),
           ),
           const Divider(),
+          if (flags.customersEnabled || flags.isWholesale) ...[
+            ListTile(
+              leading: const Icon(Icons.people_alt_outlined),
+              title: const Text('العملاء وحسابات الآجل'),
+              subtitle: const Text('دليل العملاء، مديونيات البيع الآجل والحد الائتماني'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => context.push('/customers'),
+            ),
+            const Divider(),
+          ],
           ListTile(
             leading: const Icon(Icons.point_of_sale_outlined),
             title: const Text('إدارة الوردية والدرج'),
