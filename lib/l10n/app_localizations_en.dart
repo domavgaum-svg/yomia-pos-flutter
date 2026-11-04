@@ -508,4 +508,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get priceOverrideNotice => 'Price override (requires permission)';
+
+  @override
+  String get suppliersTitle => 'Suppliers';
+
+  @override
+  String get addSupplier => 'Add Supplier';
+
+  @override
+  String get editSupplier => 'Edit Supplier';
+
+  @override
+  String get supplierName => 'Supplier Name';
+
+  @override
+  String get supplierPhone => 'Phone Number';
+
+  @override
+  String get supplierAddress => 'Address';
+
+  @override
+  String get supplierNotes => 'Notes';
+
+  @override
+  String get noSuppliers => 'No Suppliers';
+
+  @override
+  String get noSuppliersDesc =>
+      'Add suppliers to track goods receipts and purchases';
+
+  @override
+  String get goodsReceiptTitle => 'Goods Receipt';
+
+  @override
+  String get newGoodsReceipt => 'New Goods Receipt';
+
+  @override
+  String get receiptsListTitle => 'Goods Receipts Log';
+
+  @override
+  String get receiptNumber => 'Receipt Number';
+
+  @override
+  String get receiptDate => 'Receipt Date';
+
+  @override
+  String get selectSupplier => 'Select Supplier';
+
+  @override
+  String get directReceiptNoSupplier => 'Direct Receipt (No Supplier)';
+
+  @override
+  String get addReceiptItem => 'Add Receipt Item';
+
+  @override
+  String get unitCostLabel => 'Unit Cost';
+
+  @override
+  String get totalReceiptCost => 'Total Receipt Cost';
+
+  @override
+  String get saveGoodsReceipt => 'Save Goods Receipt';
+
+  @override
+  String get receiptSavedSuccess => 'Goods receipt saved successfully';
+
+  @override
+  String get purchaseReturnTitle => 'Purchase Return';
+
+  @override
+  String get returnToSupplier => 'Return to Supplier';
+
+  @override
+  String get totalPurchases => 'Total Purchases';
+
+  @override
+  String get receiptsCount => 'Receipts Count';
 }

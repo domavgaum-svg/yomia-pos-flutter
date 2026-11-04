@@ -506,4 +506,80 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get priceOverrideNotice => 'تعديل سعر الوحدة (يتطلب صلاحية)';
+
+  @override
+  String get suppliersTitle => 'الموردين';
+
+  @override
+  String get addSupplier => 'إضافة مورد';
+
+  @override
+  String get editSupplier => 'تعديل مورد';
+
+  @override
+  String get supplierName => 'اسم المورد';
+
+  @override
+  String get supplierPhone => 'رقم الهاتف';
+
+  @override
+  String get supplierAddress => 'العنوان';
+
+  @override
+  String get supplierNotes => 'ملاحظات';
+
+  @override
+  String get noSuppliers => 'لا يوجد موردين';
+
+  @override
+  String get noSuppliersDesc =>
+      'أضف الموردين لتسجيل أذونات الاستلام ومتابعة المشتريات';
+
+  @override
+  String get goodsReceiptTitle => 'استلام بضاعة';
+
+  @override
+  String get newGoodsReceipt => 'إذن استلام جديد';
+
+  @override
+  String get receiptsListTitle => 'سجل أذونات الاستلام';
+
+  @override
+  String get receiptNumber => 'رقم الإذن';
+
+  @override
+  String get receiptDate => 'تاريخ الاستلام';
+
+  @override
+  String get selectSupplier => 'اختر المورد';
+
+  @override
+  String get directReceiptNoSupplier => 'استلام مباشر (بدون مورد)';
+
+  @override
+  String get addReceiptItem => 'إضافة صنف للإذن';
+
+  @override
+  String get unitCostLabel => 'سعر التكلفة للوحدة';
+
+  @override
+  String get totalReceiptCost => 'إجمالي تكلفة الإذن';
+
+  @override
+  String get saveGoodsReceipt => 'حفظ إذن الاستلام';
+
+  @override
+  String get receiptSavedSuccess => 'تم حفظ إذن الاستلام بنجاح';
+
+  @override
+  String get purchaseReturnTitle => 'مرتجع للمورد';
+
+  @override
+  String get returnToSupplier => 'إرجاع للمورد';
+
+  @override
+  String get totalPurchases => 'إجمالي المشتريات';
+
+  @override
+  String get receiptsCount => 'عدد الأذونات';
 }

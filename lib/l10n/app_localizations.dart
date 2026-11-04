@@ -1057,6 +1057,156 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'تعديل سعر الوحدة (يتطلب صلاحية)'**
   String get priceOverrideNotice;
+
+  /// No description provided for @suppliersTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'الموردين'**
+  String get suppliersTitle;
+
+  /// No description provided for @addSupplier.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة مورد'**
+  String get addSupplier;
+
+  /// No description provided for @editSupplier.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل مورد'**
+  String get editSupplier;
+
+  /// No description provided for @supplierName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم المورد'**
+  String get supplierName;
+
+  /// No description provided for @supplierPhone.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الهاتف'**
+  String get supplierPhone;
+
+  /// No description provided for @supplierAddress.
+  ///
+  /// In ar, this message translates to:
+  /// **'العنوان'**
+  String get supplierAddress;
+
+  /// No description provided for @supplierNotes.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات'**
+  String get supplierNotes;
+
+  /// No description provided for @noSuppliers.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا يوجد موردين'**
+  String get noSuppliers;
+
+  /// No description provided for @noSuppliersDesc.
+  ///
+  /// In ar, this message translates to:
+  /// **'أضف الموردين لتسجيل أذونات الاستلام ومتابعة المشتريات'**
+  String get noSuppliersDesc;
+
+  /// No description provided for @goodsReceiptTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلام بضاعة'**
+  String get goodsReceiptTitle;
+
+  /// No description provided for @newGoodsReceipt.
+  ///
+  /// In ar, this message translates to:
+  /// **'إذن استلام جديد'**
+  String get newGoodsReceipt;
+
+  /// No description provided for @receiptsListTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'سجل أذونات الاستلام'**
+  String get receiptsListTitle;
+
+  /// No description provided for @receiptNumber.
+  ///
+  /// In ar, this message translates to:
+  /// **'رقم الإذن'**
+  String get receiptNumber;
+
+  /// No description provided for @receiptDate.
+  ///
+  /// In ar, this message translates to:
+  /// **'تاريخ الاستلام'**
+  String get receiptDate;
+
+  /// No description provided for @selectSupplier.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر المورد'**
+  String get selectSupplier;
+
+  /// No description provided for @directReceiptNoSupplier.
+  ///
+  /// In ar, this message translates to:
+  /// **'استلام مباشر (بدون مورد)'**
+  String get directReceiptNoSupplier;
+
+  /// No description provided for @addReceiptItem.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة صنف للإذن'**
+  String get addReceiptItem;
+
+  /// No description provided for @unitCostLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر التكلفة للوحدة'**
+  String get unitCostLabel;
+
+  /// No description provided for @totalReceiptCost.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي تكلفة الإذن'**
+  String get totalReceiptCost;
+
+  /// No description provided for @saveGoodsReceipt.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ إذن الاستلام'**
+  String get saveGoodsReceipt;
+
+  /// No description provided for @receiptSavedSuccess.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ إذن الاستلام بنجاح'**
+  String get receiptSavedSuccess;
+
+  /// No description provided for @purchaseReturnTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'مرتجع للمورد'**
+  String get purchaseReturnTitle;
+
+  /// No description provided for @returnToSupplier.
+  ///
+  /// In ar, this message translates to:
+  /// **'إرجاع للمورد'**
+  String get returnToSupplier;
+
+  /// No description provided for @totalPurchases.
+  ///
+  /// In ar, this message translates to:
+  /// **'إجمالي المشتريات'**
+  String get totalPurchases;
+
+  /// No description provided for @receiptsCount.
+  ///
+  /// In ar, this message translates to:
+  /// **'عدد الأذونات'**
+  String get receiptsCount;
 }
 
 class _AppLocalizationsDelegate

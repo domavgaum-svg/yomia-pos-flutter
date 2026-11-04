@@ -32,7 +32,11 @@ import '../features/stock/presentation/counts/stock_count_detail_screen.dart';
 import '../features/stock/presentation/counts/stock_count_review_screen.dart';
 import '../features/stock/presentation/counts/stock_counting_screen.dart';
 import '../features/stock/presentation/counts/stock_counts_list_screen.dart';
+import '../features/stock/presentation/receipts/goods_receipt_screen.dart';
+import '../features/stock/presentation/receipts/receipt_detail_screen.dart';
+import '../features/stock/presentation/receipts/receipts_list_screen.dart';
 import '../features/stock/presentation/stock_overview_screen.dart';
+import '../features/suppliers/presentation/suppliers_screen.dart';
 import '../features/users/presentation/users_screen.dart';
 import 'shell/retail_shell.dart';
 import 'theme/brand_tokens.dart';
@@ -191,6 +195,33 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) {
               final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
               return CustomerStatementScreen(customerId: id);
+            },
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/suppliers',
+        builder: (context, state) => const SuppliersScreen(),
+      ),
+      GoRoute(
+        path: '/stock/receipts',
+        builder: (context, state) {
+          final supId = int.tryParse(state.uri.queryParameters['supplierId'] ?? '');
+          return ReceiptsListScreen(supplierId: supId);
+        },
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (context, state) {
+              final supId = int.tryParse(state.uri.queryParameters['supplierId'] ?? '');
+              return GoodsReceiptScreen(initialSupplierId: supId);
+            },
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (context, state) {
+              final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
+              return ReceiptDetailScreen(receiptId: id);
             },
           ),
         ],
@@ -378,6 +409,26 @@ class MorePlaceholderScreen extends ConsumerWidget {
             onTap: () => context.push('/stock/counts'),
           ),
           const Divider(),
+          if (flags.stockReceiptsEnabled) ...[
+            ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title: const Text('أذونات استلام البضاعة'),
+              subtitle: const Text('سجل استلام الشحنات وتحديث تكلفة المخزن'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => context.push('/stock/receipts'),
+            ),
+            const Divider(),
+          ],
+          if (flags.suppliersEnabled) ...[
+            ListTile(
+              leading: const Icon(Icons.business_outlined),
+              title: const Text('دليل الموردين'),
+              subtitle: const Text('إدارة بيانات الموردين وسجل المشتريات'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+              onTap: () => context.push('/suppliers'),
+            ),
+            const Divider(),
+          ],
           if (kDebugMode) ...[
             ListTile(
               leading: const Icon(Icons.qr_code_scanner),

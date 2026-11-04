@@ -81,6 +81,12 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
             tooltip: 'مسح باركود بالـكاميرا',
             onPressed: _scanBarcodeWithCamera,
           ),
+          if (flags.stockReceiptsEnabled)
+            IconButton(
+              icon: const Icon(Icons.add_shopping_cart),
+              tooltip: 'استلام بضاعة',
+              onPressed: () => context.push('/stock/receipts'),
+            ),
           IconButton(
             icon: const Icon(Icons.inventory_2_outlined),
             tooltip: 'جرد المخزن',
