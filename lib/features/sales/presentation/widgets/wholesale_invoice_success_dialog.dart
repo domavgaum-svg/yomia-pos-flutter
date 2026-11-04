@@ -50,6 +50,7 @@ class WholesaleInvoiceSuccessDialog extends ConsumerWidget {
     final receiptService = ref.read(receiptServiceProvider);
     final inv = invoiceDetails.invoice;
     final customer = invoiceDetails.customer;
+    final customerPhone = customer?.phone;
 
     final isCredit = inv.creditAmount > 0;
     final isCash = inv.creditAmount == 0;
@@ -258,6 +259,23 @@ class WholesaleInvoiceSuccessDialog extends ConsumerWidget {
                     },
                   ),
                 ),
+                if (customerPhone != null && customerPhone.trim().isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  IconButton.filledTonal(
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    tooltip: 'إرسال رسالة واتساب',
+                    onPressed: () {
+                      final message = receiptService.buildWhatsAppMessage(
+                        details: invoiceDetails,
+                        previousBalancePiasters: previousBalancePiasters,
+                      );
+                      receiptService.sendWhatsAppMessage(
+                        phone: customerPhone,
+                        message: message,
+                      );
+                    },
+                  ),
+                ],
                 const SizedBox(width: 8),
                 IconButton.filledTonal(
                   icon: const Icon(Icons.print_outlined),

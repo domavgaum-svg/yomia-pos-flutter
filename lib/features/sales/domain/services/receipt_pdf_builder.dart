@@ -20,6 +20,8 @@ class ReceiptBusinessInfo {
     this.address,
     this.footer,
     this.brandFooter = 'برنامج يومية لإدارة نقاط البيع',
+    this.taxNumber,
+    this.commercialRegister,
   });
 
   final String name;
@@ -27,6 +29,8 @@ class ReceiptBusinessInfo {
   final String? address;
   final String? footer;
   final String? brandFooter;
+  final String? taxNumber;
+  final String? commercialRegister;
 }
 
 /// Generates printable and shareable PDF receipts for 80mm thermal printers and A4 format.
@@ -59,47 +63,69 @@ class ReceiptPdfBuilder {
   }) async {
     final pdf = pw.Document();
 
-    final pageFormat = layout == ReceiptLayout.thermal80mm
-        ? const PdfPageFormat(
-            80 * PdfPageFormat.mm,
-            double.infinity,
-            marginAll: 4 * PdfPageFormat.mm,
-          )
-        : PdfPageFormat.a4.copyWith(
-            marginTop: 15 * PdfPageFormat.mm,
-            marginBottom: 15 * PdfPageFormat.mm,
-            marginLeft: 15 * PdfPageFormat.mm,
-            marginRight: 15 * PdfPageFormat.mm,
-          );
+    if (layout == ReceiptLayout.thermal80mm) {
+      final pageFormat = const PdfPageFormat(
+        80 * PdfPageFormat.mm,
+        double.infinity,
+        marginAll: 4 * PdfPageFormat.mm,
+      );
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: pageFormat,
-        textDirection: pw.TextDirection.rtl,
-        theme: pw.ThemeData.withFont(
-          base: font,
-          bold: _boldFont,
-        ),
-        build: (context) {
-          if (layout == ReceiptLayout.thermal80mm) {
+      pdf.addPage(
+        pw.Page(
+          pageFormat: pageFormat,
+          textDirection: pw.TextDirection.rtl,
+          theme: pw.ThemeData.withFont(
+            base: font,
+            bold: _boldFont,
+          ),
+          build: (context) {
             return _buildThermalContent(
               details: details,
               businessInfo: businessInfo,
               isReprint: isReprint,
               tenderedPiasters: tenderedPiasters,
             );
-          } else {
-            return _buildA4Content(
-              details: details,
-              businessInfo: businessInfo,
-              isReprint: isReprint,
-              tenderedPiasters: tenderedPiasters,
-              previousBalancePiasters: previousBalancePiasters,
-            );
-          }
-        },
-      ),
-    );
+          },
+        ),
+      );
+    } else {
+      final pageTheme = pw.PageTheme(
+        pageFormat: PdfPageFormat.a4.copyWith(
+          marginTop: 14 * PdfPageFormat.mm,
+          marginBottom: 14 * PdfPageFormat.mm,
+          marginLeft: 14 * PdfPageFormat.mm,
+          marginRight: 14 * PdfPageFormat.mm,
+        ),
+        textDirection: pw.TextDirection.rtl,
+        theme: pw.ThemeData.withFont(
+          base: font,
+          bold: _boldFont,
+        ),
+      );
+
+      pdf.addPage(
+        pw.MultiPage(
+          pageTheme: pageTheme,
+          header: (context) => _buildA4Header(
+            context: context,
+            details: details,
+            businessInfo: businessInfo,
+            isReprint: isReprint,
+          ),
+          footer: (context) => _buildA4Footer(
+            context: context,
+            businessInfo: businessInfo,
+          ),
+          build: (context) => _buildA4Body(
+            context: context,
+            details: details,
+            businessInfo: businessInfo,
+            tenderedPiasters: tenderedPiasters,
+            previousBalancePiasters: previousBalancePiasters,
+          ),
+        ),
+      );
+    }
 
     return pdf.save();
   }
@@ -370,210 +396,409 @@ class ReceiptPdfBuilder {
     );
   }
 
-  pw.Widget _buildA4Content({
+  pw.Widget _buildA4Header({
+    required pw.Context context,
     required InvoiceWithDetails details,
     required ReceiptBusinessInfo businessInfo,
     required bool isReprint,
-    int? tenderedPiasters,
-    int? previousBalancePiasters,
   }) {
     final invoice = details.invoice;
+    final isReturn = invoice.type == 'return';
     final dateFormat = intl.DateFormat('yyyy/MM/dd  hh:mm a');
     final formattedDate = dateFormat.format(invoice.createdAt.toLocal());
 
-    return pw.Directionality(
-      textDirection: pw.TextDirection.rtl,
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-        children: [
-          // Header
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Column(
+    // Page 2+ compact running header
+    if (context.pageNumber > 1) {
+      return pw.Container(
+        margin: const pw.EdgeInsets.only(bottom: 12),
+        padding: const pw.EdgeInsets.only(bottom: 6),
+        decoration: const pw.BoxDecoration(
+          border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.5)),
+        ),
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          children: [
+            pw.Text(
+              businessInfo.name,
+              style: pw.TextStyle(font: _boldFont, fontSize: 10, fontWeight: pw.FontWeight.bold),
+            ),
+            pw.Text(
+              '${isReturn ? "إشعار مرتجع" : "فاتورة مبيعات"} رقم ${invoice.number} (تابع صفحة ${context.pageNumber})',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+            ),
+            pw.Text(formattedDate, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+          ],
+        ),
+      );
+    }
+
+    // Page 1 Full Header
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            // Business Details
+            pw.Expanded(
+              flex: 3,
+              child: pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(
                     businessInfo.name,
-                    style: pw.TextStyle(font: _boldFont, fontSize: 20, fontWeight: pw.FontWeight.bold),
-                  ),
-                  if (businessInfo.address != null)
-                    pw.Text(businessInfo.address!, style: const pw.TextStyle(fontSize: 10)),
-                  if (businessInfo.phone != null)
-                    pw.Text('هاتف: ${businessInfo.phone!}', style: const pw.TextStyle(fontSize: 10)),
-                ],
-              ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text(
-                    invoice.type == 'return' ? 'إشعار مرتجع' : 'فاتورة بيع',
-                    style: pw.TextStyle(font: _boldFont, fontSize: 18, fontWeight: pw.FontWeight.bold),
-                  ),
-                  pw.Text('رقم: ${invoice.number}', style: const pw.TextStyle(fontSize: 11)),
-                  pw.Text('التاريخ: $formattedDate', style: const pw.TextStyle(fontSize: 10)),
-                  if (isReprint)
-                    pw.Container(
-                      margin: const pw.EdgeInsets.only(top: 4),
-                      padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: pw.BoxDecoration(border: pw.Border.all(width: 1)),
-                      child: pw.Text(
-                        'نسخة (إعادة طباعة)',
-                        style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold),
-                      ),
+                    style: pw.TextStyle(
+                      font: _boldFont,
+                      fontSize: 18,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.teal900,
                     ),
-                ],
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 16),
-
-          // Customer info box (if customer exists)
-          if (details.customer != null) ...[
-            pw.Container(
-              padding: const pw.EdgeInsets.all(8),
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
-              ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text('العميل: ${details.customer!.name}', style: const pw.TextStyle(fontSize: 10)),
-                  if (details.customer!.phone != null)
-                    pw.Text('هاتف: ${details.customer!.phone!}', style: const pw.TextStyle(fontSize: 10)),
+                  ),
+                  if (businessInfo.address != null && businessInfo.address!.trim().isNotEmpty) ...[
+                    pw.SizedBox(height: 2),
+                    pw.Text('العنوان: ${businessInfo.address!}', style: const pw.TextStyle(fontSize: 9)),
+                  ],
+                  if (businessInfo.phone != null && businessInfo.phone!.trim().isNotEmpty) ...[
+                    pw.SizedBox(height: 2),
+                    pw.Text('الهاتف: ${businessInfo.phone!}', style: const pw.TextStyle(fontSize: 9)),
+                  ],
+                  if (businessInfo.taxNumber != null && businessInfo.taxNumber!.trim().isNotEmpty) ...[
+                    pw.SizedBox(height: 2),
+                    pw.Text('الرقم الضريبي: ${businessInfo.taxNumber!}', style: const pw.TextStyle(fontSize: 9)),
+                  ],
+                  if (businessInfo.commercialRegister != null && businessInfo.commercialRegister!.trim().isNotEmpty) ...[
+                    pw.SizedBox(height: 2),
+                    pw.Text('س.ت: ${businessInfo.commercialRegister!}', style: const pw.TextStyle(fontSize: 9)),
+                  ],
                 ],
               ),
             ),
-            pw.SizedBox(height: 14),
-          ],
 
-          // Table
-          pw.TableHelper.fromTextArray(
-            headerStyle: pw.TextStyle(font: _boldFont, fontSize: 10, fontWeight: pw.FontWeight.bold),
-            cellStyle: const pw.TextStyle(fontSize: 9),
-            headers: ['م', 'الصنف', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الخصم', 'الإجمالي'],
-            data: List.generate(details.items.length, (i) {
-              final item = details.items[i];
-              return [
-                '${i + 1}',
-                item.productName,
-                item.unitName,
-                Qty(item.qtyMilli).format(),
-                Money(item.unitPrice).formatPounds(),
-                item.lineDiscount > 0 ? Money(item.lineDiscount).formatPounds() : '—',
-                Money(item.lineTotal).formatPounds(),
-              ];
-            }),
-          ),
-          pw.SizedBox(height: 16),
-
-          // Notes & Totals
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              // Notes block (if present)
-              if (invoice.note != null && invoice.note!.trim().isNotEmpty)
-                pw.Expanded(
-                  child: pw.Container(
-                    margin: const pw.EdgeInsets.only(left: 16),
-                    padding: const pw.EdgeInsets.all(10),
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
-                      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
-                    ),
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text(
-                          'ملاحظات:',
-                          style: pw.TextStyle(font: _boldFont, fontSize: 10, fontWeight: pw.FontWeight.bold),
-                        ),
-                        pw.SizedBox(height: 4),
-                        pw.Text(
-                          invoice.note!,
-                          style: const pw.TextStyle(fontSize: 9),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                pw.Spacer(),
-
-              // Totals block
-              pw.Container(
-                width: 250,
-                padding: const pw.EdgeInsets.all(10),
+            // Invoice Title & Meta Card
+            pw.Expanded(
+              flex: 2,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(8),
                 decoration: pw.BoxDecoration(
-                  border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
-                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                  color: PdfColors.grey100,
+                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                  border: pw.Border.all(color: PdfColors.grey300),
                 ),
                 child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    _metaRow('إجمالي الأصناف:', Money(invoice.subtotal).formatPounds()),
-                    if (invoice.discountAmount > 0)
-                      _metaRow('الخصم:', '-${Money(invoice.discountAmount).formatPounds()}'),
-                    _metaRow(
-                      'الصافي المطلوب:',
-                      '${Money(invoice.total).formatPounds()} ج.م',
-                      isBold: true,
-                    ),
-                    if (invoice.paidAmount > 0)
-                      _metaRow('المدفوع نقدًا:', Money(invoice.paidAmount).formatPounds()),
-                    if (invoice.creditAmount > 0)
-                      _metaRow('المتبقي آجل:', Money(invoice.creditAmount).formatPounds()),
-                    if (previousBalancePiasters != null) ...[
-                      pw.Divider(color: PdfColors.grey300, height: 8),
-                      _metaRow(
-                        'الرصيد السابق:',
-                        '${Money(previousBalancePiasters).formatPounds()} ج.م ${previousBalancePiasters >= 0 ? "عليه" : "له"}',
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: pw.BoxDecoration(
+                        color: isReturn ? PdfColors.amber800 : PdfColors.teal800,
+                        borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
                       ),
-                      _metaRow(
-                        'الرصيد بعد الفاتورة:',
-                        '${(Money(previousBalancePiasters) + Money(invoice.creditAmount)).formatPounds()} ج.م ${(previousBalancePiasters + invoice.creditAmount) >= 0 ? "عليه" : "له"}',
-                        isBold: true,
+                      child: pw.Text(
+                        isReturn
+                            ? 'إشعار مرتجع مبيعات'
+                            : (invoice.creditAmount > 0 ? 'فاتورة مبيعات آجل' : 'فاتورة مبيعات نقدية'),
+                        style: pw.TextStyle(font: _boldFont, fontSize: 10, color: PdfColors.white, fontWeight: pw.FontWeight.bold),
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text('رقم الفاتورة: ${invoice.number}', style: pw.TextStyle(font: _boldFont, fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                    pw.Text('التاريخ: $formattedDate', style: const pw.TextStyle(fontSize: 8.5)),
+                    if (details.cashier?.name != null)
+                      pw.Text('المسؤول: ${details.cashier!.name}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                    if (isReprint) ...[
+                      pw.SizedBox(height: 3),
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                        decoration: pw.BoxDecoration(
+                          border: pw.Border.all(color: PdfColors.red700, width: 0.8),
+                          borderRadius: const pw.BorderRadius.all(pw.Radius.circular(3)),
+                        ),
+                        child: pw.Text(
+                          '*** نسخة (إعادة طباعة) ***',
+                          style: pw.TextStyle(font: _boldFont, fontSize: 8, color: PdfColors.red800, fontWeight: pw.FontWeight.bold),
+                        ),
                       ),
                     ],
                   ],
                 ),
               ),
+            ),
+          ],
+        ),
+        pw.SizedBox(height: 10),
+
+        // Customer Details Box (if customer present)
+        if (details.customer != null) ...[
+          pw.Container(
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: pw.BoxDecoration(
+              border: pw.Border.all(color: PdfColors.grey300, width: 0.8),
+              borderRadius: const pw.BorderRadius.all(pw.Radius.circular(5)),
+              color: PdfColors.grey50,
+            ),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Expanded(
+                  child: pw.RichText(
+                    text: pw.TextSpan(
+                      children: [
+                        pw.TextSpan(text: 'العميل: ', style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                        pw.TextSpan(text: details.customer!.name, style: const pw.TextStyle(fontSize: 9)),
+                      ],
+                    ),
+                  ),
+                ),
+                if (details.customer!.phone != null && details.customer!.phone!.isNotEmpty)
+                  pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 8),
+                    child: pw.RichText(
+                      text: pw.TextSpan(
+                        children: [
+                          pw.TextSpan(text: 'الهاتف: ', style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                          pw.TextSpan(text: details.customer!.phone!, style: const pw.TextStyle(fontSize: 9)),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (details.customer!.address != null && details.customer!.address!.isNotEmpty)
+                  pw.Expanded(
+                    child: pw.RichText(
+                      text: pw.TextSpan(
+                        children: [
+                          pw.TextSpan(text: 'العنوان: ', style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                          pw.TextSpan(text: details.customer!.address!, style: const pw.TextStyle(fontSize: 9)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          pw.SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  List<pw.Widget> _buildA4Body({
+    required pw.Context context,
+    required InvoiceWithDetails details,
+    required ReceiptBusinessInfo businessInfo,
+    int? tenderedPiasters,
+    int? previousBalancePiasters,
+  }) {
+    final invoice = details.invoice;
+
+    return [
+      // Items Table with Alternating Shading & Explicit Column Widths
+      pw.TableHelper.fromTextArray(
+        headerStyle: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.grey900),
+        headerDecoration: const pw.BoxDecoration(color: PdfColors.grey200),
+        cellStyle: const pw.TextStyle(fontSize: 8.5),
+        rowDecoration: const pw.BoxDecoration(
+          border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.5)),
+        ),
+        oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey50),
+        cellPadding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+        headers: ['م', 'البيان / اسم الصنف', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الخصم', 'الإجمالي'],
+        columnWidths: {
+          0: const pw.FixedColumnWidth(22),
+          1: const pw.FlexColumnWidth(3.8),
+          2: const pw.FlexColumnWidth(1.2),
+          3: const pw.FlexColumnWidth(1.2),
+          4: const pw.FlexColumnWidth(1.4),
+          5: const pw.FlexColumnWidth(1.0),
+          6: const pw.FlexColumnWidth(1.5),
+        },
+        cellAlignments: {
+          0: pw.Alignment.center,
+          1: pw.Alignment.centerRight,
+          2: pw.Alignment.center,
+          3: pw.Alignment.center,
+          4: pw.Alignment.centerLeft,
+          5: pw.Alignment.centerLeft,
+          6: pw.Alignment.centerLeft,
+        },
+        data: List.generate(details.items.length, (i) {
+          final item = details.items[i];
+          return [
+            '${i + 1}',
+            item.productName,
+            item.unitName,
+            Qty(item.qtyMilli).format(),
+            Money(item.unitPrice).formatPounds(),
+            item.lineDiscount > 0 ? Money(item.lineDiscount).formatPounds() : '—',
+            Money(item.lineTotal).formatPounds(),
+          ];
+        }),
+      ),
+      pw.SizedBox(height: 14),
+
+      // Notes & Totals Container (kept together to avoid orphan totals)
+      pw.Wrap(
+        children: [
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              // Notes & Terms Box
+              pw.Expanded(
+                flex: 3,
+                child: pw.Container(
+                  padding: const pw.EdgeInsets.all(8),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey300, width: 0.8),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'ملاحظات وشروط البيع:',
+                        style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.SizedBox(height: 4),
+                      if (invoice.note != null && invoice.note!.trim().isNotEmpty) ...[
+                        pw.Text(invoice.note!.trim(), style: const pw.TextStyle(fontSize: 8.5)),
+                        pw.SizedBox(height: 4),
+                      ],
+                      pw.Text(
+                        '• البضاعة المباعة ترد وتستبدل طبقاً لأحكام القانون وخلال 14 يوماً بالفاتورة الأصلية.',
+                        style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+                      ),
+                      pw.Text(
+                        '• توقيع العميل أدناه يعد إقراراً رسمياً باستلام كافة الأصناف الموضحة أعلاه بحالة ممتازة.',
+                        style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              pw.SizedBox(width: 14),
+
+              // Totals & Balance Breakdown Box
+              pw.Expanded(
+                flex: 2,
+                child: pw.Container(
+                  padding: const pw.EdgeInsets.all(8),
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: PdfColors.grey400, width: 0.8),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                  ),
+                  child: pw.Column(
+                    children: [
+                      _metaRow('إجمالي الأصناف:', Money(invoice.subtotal).formatPounds()),
+                      if (invoice.discountAmount > 0)
+                        _metaRow('الخصم:', '-${Money(invoice.discountAmount).formatPounds()}'),
+                      pw.Container(
+                        margin: const pw.EdgeInsets.symmetric(vertical: 3),
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: const pw.BoxDecoration(
+                          color: PdfColors.grey200,
+                          borderRadius: pw.BorderRadius.all(pw.Radius.circular(3)),
+                        ),
+                        child: _metaRow(
+                          'الصافي المطلوب:',
+                          '${Money(invoice.total).formatPounds()} ج.م',
+                          isBold: true,
+                        ),
+                      ),
+                      if (invoice.paidAmount > 0)
+                        _metaRow('المدفوع نقدًا:', Money(invoice.paidAmount).formatPounds()),
+                      if (invoice.creditAmount > 0)
+                        _metaRow('المتبقي آجل:', Money(invoice.creditAmount).formatPounds()),
+
+                      // Customer Balance Block
+                      if (previousBalancePiasters != null) ...[
+                        pw.Divider(color: PdfColors.grey300, height: 6),
+                        _metaRow(
+                          'الرصيد السابق:',
+                          '${Money(previousBalancePiasters.abs()).formatPounds()} ج.م ${previousBalancePiasters >= 0 ? "(عليه)" : "(له)"}',
+                        ),
+                        _metaRow(
+                          'آجل هذه الفاتورة:',
+                          '+${Money(invoice.creditAmount).formatPounds()} ج.م',
+                        ),
+                        pw.Container(
+                          margin: const pw.EdgeInsets.only(top: 2),
+                          padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                          decoration: pw.BoxDecoration(
+                            border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+                            borderRadius: const pw.BorderRadius.all(pw.Radius.circular(2)),
+                          ),
+                          child: _metaRow(
+                            'الرصيد المستحق بعد الفاتورة:',
+                            '${Money((previousBalancePiasters + invoice.creditAmount).abs()).formatPounds()} ج.م ${(previousBalancePiasters + invoice.creditAmount) >= 0 ? "(عليه)" : "(له)"}',
+                            isBold: true,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
-          pw.Spacer(),
+          pw.SizedBox(height: 24),
 
-          // Signatures
+          // Signatures Block
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
-                  pw.Text('توقيع المستلم', style: const pw.TextStyle(fontSize: 10)),
-                  pw.SizedBox(height: 25),
-                  pw.Text('................................', style: const pw.TextStyle(fontSize: 10)),
+                  pw.Text('توقيع المستلم (المشتري)', style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 30),
+                  pw.Text('......................................................', style: const pw.TextStyle(fontSize: 8)),
+                  pw.SizedBox(height: 2),
+                  pw.Text('الاسم: ............................................', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
                 ],
               ),
               pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.center,
                 children: [
-                  pw.Text('توقيع البائع', style: const pw.TextStyle(fontSize: 10)),
-                  pw.SizedBox(height: 25),
-                  pw.Text('................................', style: const pw.TextStyle(fontSize: 10)),
+                  pw.Text('توقيع المسؤول (البائع)', style: pw.TextStyle(font: _boldFont, fontSize: 9, fontWeight: pw.FontWeight.bold)),
+                  pw.SizedBox(height: 30),
+                  pw.Text('......................................................', style: const pw.TextStyle(fontSize: 8)),
+                  pw.SizedBox(height: 2),
+                  pw.Text('الاسم: ${details.cashier?.name ?? "المسؤول"}', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700)),
                 ],
               ),
             ],
           ),
-          pw.SizedBox(height: 14),
+        ],
+      ),
+    ];
+  }
 
-          // Brand Footer
-          if (businessInfo.brandFooter != null)
-            pw.Center(
-              child: pw.Text(
-                businessInfo.brandFooter!,
-                style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
-              ),
-            ),
+  pw.Widget _buildA4Footer({
+    required pw.Context context,
+    required ReceiptBusinessInfo businessInfo,
+  }) {
+    return pw.Container(
+      margin: const pw.EdgeInsets.only(top: 8),
+      padding: const pw.EdgeInsets.only(top: 4),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(top: pw.BorderSide(color: PdfColors.grey300, width: 0.5)),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            businessInfo.footer ?? 'شكراً لتعاملكم معنا',
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+          ),
+          pw.Text(
+            businessInfo.brandFooter ?? 'برنامج يومية - Yomia POS',
+            style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
+          ),
+          pw.Text(
+            'صفحة ${context.pageNumber} من ${context.pagesCount}',
+            style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+          ),
         ],
       ),
     );

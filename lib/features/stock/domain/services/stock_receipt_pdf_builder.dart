@@ -19,10 +19,13 @@ class StockReceiptPdfBuilder {
   pw.Font get _boldFont => fontBold ?? font;
 
   static Future<StockReceiptPdfBuilder> create() async {
-    final fontData = await rootBundle.load('assets/fonts/Cairo-Regular.ttf');
-    final boldData = await rootBundle.load('assets/fonts/Cairo-Bold.ttf');
+    final fontData = await rootBundle.load('assets/fonts/Cairo.ttf');
     final font = pw.Font.ttf(fontData);
-    final fontBold = pw.Font.ttf(boldData);
+    pw.Font fontBold = font;
+    try {
+      final boldData = await rootBundle.load('assets/fonts/Tajawal-Bold.ttf');
+      fontBold = pw.Font.ttf(boldData);
+    } catch (_) {}
     return StockReceiptPdfBuilder(font: font, fontBold: fontBold);
   }
 

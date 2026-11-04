@@ -326,12 +326,7 @@ class InvoiceDetailSheet extends ConsumerWidget {
                           ),
                           icon: const Icon(Icons.print_outlined, size: 18),
                           label: const Text('إعادة طباعة (نسخة)'),
-                          onPressed: () {
-                            ref.read(receiptServiceProvider).printReceipt(
-                              details: details,
-                              isReprint: true,
-                            );
-                          },
+                          onPressed: () => _showPrintOptions(context, ref),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -346,13 +341,7 @@ class InvoiceDetailSheet extends ConsumerWidget {
                           ),
                           icon: const Icon(Icons.share_outlined, size: 18),
                           label: const Text('مشاركة PDF'),
-                          onPressed: () {
-                            ref.read(receiptServiceProvider).shareReceipt(
-                              details: details,
-                              layout: ReceiptLayout.thermal80mm,
-                              isReprint: true,
-                            );
-                          },
+                          onPressed: () => _showShareOptions(context, ref),
                         ),
                       ),
                     ],
@@ -478,6 +467,117 @@ class InvoiceDetailSheet extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+
+  void _showPrintOptions(BuildContext context, WidgetRef ref) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.print_outlined, color: BrandColors.primary),
+                title: const Text('طباعة نموذج A4 كامل', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('مناسب للطابعات العادية ومبيعات الجملة والشركات'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(receiptServiceProvider).printReceipt(
+                        details: details,
+                        layout: ReceiptLayout.a4,
+                        isReprint: true,
+                      );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: const Text('طباعة إيصال حراري (80 مم)'),
+                subtitle: const Text('مناسب لطابعات الكاشير ورول الفواتير السريع'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(receiptServiceProvider).printReceipt(
+                        details: details,
+                        layout: ReceiptLayout.thermal80mm,
+                        isReprint: true,
+                      );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showShareOptions(BuildContext context, WidgetRef ref) {
+    final customerPhone = details.customer?.phone;
+
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined, color: BrandColors.primary),
+                title: const Text('مشاركة ملف A4 PDF (واتساب / تطبيقات)', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('كشف فاتورة كامل متعدد الصفحات للمراجعة والأرشفة'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(receiptServiceProvider).shareReceipt(
+                        details: details,
+                        layout: ReceiptLayout.a4,
+                        isReprint: true,
+                      );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.receipt_outlined),
+                title: const Text('مشاركة إيصال حراري 80 مم'),
+                subtitle: const Text('صورة إيصال كاشير سريع'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ref.read(receiptServiceProvider).shareReceipt(
+                        details: details,
+                        layout: ReceiptLayout.thermal80mm,
+                        isReprint: true,
+                      );
+                },
+              ),
+              if (customerPhone != null && customerPhone.trim().isNotEmpty) ...[
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.chat_bubble_outline, color: BrandColors.brandGreen),
+                  title: const Text('إرسال ملخص الفاتورة على واتساب العميل'),
+                  subtitle: Text(customerPhone),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    final receiptService = ref.read(receiptServiceProvider);
+                    final message = receiptService.buildWhatsAppMessage(details: details);
+                    receiptService.sendWhatsAppMessage(
+                      phone: customerPhone,
+                      message: message,
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
