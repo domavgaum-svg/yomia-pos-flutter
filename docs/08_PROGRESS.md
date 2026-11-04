@@ -162,8 +162,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.7 | 2026-11-04 | 338d9de | Wholesale reports with customer sales, product profitability, supplier receipts, and CSV/PDF export; 9 tests green (580 total) |
 | 8.8 | 2026-11-04 | 06f4619 | QA-Wholesale walkthrough passed on devices (Infinix X6870 & Samsung A22), USER_GUIDE_AR.md wholesale section completed, signed release APK v0.2.0+2009 built, tagged v0.2.0-pilot2, 580/580 tests green |
 | 8.9 | 2026-11-04 | 06f4619 | Pilot 2 feedback triage (no entries in docs/10_PILOT_FEEDBACK.md — skipped per docs/11 §4) |
-| 9.1 | 2026-11-04 | e6f710a | Windows desktop platform initialized (windows/ runner & CMake), desktop barcode adaptation (USB / keyboard wedge), SQLite %APPDATA% path, A4 printing spooler, docs/WINDOWS_GUIDE_AR.md |
-| 9.2 | 2026-11-04 | e6f710a | Phone → PC data move verified via SQLite backup/restore roundtrip tests (F9), Arabic step-by-step user guide in docs/WINDOWS_GUIDE_AR.md |
+| 9.1 | 2026-11-04 | 186d41a | Windows desktop platform initialized (windows/ runner & CMake), desktop barcode adaptation (USB / keyboard wedge), SQLite %APPDATA% path, A4 printing spooler, docs/WINDOWS_GUIDE_AR.md |
+| 9.2 | 2026-11-04 | 186d41a | Phone → PC data move verified via SQLite backup/restore roundtrip tests (F9), Arabic step-by-step user guide in docs/WINDOWS_GUIDE_AR.md |
 
 ## Tool inventory (fill at step 0.1)
 
