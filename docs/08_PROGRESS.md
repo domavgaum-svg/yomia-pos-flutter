@@ -159,7 +159,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.4 | 2026-11-04 | 8fb7f7a | Suppliers CRUD & S15 screen, Goods receipts S10 with package multiplier conversion, atomic stock_movements purchase, last-cost policy & cost_change audit, purchase return, A4/80mm PDF export, 18 tests green |
 | 8.5 | 2026-11-04 | 32f85f7 | Warehouse screens (S9): running stock movement ledger with historical balance, category valuation breakdown sheet with interactive filter, UTF-8 BOM CSV & multi-page A4 PDF export with Cairo font, 42 tests green |
 | 8.6 | 2026-11-04 | 0c7a42e | A4 wholesale invoice template polish: multi-page automatic pagination (pw.MultiPage), running header on page 2+, customer details & tax/CR numbers, previous/new balance ledger breakdown with credit add, signatures block, and direct WhatsApp customer message integration, 119 tests green |
-| 8.7 | 2026-11-04 | 07f8c12 | Wholesale reports with customer sales, product profitability, supplier receipts, and CSV/PDF export; 9 tests green (580 total) |
+| 8.7 | 2026-11-04 | 338d9de | Wholesale reports with customer sales, product profitability, supplier receipts, and CSV/PDF export; 9 tests green (580 total) |
 
 ## Tool inventory (fill at step 0.1)
 
