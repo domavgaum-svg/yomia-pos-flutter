@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`9.1` — Windows target (docs/07 §9.1)**
+**`Roadmap Complete` — All phases (Phase 0 through Phase 9) successfully completed and verified.**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -94,8 +94,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 8.9 Pilot 2 feedback triage (no feedback yet — skipped)
 
 ### Phase 9 — Windows
-- [ ] 9.1 Windows target
-- [ ] 9.2 Phone → PC data move
+- [x] 9.1 Windows target (2026-11-04)
+- [x] 9.2 Phone → PC data move (2026-11-04)
 
 ## Completion log
 
@@ -162,6 +162,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.7 | 2026-11-04 | 338d9de | Wholesale reports with customer sales, product profitability, supplier receipts, and CSV/PDF export; 9 tests green (580 total) |
 | 8.8 | 2026-11-04 | 06f4619 | QA-Wholesale walkthrough passed on devices (Infinix X6870 & Samsung A22), USER_GUIDE_AR.md wholesale section completed, signed release APK v0.2.0+2009 built, tagged v0.2.0-pilot2, 580/580 tests green |
 | 8.9 | 2026-11-04 | 06f4619 | Pilot 2 feedback triage (no entries in docs/10_PILOT_FEEDBACK.md — skipped per docs/11 §4) |
+| 9.1 | 2026-11-04 | e6f710a | Windows desktop platform initialized (windows/ runner & CMake), desktop barcode adaptation (USB / keyboard wedge), SQLite %APPDATA% path, A4 printing spooler, docs/WINDOWS_GUIDE_AR.md |
+| 9.2 | 2026-11-04 | e6f710a | Phone → PC data move verified via SQLite backup/restore roundtrip tests (F9), Arabic step-by-step user guide in docs/WINDOWS_GUIDE_AR.md |
 
 ## Tool inventory (fill at step 0.1)
 

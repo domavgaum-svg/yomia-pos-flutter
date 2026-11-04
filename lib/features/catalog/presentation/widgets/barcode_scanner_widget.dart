@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,44 @@ class BarcodeScannerWidget extends ConsumerStatefulWidget {
 
   /// Opens a camera scanner dialog and returns the first scanned barcode.
   static Future<String?> showScanner(BuildContext context, {String? title}) async {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      final controller = TextEditingController();
+      return showDialog<String>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          title: Text(title ?? 'مسح أو إدخال الباركود'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'امسح بالباركود اليدوي (USB) أو اكتب الرقم...',
+              prefixIcon: Icon(Icons.qr_code),
+            ),
+            onSubmitted: (val) {
+              if (val.trim().isNotEmpty) {
+                Navigator.of(dialogCtx).pop(val.trim());
+              }
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final val = controller.text.trim();
+                if (val.isNotEmpty) {
+                  Navigator.of(dialogCtx).pop(val);
+                }
+              },
+              child: const Text('تأكيد'),
+            ),
+          ],
+        ),
+      );
+    }
+
     try {
       final container = ProviderScope.containerOf(context, listen: false);
       final wasExpanded = container.read(saleCameraExpandedProvider);
@@ -130,24 +169,26 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
   @override
   void initState() {
     super.initState();
-    if (widget.controller != null) {
-      _controller = widget.controller!;
-    } else {
-      _ownsController = true;
-      _controller = MobileScannerController(
-        autoStart: true,
-        detectionSpeed: DetectionSpeed.normal,
-        detectionTimeoutMs: 200,
-        facing: CameraFacing.back,
-        formats: const [
-          BarcodeFormat.ean13,
-          BarcodeFormat.ean8,
-          BarcodeFormat.code128,
-          BarcodeFormat.qrCode,
-          BarcodeFormat.upcA,
-          BarcodeFormat.upcE,
-        ],
-      );
+    if (defaultTargetPlatform != TargetPlatform.windows) {
+      if (widget.controller != null) {
+        _controller = widget.controller!;
+      } else {
+        _ownsController = true;
+        _controller = MobileScannerController(
+          autoStart: true,
+          detectionSpeed: DetectionSpeed.normal,
+          detectionTimeoutMs: 200,
+          facing: CameraFacing.back,
+          formats: const [
+            BarcodeFormat.ean13,
+            BarcodeFormat.ean8,
+            BarcodeFormat.code128,
+            BarcodeFormat.qrCode,
+            BarcodeFormat.upcA,
+            BarcodeFormat.upcE,
+          ],
+        );
+      }
     }
 
     _animController = AnimationController(
@@ -163,7 +204,7 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
   @override
   void dispose() {
     _animController.dispose();
-    if (_ownsController) {
+    if (_ownsController && defaultTargetPlatform != TargetPlatform.windows) {
       _controller.dispose();
     }
     super.dispose();
@@ -407,6 +448,36 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
 
   @override
   Widget build(BuildContext context) {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      return Container(
+        decoration: BoxDecoration(
+          color: BrandColors.paper,
+          borderRadius: BorderRadius.circular(BrandRadii.card),
+          border: Border.all(color: BrandColors.outlineVariant),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.qr_code_scanner, size: 36, color: BrandColors.primary),
+              SizedBox(height: 8),
+              Text(
+                'المسح بالباركود اليدوي (USB)',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+              ),
+              SizedBox(height: 4),
+              Text(
+                'وجه القارئ نحو السلعة وسيقوم التطبيق بالتعرف عليها فوراً',
+                style: TextStyle(fontSize: 12, color: BrandColors.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(BrandRadii.card),
       child: LayoutBuilder(
