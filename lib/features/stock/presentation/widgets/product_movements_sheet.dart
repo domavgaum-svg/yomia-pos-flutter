@@ -99,7 +99,8 @@ class ProductMovementsSheet extends ConsumerWidget {
                       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         const Text(
                           'الرصيد الحالي بالمخزن: ',
@@ -235,6 +236,28 @@ class ProductMovementsSheet extends ConsumerWidget {
                                     ),
                                   ],
                                 ),
+                                if (item.runningBalanceMilli != null) ...[
+                                  const SizedBox(height: 2),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      const Text(
+                                        'الرصيد بعد الحركة: ',
+                                        style: TextStyle(fontSize: 11, color: BrandColors.onSurfaceVariant),
+                                      ),
+                                      Text(
+                                        Qty(item.runningBalanceMilli!).format(unitName),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: item.runningBalanceMilli! < 0
+                                              ? BrandColors.error
+                                              : BrandColors.ink,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                                 const SizedBox(height: 4),
 
                                 // User & timestamp

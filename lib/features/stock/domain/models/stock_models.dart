@@ -79,16 +79,51 @@ class StockMovementWithDetails {
     required this.userName,
     required this.unitName,
     this.productName,
+    this.runningBalanceMilli,
   });
 
   final StockMovement movement;
   final String userName;
   final String unitName;
   final String? productName;
+  final int? runningBalanceMilli;
 
   StockMovementType get type => StockMovementType.fromValue(movement.type);
   Qty get qty => Qty(movement.qtyMilli);
   bool get isPositive => movement.qtyMilli > 0;
+
+  StockMovementWithDetails copyWith({
+    StockMovement? movement,
+    String? userName,
+    String? unitName,
+    String? productName,
+    int? runningBalanceMilli,
+  }) {
+    return StockMovementWithDetails(
+      movement: movement ?? this.movement,
+      userName: userName ?? this.userName,
+      unitName: unitName ?? this.unitName,
+      productName: productName ?? this.productName,
+      runningBalanceMilli: runningBalanceMilli ?? this.runningBalanceMilli,
+    );
+  }
+}
+
+/// Category stock valuation breakdown for Screen S9 and inventory analysis.
+class CategoryStockValuation {
+  const CategoryStockValuation({
+    required this.categoryId,
+    required this.categoryName,
+    required this.productsCount,
+    required this.totalStockMilli,
+    required this.totalValuationPiasters,
+  });
+
+  final int? categoryId;
+  final String categoryName;
+  final int productsCount;
+  final int totalStockMilli;
+  final int totalValuationPiasters;
 }
 
 /// High-level inventory KPI summary for Screen S9.
@@ -115,12 +150,14 @@ class StockItemDetail {
     required this.unit,
     required this.category,
     required this.stockMilli,
+    this.barcode,
   });
 
   final Product product;
   final Unit unit;
   final Category? category;
   final int stockMilli;
+  final String? barcode;
 
   bool get isTracked => product.trackStock;
   bool get isNegativeStock => stockMilli < 0;

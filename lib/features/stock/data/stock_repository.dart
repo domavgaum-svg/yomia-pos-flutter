@@ -76,7 +76,7 @@ class StockRepository {
     return (_db.select(_db.stockMovements)..where((s) => s.id.equals(movementId))).getSingle();
   }
 
-  /// Retrieves movement history for a product with author user and unit info.
+  /// Retrieves movement history for a product with author user, unit info, and running stock balance.
   Future<List<StockMovementWithDetails>> getMovementsForProduct(
     int productId, {
     int limit = 50,
@@ -89,29 +89,40 @@ class StockRepository {
     ])
       ..where(_db.stockMovements.productId.equals(productId))
       ..orderBy([
-        OrderingTerm.desc(_db.stockMovements.createdAt),
-        OrderingTerm.desc(_db.stockMovements.id),
-      ])
-      ..limit(limit, offset: offset);
+        OrderingTerm.asc(_db.stockMovements.createdAt),
+        OrderingTerm.asc(_db.stockMovements.id),
+      ]);
 
     final rows = await query.get();
 
-    return rows.map((row) {
+    int running = 0;
+    final list = <StockMovementWithDetails>[];
+    for (final row in rows) {
       final movement = row.readTable(_db.stockMovements);
       final product = row.readTable(_db.products);
       final unit = row.readTable(_db.units);
       final user = row.readTable(_db.users);
 
-      return StockMovementWithDetails(
-        movement: movement,
-        userName: user.name,
-        unitName: unit.name,
-        productName: product.name,
+      running += movement.qtyMilli;
+
+      list.add(
+        StockMovementWithDetails(
+          movement: movement,
+          userName: user.name,
+          unitName: unit.name,
+          productName: product.name,
+          runningBalanceMilli: running,
+        ),
       );
-    }).toList();
+    }
+
+    final reversed = list.reversed.toList();
+    if (offset >= reversed.length) return [];
+    final end = (offset + limit < reversed.length) ? offset + limit : reversed.length;
+    return reversed.sublist(offset, end);
   }
 
-  /// Streams movement history for a product.
+  /// Streams movement history for a product with running stock balance.
   Stream<List<StockMovementWithDetails>> watchMovementsForProduct(
     int productId, {
     int limit = 50,
@@ -123,25 +134,34 @@ class StockRepository {
     ])
       ..where(_db.stockMovements.productId.equals(productId))
       ..orderBy([
-        OrderingTerm.desc(_db.stockMovements.createdAt),
-        OrderingTerm.desc(_db.stockMovements.id),
-      ])
-      ..limit(limit);
+        OrderingTerm.asc(_db.stockMovements.createdAt),
+        OrderingTerm.asc(_db.stockMovements.id),
+      ]);
 
     return query.watch().map((rows) {
-      return rows.map((row) {
+      int running = 0;
+      final list = <StockMovementWithDetails>[];
+      for (final row in rows) {
         final movement = row.readTable(_db.stockMovements);
         final product = row.readTable(_db.products);
         final unit = row.readTable(_db.units);
         final user = row.readTable(_db.users);
 
-        return StockMovementWithDetails(
-          movement: movement,
-          userName: user.name,
-          unitName: unit.name,
-          productName: product.name,
+        running += movement.qtyMilli;
+
+        list.add(
+          StockMovementWithDetails(
+            movement: movement,
+            userName: user.name,
+            unitName: unit.name,
+            productName: product.name,
+            runningBalanceMilli: running,
+          ),
         );
-      }).toList();
+      }
+
+      final reversed = list.reversed.toList();
+      return reversed.take(limit).toList();
     });
   }
 
@@ -173,8 +193,12 @@ class StockRepository {
       );
     }
 
-    // Add expression for stock
+    const barcodeSubquery =
+        '(SELECT barcode FROM product_barcodes WHERE product_id = products.id ORDER BY is_primary DESC LIMIT 1)';
+
+    // Add expression for stock and barcode
     final stockExpr = const CustomExpression<int>(stockSubquery);
+    final barcodeExpr = const CustomExpression<String>(barcodeSubquery);
 
     switch (filter) {
       case StockOverviewFilter.all:
@@ -198,7 +222,7 @@ class StockRepository {
         break;
     }
 
-    query.addColumns([stockExpr]);
+    query.addColumns([stockExpr, barcodeExpr]);
     query.orderBy([OrderingTerm.asc(_db.products.name)]);
 
     final rows = await query.get();
@@ -208,12 +232,14 @@ class StockRepository {
       final unit = row.readTable(_db.units);
       final category = row.readTableOrNull(_db.categories);
       final stockMilli = row.read(stockExpr) ?? 0;
+      final barcode = row.read(barcodeExpr);
 
       return StockItemDetail(
         product: product,
         unit: unit,
         category: category,
         stockMilli: stockMilli,
+        barcode: barcode,
       );
     }).toList();
   }
@@ -245,7 +271,11 @@ class StockRepository {
       );
     }
 
+    const barcodeSubquery =
+        '(SELECT barcode FROM product_barcodes WHERE product_id = products.id ORDER BY is_primary DESC LIMIT 1)';
+
     final stockExpr = const CustomExpression<int>(stockSubquery);
+    final barcodeExpr = const CustomExpression<String>(barcodeSubquery);
 
     switch (filter) {
       case StockOverviewFilter.all:
@@ -269,7 +299,7 @@ class StockRepository {
         break;
     }
 
-    query.addColumns([stockExpr]);
+    query.addColumns([stockExpr, barcodeExpr]);
     query.orderBy([OrderingTerm.asc(_db.products.name)]);
 
     return query.watch().map((rows) {
@@ -278,12 +308,14 @@ class StockRepository {
         final unit = row.readTable(_db.units);
         final category = row.readTableOrNull(_db.categories);
         final stockMilli = row.read(stockExpr) ?? 0;
+        final barcode = row.read(barcodeExpr);
 
         return StockItemDetail(
           product: product,
           unit: unit,
           category: category,
           stockMilli: stockMilli,
+          barcode: barcode,
         );
       }).toList();
     });
@@ -401,6 +433,45 @@ class StockRepository {
         negativeStockCount: negativeStockCount,
         productsWithoutCostCount: productsWithoutCostCount,
       );
+    });
+  }
+
+  /// Watches stock valuation and quantities grouped by category.
+  Stream<List<CategoryStockValuation>> watchCategoryStockValuations() {
+    const rawSql = '''
+      SELECT 
+        c.id AS category_id,
+        COALESCE(c.name, 'بدون قسم') AS category_name,
+        COUNT(p.id) AS products_count,
+        COALESCE(SUM(sm.current_stock), 0) AS total_stock_milli,
+        COALESCE(SUM(CASE WHEN sm.current_stock > 0 AND p.cost_price > 0 THEN (sm.current_stock * p.cost_price) / 1000 ELSE 0 END), 0) AS total_valuation_piasters
+      FROM products p
+      LEFT JOIN categories c ON c.id = p.category_id
+      LEFT JOIN (
+        SELECT product_id, SUM(qty_milli) AS current_stock
+        FROM stock_movements
+        GROUP BY product_id
+      ) sm ON sm.product_id = p.id
+      WHERE p.is_active = 1 AND p.track_stock = 1
+      GROUP BY c.id, c.name
+      ORDER BY total_valuation_piasters DESC
+    ''';
+
+    final query = _db.customSelect(
+      rawSql,
+      readsFrom: {_db.products, _db.categories, _db.stockMovements},
+    );
+
+    return query.watch().map((rows) {
+      return rows.map((row) {
+        return CategoryStockValuation(
+          categoryId: row.readNullable<int>('category_id'),
+          categoryName: row.read<String>('category_name'),
+          productsCount: row.read<int>('products_count'),
+          totalStockMilli: row.read<int>('total_stock_milli'),
+          totalValuationPiasters: row.read<int>('total_valuation_piasters'),
+        );
+      }).toList();
     });
   }
 }

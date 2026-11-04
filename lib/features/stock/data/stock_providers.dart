@@ -79,3 +79,10 @@ final productCurrentStockStreamProvider =
   final stockService = ref.watch(stockServiceProvider);
   return stockService.watchCurrentStock(productId);
 });
+
+/// Streams category stock valuations breakdown for S9.
+final categoryStockValuationsStreamProvider =
+    StreamProvider<List<CategoryStockValuation>>((ref) {
+  final stockService = ref.watch(stockServiceProvider);
+  return stockService.watchCategoryStockValuations();
+});

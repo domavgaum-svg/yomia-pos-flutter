@@ -244,4 +244,9 @@ class StockService {
       filter: filter,
     );
   }
+
+  /// Streams stock valuation and quantities grouped by category.
+  Stream<List<CategoryStockValuation>> watchCategoryStockValuations() {
+    return _stockRepo.watchCategoryStockValuations();
+  }
 }

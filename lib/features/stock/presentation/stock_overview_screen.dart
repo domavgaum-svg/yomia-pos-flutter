@@ -15,8 +15,10 @@ import '../../catalog/data/catalog_providers.dart';
 import '../../catalog/presentation/widgets/barcode_scanner_widget.dart';
 import '../data/stock_providers.dart';
 import '../domain/models/stock_models.dart';
+import 'widgets/category_valuation_sheet.dart';
 import 'widgets/product_movements_sheet.dart';
 import 'widgets/stock_adjustment_sheet.dart';
+import 'widgets/stock_export_sheet.dart';
 
 class StockOverviewScreen extends ConsumerStatefulWidget {
   const StockOverviewScreen({super.key});
@@ -77,6 +79,15 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
         title: const Text('المخزن وحركة البضاعة'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.print_outlined),
+            tooltip: 'تصدير وطباعة كشف المخزن',
+            onPressed: () => StockExportSheet.show(
+              context,
+              filterParams: filterParams,
+              canViewValuation: canViewValuation,
+            ),
+          ),
+          IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             tooltip: 'مسح باركود بالـكاميرا',
             onPressed: _scanBarcodeWithCamera,
@@ -105,6 +116,10 @@ class _StockOverviewScreenState extends ConsumerState<StockOverviewScreen> {
               canViewValuation: canViewValuation,
               activeFilter: _activeFilter,
               onSelectFilter: (filter) => setState(() => _activeFilter = filter),
+              onOpenValuationBreakdown: () => CategoryValuationSheet.show(
+                context,
+                onSelectCategory: (catId) => setState(() => _selectedCategoryId = catId),
+              ),
             ),
           ),
 
@@ -287,12 +302,14 @@ class _StockSummaryCards extends StatelessWidget {
     required this.canViewValuation,
     required this.activeFilter,
     required this.onSelectFilter,
+    this.onOpenValuationBreakdown,
   });
 
   final StockOverviewSummary summary;
   final bool canViewValuation;
   final StockOverviewFilter activeFilter;
   final ValueChanged<StockOverviewFilter> onSelectFilter;
+  final VoidCallback? onOpenValuationBreakdown;
 
   @override
   Widget build(BuildContext context) {
@@ -304,36 +321,50 @@ class _StockSummaryCards extends StatelessWidget {
           // Total Valuation Card (if permitted) or Total items card
           Expanded(
             flex: 4,
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: BrandColors.card,
-                borderRadius: BorderRadius.circular(BrandRadii.card),
-                border: Border.all(color: BrandColors.outlineVariant),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    canViewValuation ? 'إجمالي قيمة المخزن' : 'المنتجات المتبعة',
-                    style: const TextStyle(fontSize: 11, color: BrandColors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 4),
-                  if (canViewValuation)
-                    MoneyText(
-                      piasters: summary.totalValuationPiasters,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: BrandColors.primary,
-                      ),
-                    )
-                  else
-                    Text(
-                      '${summary.totalTrackedProducts} صنف',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            child: InkWell(
+              onTap: canViewValuation ? onOpenValuationBreakdown : null,
+              borderRadius: BorderRadius.circular(BrandRadii.card),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: BrandColors.card,
+                  borderRadius: BorderRadius.circular(BrandRadii.card),
+                  border: Border.all(color: BrandColors.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            canViewValuation ? 'إجمالي قيمة المخزن' : 'المنتجات المتبعة',
+                            style: const TextStyle(fontSize: 11, color: BrandColors.onSurfaceVariant),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (canViewValuation)
+                          const Icon(Icons.chevron_left, size: 14, color: BrandColors.primary),
+                      ],
                     ),
-                ],
+                    const SizedBox(height: 4),
+                    if (canViewValuation)
+                      MoneyText(
+                        piasters: summary.totalValuationPiasters,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: BrandColors.primary,
+                        ),
+                      )
+                    else
+                      Text(
+                        '${summary.totalTrackedProducts} صنف',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
