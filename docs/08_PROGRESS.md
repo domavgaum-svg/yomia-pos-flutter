@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`8.5` — Warehouse screens (docs/07 §8.5 & docs/04 Screen S9)**
+**`8.6` — A4 invoice template & sharing polish (docs/07 §8.6 & docs/04 §11)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -87,7 +87,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 8.2 Product packages (2026-11-04, 4fbe6ea)
 - [x] 8.3 Wholesale invoice screen (2026-11-04, 4351a07)
 - [x] 8.4 Suppliers & goods receipts (2026-11-04, 8fb7f7a)
-- [ ] 8.5 Warehouse screens
+- [x] 8.5 Warehouse screens (2026-11-04, 32f85f7)
 - [ ] 8.6 A4 invoice template & sharing polish
 - [ ] 8.7 Wholesale reports
 - [ ] 8.8 Wholesale walkthrough & Release 2  ← **STOP point: user pilots at Client B**
@@ -157,6 +157,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.2 | 2026-11-04 | 4fbe6ea | Product packages CRUD, auto-derived prices with half-up rounding, factor stock conversion, cross-table barcode uniqueness, mixed cart lines, soft deactivation on delete, 18 tests green |
 | 8.3 | 2026-11-04 | 4351a07 | Wholesale invoice screen (S6): customer-first workflow, package picker, line unit price & discount editing with supervisor PIN, live previous & new balance projection, A4 PDF preview/print/share, 8 tests green |
 | 8.4 | 2026-11-04 | 8fb7f7a | Suppliers CRUD & S15 screen, Goods receipts S10 with package multiplier conversion, atomic stock_movements purchase, last-cost policy & cost_change audit, purchase return, A4/80mm PDF export, 18 tests green |
+| 8.5 | 2026-11-04 | 32f85f7 | Warehouse screens (S9): running stock movement ledger with historical balance, category valuation breakdown sheet with interactive filter, UTF-8 BOM CSV & multi-page A4 PDF export with Cairo font, 42 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
@@ -172,11 +173,15 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | mermaid | `readme`, `list_diagrams`, `get_diagram`, `get_diagram_examples` | ✅ Yes | Ready for diagrams |
 | tieline | `find_related`, `search_knowledge`, `query_stories`, `find_help`, `get_help_articles`, `get_path_criteria`, `get_asset_intent_context`, `get_acceptance_criterion_context`, `record_observation`, `set_observation_attribution`, `get_backlog_item`, `create_backlog_item`, `update_backlog_item`, `set_backlog_item_links`, `create_planning_story`, `update_planning_story`, `list_attribution_suggestions`, `review_semantic_suggestion`, `list_handoff_conflicts`, `trace_code_dependencies`, `analyze_code_blast_radius` | ✅ Yes | Ready for dependency & blast-radius analysis |
 | fetch | `fetch` | ✅ Yes | Ready for fetching web docs / pub.dev |
+| artemis | `mobile_run_task`, `mobile_get_device_state`, `mobile_diagnose`, `mobile_manage_task`, `mobile_inspect_trace` | ✅ Yes | Google Artemis MCP Server active with Gemini 3.8 Flash, live multi-device UI automation |
 
 ## Environment facts (fill at step 0.1)
 
 - Flutter / Dart versions: Flutter 3.47.7 (Channel stable) / Dart 3.13.5
-- Android SDK / device used for testing: SDK at `C:\Users\adham\AppData\Local\Android\Sdk` (API 36.1, build-tools 36.0.0), Test Device: Samsung Galaxy A22 (`SM-A225F`, Android 13 / One UI 5.1, Serial: `R58RC1C4HQW`)
+- Android SDK / devices used for testing: SDK at `C:\Users\adham\AppData\Local\Android\Sdk` (API 36.1, build-tools 36.0.0)
+  1. `147512555D003338`: Infinix X6870 (Android 16 / API 36, 1080x2436) — primary mobile device
+  2. `R58RC1C4HQW`: Samsung Galaxy A22 (`SM-A225F`, Android 13 / One UI 5.1, 720x1600) — pilot client device
+  3. `0123456789ABCDEF`: OPPO A37fw (Android 5.1.1 / API 22) — legacy compatibility testing
 - minSdk chosen: 24
 - App id / display name: `com.yomia.pos` / يومية (Yomia) — ADR-019
 - GitHub repo: kashir-pos (step 5.6.1)

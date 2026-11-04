@@ -204,3 +204,29 @@ Client B (wholesale) and Client A (retail) require tracking suppliers and record
 
 **Consequences:**
 Inventory replenishment and cost tracking are completely automated, reliable, auditable, and support both wholesale bulk packaging and direct retail units.
+
+---
+
+### ADR-025: Warehouse Screens, Running Stock Ledger, and Valuation Breakdown (Step 8.5)
+
+- **Date:** 2026-11-04
+- **Status:** Accepted
+
+**Context:**
+Client B operates a wholesale warehouse with thousands of cartons and high-velocity movements. They require:
+1. An accurate stock ledger for every product showing the running historical balance after each movement (الرصيد بعد الحركة).
+2. Category-level inventory valuation breakdown with percentage progress bars to pinpoint capital allocation.
+3. Export and print of warehouse inventory lists in A4 PDF format (with store headers, KPI cards, and zebra styling) and CSV format (with UTF-8 BOM `\uFEFF` for Excel Arabic compatibility).
+
+**Decisions:**
+1. **Running Stock Balance Computation:** Calculated running stock balances chronologically across all historical movements in `StockRepository.getMovementsForProduct`, attaching `runningBalanceMilli` to each `StockMovementWithDetails`.
+2. **Category Valuation Aggregation:** Implemented `StockRepository.watchCategoryStockValuations()` grouping products by category, summing positive stock multiplied by unit cost price (`stockMilli * costPrice / 1000`).
+3. **Category Valuation UI Sheet:** Created `CategoryValuationSheet` with interactive progress bars, allowing one-tap category filtering directly from the stock overview KPI card.
+4. **Export Service (`StockExportBuilder`):**
+   - Built multi-page A4 PDF export using Cairo Arabic font, RTL layout, store branding, KPI cards, zebra-striped table, and page numbering.
+   - Built CSV export prefixed with UTF-8 BOM (`\uFEFF`) and RFC-4180 escaping so Excel on Windows displays Arabic names and numbers cleanly without encoding corruption.
+5. **Permission Gating:** Restricted valuation visibility to authorized roles (`canViewValuation`), hiding cost prices and valuation cards for standard cashiers.
+
+**Consequences:**
+Wholesale inventory auditing, physical warehouse counts, and stock ledger tracking are transparent, printable, exportable, and compliant with all Golden Rules.
+
