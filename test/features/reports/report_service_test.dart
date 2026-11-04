@@ -522,5 +522,104 @@ void main() {
       expect(top.first.productName, 'منتج ب'); // 250.00 EGP
       expect(top.first.revenue.piasters, 25000);
     });
+
+    test('getExceptionsReport captures voided, returned, discounted invoices and shift cash discrepancies', () async {
+      await seedF6Invoices();
+
+      // 1. Add a voided invoice
+      final voidedInvId = await db.into(db.invoices).insert(
+            InvoicesCompanion.insert(
+              uuid: 'inv-voided-1',
+              number: 'INV-VOID-001',
+              type: 'sale',
+              shiftId: shiftId,
+              userId: cashierId,
+              status: const drift.Value('voided'),
+              subtotal: 10000,
+              total: 10000,
+              paidAmount: 10000,
+              creditAmount: 0,
+              createdAt: clock.now(),
+              voidedAt: drift.Value(clock.now()),
+              voidedBy: drift.Value(ownerId),
+              voidReason: const drift.Value('خطأ في إدخال الصنف بالخطأ'),
+            ),
+          );
+
+      // 2. Add a return invoice
+      await db.into(db.invoices).insert(
+            InvoicesCompanion.insert(
+              uuid: 'inv-ret-1',
+              number: 'RET-001',
+              type: 'return',
+              originalInvoiceId: drift.Value(voidedInvId),
+              shiftId: shiftId,
+              userId: cashierId,
+              subtotal: 3000,
+              total: 3000,
+              paidAmount: 3000,
+              creditAmount: 0,
+              createdAt: clock.now(),
+              note: const drift.Value('علبة معيبة'),
+            ),
+          );
+
+      // 3. Add a discounted invoice
+      await db.into(db.invoices).insert(
+            InvoicesCompanion.insert(
+              uuid: 'inv-disc-1',
+              number: 'INV-DISC-001',
+              type: 'sale',
+              shiftId: shiftId,
+              userId: cashierId,
+              subtotal: 5000,
+              discountAmount: const drift.Value(1000),
+              total: 4000,
+              paidAmount: 4000,
+              creditAmount: 0,
+              createdAt: clock.now(),
+            ),
+          );
+
+      // 4. Add a closed shift with discrepancy
+      await db.into(db.shifts).insert(
+            ShiftsCompanion.insert(
+              uuid: 'shift-diff-1',
+              deviceId: 'dev-1',
+              openedBy: cashierId,
+              closedBy: drift.Value(ownerId),
+              openedAt: clock.now().subtract(const Duration(hours: 8)),
+              closedAt: drift.Value(clock.now().subtract(const Duration(hours: 1))),
+              openingCash: 50000,
+              expectedCash: const drift.Value(85000),
+              countedCash: const drift.Value(80000),
+              difference: const drift.Value(-5000),
+              status: 'closed',
+            ),
+          );
+
+      final report = await reportRepo.getExceptionsReport();
+
+      expect(report.voidedInvoices.length, 2);
+      expect(report.voidedInvoices.any((v) => v.number == 'INV-VOID-001'), isTrue);
+      final testVoided = report.voidedInvoices.firstWhere((v) => v.number == 'INV-VOID-001');
+      expect(testVoided.voidReason, 'خطأ في إدخال الصنف بالخطأ');
+      expect(testVoided.voidedByName, 'أحمد المالك');
+
+      expect(report.returnedInvoices.length, 2);
+      expect(report.returnedInvoices.any((r) => r.number == 'RET-001'), isTrue);
+      expect(report.returnedInvoices.firstWhere((r) => r.number == 'RET-001').originalNumber, 'INV-VOID-001');
+      expect(report.returnedInvoices.firstWhere((r) => r.number == 'RET-001').totalRefund.piasters, 3000);
+
+      expect(report.discountedInvoices.length, 1);
+      expect(report.discountedInvoices.first.number, 'INV-DISC-001');
+      expect(report.discountedInvoices.first.discountAmount.piasters, 1000);
+      expect(report.discountedInvoices.first.discountPercent, 20.0);
+
+      expect(report.shiftsWithDifference.length, 1);
+      expect(report.shiftsWithDifference.first.difference.piasters, -5000);
+      expect(report.shiftsWithDifference.first.isShortage, isTrue);
+      expect(report.totalExceptionsCount, 6);
+    });
   });
 }

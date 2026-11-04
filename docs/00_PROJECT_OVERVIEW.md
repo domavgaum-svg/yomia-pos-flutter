@@ -118,7 +118,7 @@ Rules:
 
 ## 7. Non-functional requirements
 
-- **Platforms:** Android first (min API 24 unless a required package demands higher — log it), Windows later.
+- **Platforms:** Android first (Minimum version: Android 6.0 Marshmallow / API 23; minSdk = 23; Android 5.1/API 22 and earlier are strictly unsupported due to modern Flutter engine DT_GNU_HASH linker requirements), Windows later.
 - **Performance targets** (mid-range Android phone): cold start ≤ 3 s · add scanned item to cart ≤ 150 ms ·
   product search results ≤ 200 ms with 10,000 products · dashboard ≤ 1 s with 100,000 invoices.
 - **Data volume:** 10k products, 100k invoices, 500k invoice items, 1M stock movements must work.

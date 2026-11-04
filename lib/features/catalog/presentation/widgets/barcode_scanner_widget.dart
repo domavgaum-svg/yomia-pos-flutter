@@ -91,7 +91,7 @@ class BarcodeScannerWidget extends ConsumerStatefulWidget {
       final wasExpanded = container.read(saleCameraExpandedProvider);
       if (wasExpanded) {
         container.read(saleCameraExpandedProvider.notifier).setExpanded(false);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await Future<void>.delayed(const Duration(milliseconds: 650));
       }
     } catch (_) {}
 
@@ -159,6 +159,7 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
     with SingleTickerProviderStateMixin {
   late final MobileScannerController _controller;
   bool _ownsController = false;
+  int _autoRetryCount = 0;
 
   String? _lastScannedBarcode;
   DateTime? _lastScannedTime;
@@ -300,6 +301,32 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
       return _buildPermissionDenied(context);
     }
 
+    if (_autoRetryCount < 2 &&
+        (error.errorCode == MobileScannerErrorCode.controllerUninitialized ||
+            error.errorCode == MobileScannerErrorCode.genericError)) {
+      _autoRetryCount++;
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (mounted) _controller.start();
+      });
+      return Container(
+        color: Colors.black87,
+        padding: const EdgeInsets.all(24),
+        child: const Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: BrandColors.primary),
+              SizedBox(height: 16),
+              Text(
+                'جاري تهيئة الكاميرا والاتصال بالحساس...',
+                style: TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
       color: Colors.black87,
       padding: const EdgeInsets.all(24),
@@ -323,7 +350,10 @@ class _BarcodeScannerWidgetState extends ConsumerState<BarcodeScannerWidget>
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () => _controller.start(),
+              onPressed: () {
+                _autoRetryCount = 0;
+                _controller.start();
+              },
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('إعادة المحاولة'),
             ),

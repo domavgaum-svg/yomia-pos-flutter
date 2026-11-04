@@ -359,6 +359,8 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen>
             ElevatedButton(
               onPressed: () {
                 Navigator.of(ctx).pop();
+                ref.invalidate(returnsStreamProvider);
+                ref.invalidate(recentSalesStreamProvider);
                 if (widget.initialInvoice != null && Navigator.of(context).canPop()) {
                   context.pop();
                 } else {
@@ -369,7 +371,6 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen>
                     _restockMap.clear();
                   });
                   _tabController.animateTo(0);
-                  ref.invalidate(returnsStreamProvider);
                 }
               },
               child: const Text('تم والعودة'),
@@ -789,16 +790,44 @@ class _ReturnsScreenState extends ConsumerState<ReturnsScreen>
                         fontWeight: FontWeight.bold,
                       ),
                       const SizedBox(height: 4),
-                      FilledButton.tonal(
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          visualDensity: VisualDensity.compact,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                        ),
-                        onPressed: () => _selectInvoice(sale),
-                        child: const Text('إرجاع', style: TextStyle(fontSize: 11)),
+                      FutureBuilder<List<ReturnableLine>>(
+                        future: ref.read(invoiceRepositoryProvider).getReturnableLines(sale.invoice.id),
+                        builder: (context, snap) {
+                          final lines = snap.data;
+                          final isFullyReturned = lines != null &&
+                              lines.isNotEmpty &&
+                              lines.every((l) => l.remainingQtyMilli <= 0);
+
+                          if (isFullyReturned) {
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'مسترجعة بالكامل',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.grey.shade700,
+                                ),
+                              ),
+                            );
+                          }
+
+                          return FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            onPressed: () => _selectInvoice(sale),
+                            child: const Text('إرجاع', style: TextStyle(fontSize: 11)),
+                          );
+                        },
                       ),
                     ],
                   ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/money/money.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../customers/data/customer_providers.dart';
 import '../../../customers/domain/models/customer_models.dart';
 import '../../../customers/presentation/widgets/customer_quick_create_sheet.dart';
@@ -22,10 +23,9 @@ class CheckoutCustomerPicker extends ConsumerWidget {
   final Money requestedCredit;
 
   void _openCustomerSelector(BuildContext context) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      fullHeight: true,
       builder: (_) => _CustomerSelectionSheet(
         selectedCustomer: selectedCustomer,
         onSelected: (customer) {
@@ -287,28 +287,10 @@ class _CustomerSelectionSheetState extends ConsumerState<_CustomerSelectionSheet
   Widget build(BuildContext context) {
     final customersAsync = ref.watch(customersStreamProvider);
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.75,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      decoration: const BoxDecoration(
-        color: BrandColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.card)),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(
         children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: BrandColors.outlineVariant,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
           // Header
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

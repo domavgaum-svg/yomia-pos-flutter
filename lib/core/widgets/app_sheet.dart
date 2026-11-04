@@ -84,44 +84,50 @@ class AppSheetContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewInsets = MediaQuery.viewInsetsOf(context);
 
-    return Material(
-      color: backgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: viewInsets.bottom),
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: viewInsets.bottom),
+      child: Material(
+        color: backgroundColor,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: maxHeight,
             ),
-            child: Column(
-              mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (enableDrag)
-                  Center(
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(vertical: 8),
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: BrandColors.outlineVariant,
-                        borderRadius: BorderRadius.circular(2),
+            child: MediaQuery.removeViewInsets(
+              context: context,
+              removeBottom: true,
+              child: Column(
+                mainAxisSize: fullHeight ? MainAxisSize.max : MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (enableDrag)
+                    Center(
+                      child: Container(
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: BrandColors.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                if (fullHeight)
-                  Expanded(child: child)
-                else
-                  Flexible(
-                    fit: FlexFit.loose,
-                    child: child,
-                  ),
-              ],
+                  if (fullHeight)
+                    Expanded(child: child)
+                  else
+                    Flexible(
+                      fit: FlexFit.loose,
+                      child: child,
+                    ),
+                ],
+              ),
             ),
           ),
         ),

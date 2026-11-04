@@ -13,6 +13,7 @@ import '../../../core/auth/role.dart';
 import '../../../core/money/money.dart';
 import '../../../core/quantity/qty.dart';
 import '../../../core/settings/settings_providers.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../data/report_providers.dart';
 import '../domain/models/report_models.dart';
 import '../domain/models/wholesale_report_models.dart';
@@ -804,11 +805,8 @@ class _WholesaleReportsScreenState extends ConsumerState<WholesaleReportsScreen>
   // ===========================================================================
 
   void _showExportSheet(BuildContext context, WholesaleReportsData data, bool canViewCosts) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (bottomSheetContext) {
         return SafeArea(
           child: Padding(

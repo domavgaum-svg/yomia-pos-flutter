@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:cryptography/cryptography.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
@@ -37,8 +40,101 @@ class BackupService {
     0x6F, 0x72, 0x6D, 0x61, 0x74, 0x20, 0x33, 0x00,
   ];
 
+  /// 4-byte magic header for encrypted Yomia backup files: 'YOMB'
+  static const List<int> encryptedHeaderMagic = [0x59, 0x4F, 0x4D, 0x42];
+
+  /// Checks if [bytes] start with the magic signature for encrypted backups ('YOMB').
+  static bool isEncryptedBackupBytes(List<int> bytes) {
+    if (bytes.length < 4) return false;
+    for (int i = 0; i < 4; i++) {
+      if (bytes[i] != encryptedHeaderMagic[i]) return false;
+    }
+    return true;
+  }
+
+  /// Encrypts raw database bytes using AES-256-GCM with a PBKDF2-derived key from [password].
+  Future<Uint8List> encryptDatabaseBytes(Uint8List plainBytes, String password) async {
+    final rnd = math.Random.secure();
+    final salt = Uint8List.fromList(List<int>.generate(16, (_) => rnd.nextInt(256)));
+
+    final pbkdf2 = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: 50000,
+      bits: 256,
+    );
+    final secretKey = await pbkdf2.deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+
+    final algorithm = AesGcm.with256bits();
+    final nonce = algorithm.newNonce();
+    final secretBox = await algorithm.encrypt(
+      plainBytes,
+      secretKey: secretKey,
+      nonce: nonce,
+    );
+
+    final builder = BytesBuilder();
+    builder.add(encryptedHeaderMagic); // 4 bytes: 'YOMB'
+    builder.addByte(1); // 1 byte version: 1
+    builder.add(salt); // 16 bytes: PBKDF2 salt
+    builder.add(nonce); // 12 bytes: AES-GCM nonce
+    builder.add(secretBox.mac.bytes); // 16 bytes: GCM authentication tag
+    builder.add(secretBox.cipherText); // encrypted database bytes
+    return builder.toBytes();
+  }
+
+  /// Decrypts encrypted backup bytes using AES-256-GCM and verifies authenticity.
+  Future<Uint8List> decryptDatabaseBytes(Uint8List encryptedBytes, String password) async {
+    if (!isEncryptedBackupBytes(encryptedBytes)) {
+      throw const CorruptedBackupException('الملف ليس نسخة احتياطية مشفرة صالحة');
+    }
+    if (encryptedBytes.length < 4 + 1 + 16 + 12 + 16) {
+      throw const CorruptedBackupException('الملف المشفر تالف أو غير مكتمل');
+    }
+
+    final version = encryptedBytes[4];
+    if (version != 1) {
+      throw const CorruptedBackupException('إصدار تشفير غير مدعوم');
+    }
+
+    final salt = encryptedBytes.sublist(5, 21);
+    final nonce = encryptedBytes.sublist(21, 33);
+    final macBytes = encryptedBytes.sublist(33, 49);
+    final cipherText = encryptedBytes.sublist(49);
+
+    final pbkdf2 = Pbkdf2(
+      macAlgorithm: Hmac.sha256(),
+      iterations: 50000,
+      bits: 256,
+    );
+    final secretKey = await pbkdf2.deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+
+    final algorithm = AesGcm.with256bits();
+    final secretBox = SecretBox(
+      cipherText,
+      nonce: nonce,
+      mac: Mac(macBytes),
+    );
+
+    try {
+      final decrypted = await algorithm.decrypt(
+        secretBox,
+        secretKey: secretKey,
+      );
+      return Uint8List.fromList(decrypted);
+    } catch (_) {
+      throw const IncorrectBackupPasswordException();
+    }
+  }
+
   /// Creates a consistent backup copy using SQLite's `VACUUM INTO`.
-  Future<File> createBackup({bool isAuto = false}) async {
+  /// If [password] is provided, the backup is encrypted with AES-256-GCM and saved with `.yomiabak` extension.
+  Future<File> createBackup({bool isAuto = false, String? password}) async {
     if (!await backupDirectory.exists()) {
       await backupDirectory.create(recursive: true);
     }
@@ -84,6 +180,22 @@ class BackupService {
       throw const CorruptedBackupException('الملف المنشأ غير صالح أو تالف');
     }
 
+    File finalResultFile = backupFile;
+
+    // Encrypt with AES-GCM if password provided
+    if (password != null && password.trim().isNotEmpty) {
+      final plainBytes = await backupFile.readAsBytes();
+      final encryptedBytes = await encryptDatabaseBytes(plainBytes, password.trim());
+
+      final encryptedPath = finalPath.replaceAll(RegExp(r'\.db$'), '.yomiabak');
+      final encryptedFile = File(encryptedPath);
+      await encryptedFile.writeAsBytes(encryptedBytes, flush: true);
+
+      // Clean up plain vacuum file
+      await backupFile.delete();
+      finalResultFile = encryptedFile;
+    }
+
     // Record last backup timestamp
     await settingsRepo.setString(SettingsKeys.lastBackupAt, now.toIso8601String());
 
@@ -95,13 +207,14 @@ class BackupService {
       action: isAuto ? 'backup.auto_create' : 'backup.create',
       entity: 'backup',
       details: {
-        'fileName': fileName,
-        'sizeBytes': await backupFile.length(),
+        'fileName': p.basename(finalResultFile.path),
+        'sizeBytes': await finalResultFile.length(),
         'isAuto': isAuto,
+        'isEncrypted': password != null && password.trim().isNotEmpty,
       },
     );
 
-    return backupFile;
+    return finalResultFile;
   }
 
   /// Lists all local backup files in the backup directory, newest first.
@@ -112,10 +225,11 @@ class BackupService {
     final backupFiles = <BackupFileInfo>[];
 
     for (final entity in entities) {
-      if (entity is File && entity.path.endsWith('.db')) {
+      if (entity is File && (entity.path.endsWith('.db') || entity.path.endsWith('.yomiabak'))) {
         final stat = await entity.stat();
         final name = p.basename(entity.path);
         final isAuto = name.contains('_auto_');
+        final isEncrypted = entity.path.endsWith('.yomiabak');
         backupFiles.add(
           BackupFileInfo(
             file: entity,
@@ -123,6 +237,7 @@ class BackupService {
             sizeBytes: stat.size,
             createdAt: stat.modified,
             isAuto: isAuto,
+            isEncrypted: isEncrypted,
           ),
         );
       }
@@ -165,30 +280,51 @@ class BackupService {
   }
 
   /// Validates and inspects an external or existing backup file before restoring.
-  Future<BackupValidationSummary> inspectBackupFile(File file) async {
+  /// If the backup is encrypted, [password] must be provided to decrypt and inspect.
+  Future<BackupValidationSummary> inspectBackupFile(File file, {String? password}) async {
     if (!await file.exists()) {
       throw const InvalidBackupFileException('الملف غير موجود');
     }
 
     final length = await file.length();
-    if (length < 512) {
+    if (length < 64) {
       throw const InvalidBackupFileException('الملف تالف أو فارغ (حجمه غير كافٍ)');
     }
 
-    // Verify 16-byte SQLite header
+    // Read initial 16 bytes to check whether it's plain SQLite or encrypted YOMB
     final headerBytes = await file.openRead(0, 16).first;
     if (headerBytes.length < 16) {
       throw const InvalidBackupFileException('الملف تالف أو غير صالح');
     }
-    for (int i = 0; i < 16; i++) {
-      if (headerBytes[i] != sqliteHeaderBytes[i]) {
-        throw const InvalidBackupFileException('الملف المحدد ليس قاعدة بيانات صالحة');
+
+    final isEncrypted = isEncryptedBackupBytes(headerBytes);
+    File effectiveDbFile = file;
+    File? tempDecryptedFile;
+
+    if (isEncrypted) {
+      if (password == null || password.trim().isEmpty) {
+        throw const PasswordRequiredForBackupException();
+      }
+      final encryptedBytes = await file.readAsBytes();
+      final plainBytes = await decryptDatabaseBytes(encryptedBytes, password.trim());
+
+      final tempDir = Directory(p.join(backupDirectory.path, 'temp_inspect'));
+      if (!await tempDir.exists()) await tempDir.create(recursive: true);
+      tempDecryptedFile = File(p.join(tempDir.path, 'decrypted_${DateTime.now().millisecondsSinceEpoch}.db'));
+      await tempDecryptedFile.writeAsBytes(plainBytes, flush: true);
+      effectiveDbFile = tempDecryptedFile;
+    } else {
+      // Verify 16-byte SQLite header
+      for (int i = 0; i < 16; i++) {
+        if (headerBytes[i] != sqliteHeaderBytes[i]) {
+          throw const InvalidBackupFileException('الملف المحدد ليس قاعدة بيانات صالحة');
+        }
       }
     }
 
     sqlite.Database? sqliteDb;
     try {
-      sqliteDb = sqlite.sqlite3.open(file.path, mode: sqlite.OpenMode.readOnly);
+      sqliteDb = sqlite.sqlite3.open(effectiveDbFile.path, mode: sqlite.OpenMode.readOnly);
 
       // 1. Integrity check
       final integrityResult = sqliteDb.select('PRAGMA integrity_check;');
@@ -270,22 +406,24 @@ class BackupService {
         lastInvoiceDate: lastInvoiceDate,
         schemaVersion: userVersion,
         isValid: true,
+        isEncrypted: isEncrypted,
       );
     } finally {
       sqliteDb?.close();
+      if (tempDecryptedFile != null && await tempDecryptedFile.exists()) {
+        await tempDecryptedFile.delete().catchError((_) => tempDecryptedFile!);
+      }
     }
   }
 
   /// Restores a backup file over the target live database.
-  ///
-  /// Requires owner role and exact confirmation word `'استرجاع'`.
-  /// Performs pre-restore backup copy using `VACUUM INTO`, file replacement,
-  /// and writes an audit record `'backup.restore'`.
+  /// If the backup is encrypted, [password] must be provided.
   Future<BackupValidationSummary> restoreBackup({
     required File backupFile,
     required UserRole userRole,
     required String confirmationWord,
     File? destinationDbFile,
+    String? password,
   }) async {
     // 1. Role check: owner only
     if (userRole != UserRole.owner) {
@@ -300,8 +438,8 @@ class BackupService {
       throw const BackupConfirmationException();
     }
 
-    // 3. Inspect backup file thoroughly
-    final summary = await inspectBackupFile(backupFile);
+    // 3. Inspect backup file thoroughly (handling decryption if encrypted)
+    final summary = await inspectBackupFile(backupFile, password: password);
 
     final targetFile = destinationDbFile ?? liveDbFile;
     if (targetFile == null) {
@@ -310,7 +448,7 @@ class BackupService {
 
     String? preRestoreSafetyFileName;
 
-    // 4. Pre-restore safety copy with VACUUM INTO (not File.copy, capturing WAL data)
+    // 4. Pre-restore safety copy with VACUUM INTO (capturing WAL data)
     if (await targetFile.exists()) {
       final now = clock.now();
       final tsStr = DateFormat('yyyyMMdd_HHmmss').format(now);
@@ -340,40 +478,58 @@ class BackupService {
       }
     }
 
-    // 5. Close database connections before replacing file
-    await db.close();
+    // 5. If backup is encrypted, decrypt into a staging file
+    File stagingFile = backupFile;
+    File? tempStagingFile;
+    if (summary.isEncrypted) {
+      final encryptedBytes = await backupFile.readAsBytes();
+      final plainBytes = await decryptDatabaseBytes(encryptedBytes, password!.trim());
+      final tempDir = Directory(p.join(backupDirectory.path, 'temp_restore'));
+      if (!await tempDir.exists()) await tempDir.create(recursive: true);
+      tempStagingFile = File(p.join(tempDir.path, 'staging_${DateTime.now().millisecondsSinceEpoch}.db'));
+      await tempStagingFile.writeAsBytes(plainBytes, flush: true);
+      stagingFile = tempStagingFile;
+    }
 
-    // Remove WAL & SHM files alongside live DB
-    final walFile = File('${targetFile.path}-wal');
-    if (await walFile.exists()) await walFile.delete();
-    final shmFile = File('${targetFile.path}-shm');
-    if (await shmFile.exists()) await shmFile.delete();
-
-    // Replace live DB with backup file
-    await backupFile.copy(targetFile.path);
-
-    // 6. Write audit log 'backup.restore' directly into the newly restored SQLite DB
     try {
-      final restoredSqlite = sqlite.sqlite3.open(targetFile.path);
+      // 6. Close database connections before replacing file
+      await db.close();
+
+      // Remove WAL & SHM files alongside live DB
+      final walFile = File('${targetFile.path}-wal');
+      if (await walFile.exists()) await walFile.delete();
+      final shmFile = File('${targetFile.path}-shm');
+      if (await shmFile.exists()) await shmFile.delete();
+
+      // Replace live DB with staging file
+      await stagingFile.copy(targetFile.path);
+
+      // 7. Write audit log 'backup.restore' directly into the newly restored SQLite DB
       try {
-        final nowEpoch = clock.now().millisecondsSinceEpoch;
-        restoredSqlite.execute(
-          "INSERT INTO audit_logs (action, entity, user_id, details, created_at) "
-          "VALUES ('backup.restore', 'backup', NULL, ?, ?);",
-          [
-            jsonEncode({
-              'sourceBackup': p.basename(backupFile.path),
-              'preRestoreSafetyCopy': preRestoreSafetyFileName,
-              'restoredAt': clock.now().toIso8601String(),
-            }),
-            nowEpoch,
-          ],
-        );
-      } finally {
-        restoredSqlite.close();
+        final restoredSqlite = sqlite.sqlite3.open(targetFile.path);
+        try {
+          final nowEpoch = clock.now().millisecondsSinceEpoch;
+          restoredSqlite.execute(
+            "INSERT INTO audit_logs (action, entity, user_id, details, created_at) "
+            "VALUES ('backup.restore', 'backup', NULL, ?, ?);",
+            [
+              jsonEncode({
+                'sourceBackup': p.basename(backupFile.path),
+                'preRestoreSafetyCopy': preRestoreSafetyFileName,
+                'isEncrypted': summary.isEncrypted,
+                'restoredAt': clock.now().toIso8601String(),
+              }),
+              nowEpoch,
+            ],
+          );
+        } finally {
+          restoredSqlite.close();
+        }
+      } catch (_) {}
+    } finally {
+      if (tempStagingFile != null && await tempStagingFile.exists()) {
+        await tempStagingFile.delete().catchError((_) => tempStagingFile!);
       }
-    } catch (_) {
-      // Best-effort in case table structure differs
     }
 
     return summary;
@@ -386,7 +542,6 @@ class BackupService {
       final autoBackups = backups.where((b) => b.isAuto).toList();
 
       if (autoBackups.length > 7) {
-        // Sorted newest first -> remove oldest items at the end
         final toDelete = autoBackups.sublist(7);
         for (final item in toDelete) {
           if (await item.file.exists()) {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/settings/settings_providers.dart';
+import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -191,11 +192,8 @@ class _ProductSearchSheetState extends ConsumerState<ProductSearchSheet> {
     const calc = CartCalculator();
     final priceTier = flags.defaultPriceTier;
 
-    final result = await showModalBottomSheet<({bool selected, ProductPackage? package})>(
+    final result = await showAppSheet<({bool selected, ProductPackage? package})>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),

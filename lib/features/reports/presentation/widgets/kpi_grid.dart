@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/brand_tokens.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -27,6 +28,7 @@ class KpiGrid extends StatelessWidget {
         moneyValue: metrics.netSales,
         accentColor: BrandColors.brandGreen,
         backgroundColor: BrandColors.primaryContainer.withValues(alpha: 0.25),
+        onTap: () => context.push('/invoices'),
       ),
       // Invoices count
       KpiCard(
@@ -34,6 +36,7 @@ class KpiGrid extends StatelessWidget {
         icon: Icons.receipt_long,
         stringValue: metrics.invoicesCount.toString(),
         accentColor: BrandColors.info,
+        onTap: () => context.push('/invoices'),
       ),
       // Average invoice
       KpiCard(
@@ -65,6 +68,8 @@ class KpiGrid extends StatelessWidget {
         icon: Icons.credit_score,
         moneyValue: metrics.creditSold,
         accentColor: BrandColors.brandAmber,
+        subtitle: 'عرض العملاء والآجل',
+        onTap: () => context.push('/customers'),
       ),
       // Debt collected
       KpiCard(
@@ -72,6 +77,8 @@ class KpiGrid extends StatelessWidget {
         icon: Icons.price_check,
         moneyValue: metrics.debtCollected,
         accentColor: BrandColors.info,
+        subtitle: 'سجل تحصيل المديونيات',
+        onTap: () => context.push('/customers'),
       ),
       // Expenses
       KpiCard(
@@ -79,6 +86,7 @@ class KpiGrid extends StatelessWidget {
         icon: Icons.account_balance_wallet_outlined,
         moneyValue: metrics.expenses,
         accentColor: BrandColors.warning,
+        onTap: () => context.push('/shift'),
       ),
     ];
 

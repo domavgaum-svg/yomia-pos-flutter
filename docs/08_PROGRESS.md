@@ -73,6 +73,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 6.3 Release build & documentation for the owner (2026-10-24, 59a1c72)
 - [x] 6.4 Schema freeze & pilot launch (2026-10-24, 68f8632)  ← **STOP point: user pilots at Client A**
 - [x] 6.5 Pilot feedback triage (Fix-A through Fix-E implemented, v0.1.1+2, live verified)
+- [x] 6.6 Fixed Cashier mode hardening (quick lock, exact cash, hide profit, exceptions report)
 
 ### Phase 7 — Customers & credit
 - [x] 7.1 Customers CRUD (2026-11-03)
@@ -93,9 +94,9 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 8.8 Wholesale walkthrough & Release 2 (2026-11-04)
 - [x] 8.9 Pilot 2 feedback triage (no feedback yet — skipped)
 
-### Phase 9 — Windows
-- [x] 9.1 Windows target (2026-11-04)
-- [x] 9.2 Phone → PC data move (2026-11-04)
+### Phase 9 — Windows (Deferred)
+- [ ] 9.1 Windows target (Postponed per owner instruction: mobile first, no PC actions taken)
+- [ ] 9.2 Phone → PC data move (Postponed per owner instruction)
 
 ## Completion log
 
@@ -147,6 +148,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | Fix-C | 2026-10-25 | 6a2bbfa | Pilot feedback resolution: held carts white sheet fix, product detail sheet height fix, barcode scan haptic vibration + click sound, stock count review RTL render fix, stock count cancel draft buttons & provider invalidations, real DB backup snapshot on end-of-day with direct share, bump versionCode to 2 (v0.1.1+2) for native Android update support, 100% tests green & live verified |
 | Fix-D | 2026-10-25 | 86f7eb4 | Pilot feedback polish: Held carts sheet complete card UI (no whiteout), End-of-day checklist RTL text & 4 KPI cards redesign, Android native haptics (100ms) & ToneGenerator supermarket beep, Camera2 sensor lifecycle contention fix across tabs, 443 tests green & live verified |
 | Fix-E | 2026-10-25 | e88c17f | Returns audit & UI overhaul: ReturnsScreen TabBar (Returns Log + Create Return), recent sales picker, camera barcode scanner, Invoices Log returns filter chips & amber styling, InvoiceDetailSheet return banner & return receipts, 95 tests green & live verified on Samsung A22 |
+| 6.6 | 2026-11-04 | in-progress | Fixed Cashier mode hardening: Quick Lock to PIN screen in SaleScreen AppBar, one-tap exact cash (نقداً بالظبط) checkout in PaymentSheet, hide profit/cost from cashier role via Permission.viewCostPricesProfit, and ExceptionsReportScreen with 4 tabs (voided, returns, shift discrepancies, discounts) |
 | 7.1 | 2026-11-03 | 50f3836 | CustomerService & CustomerRepository (Drift), S14 list/form/detail/quick-create sheets, Arabic normalization search, opening balance ledger entry, deactivation balance guard (Golden Rule 9), 17 tests green (461 total) |
 | 7.2 | 2026-11-03 | bcead74 | LedgerService & LedgerRepository, derived balances, F3 fixture verification, FIFO aging buckets, statements with running balance, 7 tests green (468 total) |
 | 7.3 | 2026-11-03 | 1a54a22 | CheckoutCustomerPicker with live balance & limit banner, credit limit policy (off/warn/block with supervisor PIN), ReturnRefundSplitDialog debt reduction, 11 tests green (479 total) |
@@ -269,7 +271,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | Step | Question | Choice Made | Why | How to change |
 |---|---|---|---|---|
 | 2.3 | Opening stock movement on product create | Recorded as opening_balance movement in stock_movements | Follows Golden Rule 3 (derived stock) | Modify `ProductService.createProduct` if opening balance should require a dedicated inventory session |
-| 4.6 | Returns without receipt | Allowed if supervisor PIN provided, priced at current product price | Small shops often accept return of items without customer having a physical ticket | In `InvoiceService.createReturn`, toggle a strict requirement setting |
+| 4.6 | Returns without receipt | Strictly disallowed per docs/03 §7 | Returns require a completed original sale invoice to preserve stock & cash integrity | Keep strict invariant; receiptless returns remain prohibited |
 | 5.6 | Backup file retention | Retain 7 most recent automatic snapshots (`yomia_*.sqlite`) | Avoid filling phone storage while keeping 1 week of daily backups | Adjust `_maxBackups = 7` in `BackupService` |
 
 ## Pending device verification

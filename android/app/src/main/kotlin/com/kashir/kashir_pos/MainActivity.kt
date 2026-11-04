@@ -19,7 +19,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
 
         try {
-            toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 85)
+            toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
         } catch (_: Exception) {
             // Audio device unavailable or restricted
         }
@@ -27,23 +27,13 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "playSuccess", "scanSuccess" -> {
-                    triggerVibration(longArrayOf(0, 100), intArrayOf(0, 255))
-                    try {
-                        if (toneGenerator == null) {
-                            toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 95)
-                        }
-                        toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 120)
-                    } catch (_: Exception) {}
+                    triggerVibration(120)
+                    playBeep(ToneGenerator.TONE_PROP_BEEP, 120)
                     result.success(true)
                 }
                 "playError", "scanError" -> {
-                    triggerVibration(longArrayOf(0, 100, 80, 150), intArrayOf(0, 255, 0, 255))
-                    try {
-                        if (toneGenerator == null) {
-                            toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 95)
-                        }
-                        toneGenerator?.startTone(ToneGenerator.TONE_PROP_NACK, 220)
-                    } catch (_: Exception) {}
+                    triggerErrorVibration()
+                    playBeep(ToneGenerator.TONE_PROP_NACK, 250)
                     result.success(true)
                 }
                 else -> result.notImplemented()
@@ -51,32 +41,60 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun triggerVibration(timings: LongArray, amplitudes: IntArray) {
+    private fun playBeep(toneType: Int, durationMs: Int) {
         try {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vibratorManager?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            if (toneGenerator == null) {
+                toneGenerator = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 100)
             }
+            toneGenerator?.startTone(toneType, durationMs)
+        } catch (_: Exception) {
+            try {
+                val fallbackGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+                fallbackGen.startTone(toneType, durationMs)
+            } catch (_: Exception) {}
+        }
+    }
 
+    private fun triggerVibration(durationMs: Long) {
+        try {
+            val vibrator = getVibrator()
             vibrator?.let {
                 if (it.hasVibrator()) {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        if (it.hasAmplitudeControl() && timings.size == amplitudes.size) {
-                            it.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-                        } else {
-                            it.vibrate(VibrationEffect.createWaveform(timings, -1))
-                        }
+                        it.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+                    } else {
+                        @Suppress("DEPRECATION")
+                        it.vibrate(durationMs)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun triggerErrorVibration() {
+        try {
+            val vibrator = getVibrator()
+            vibrator?.let {
+                if (it.hasVibrator()) {
+                    val timings = longArrayOf(0, 100, 80, 150)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        it.vibrate(VibrationEffect.createWaveform(timings, -1))
                     } else {
                         @Suppress("DEPRECATION")
                         it.vibrate(timings, -1)
                     }
                 }
             }
-        } catch (_: Exception) {
-            // Ignore vibration exceptions
+        } catch (_: Exception) {}
+    }
+
+    private fun getVibrator(): Vibrator? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vibratorManager?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
     }
 

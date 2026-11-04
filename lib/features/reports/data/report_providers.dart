@@ -5,6 +5,7 @@ import '../../../../core/auth/role.dart';
 import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/utils/providers.dart';
+import '../domain/models/exceptions_report_models.dart';
 import '../domain/models/report_models.dart';
 import '../domain/models/wholesale_report_models.dart';
 import '../domain/services/report_pdf_service.dart';
@@ -155,5 +156,11 @@ final wholesaleReportsDataProvider =
     userRole: role,
   );
 });
+
+final exceptionsReportProvider = FutureProvider<ExceptionsReportData>((ref) async {
+  final repo = ref.watch(reportRepositoryProvider);
+  return repo.getExceptionsReport();
+});
+
 
 

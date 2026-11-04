@@ -10,6 +10,7 @@ class BackupFileInfo {
     required this.sizeBytes,
     required this.createdAt,
     required this.isAuto,
+    this.isEncrypted = false,
   });
 
   final File file;
@@ -17,6 +18,7 @@ class BackupFileInfo {
   final int sizeBytes;
   final DateTime createdAt;
   final bool isAuto;
+  final bool isEncrypted;
 
   String get formattedSize {
     if (sizeBytes < 1024) return '$sizeBytes B';
@@ -35,6 +37,7 @@ class BackupValidationSummary {
     required this.schemaVersion,
     required this.isValid,
     this.errorMessage,
+    this.isEncrypted = false,
   });
 
   final String businessName;
@@ -44,6 +47,7 @@ class BackupValidationSummary {
   final int schemaVersion;
   final bool isValid;
   final String? errorMessage;
+  final bool isEncrypted;
 }
 
 class NewerSchemaException extends AppException {
@@ -88,5 +92,23 @@ class BackupDestinationException extends AppException {
           key: 'destination_db_missing',
           message: message,
           code: 'BACKUP_DESTINATION_MISSING',
+        );
+}
+
+class IncorrectBackupPasswordException extends AppException {
+  const IncorrectBackupPasswordException([String message = 'كلمة سر النسخة الاحتياطية غير صحيحة'])
+      : super(
+          key: 'incorrect_backup_password',
+          message: message,
+          code: 'INCORRECT_BACKUP_PASSWORD',
+        );
+}
+
+class PasswordRequiredForBackupException extends AppException {
+  const PasswordRequiredForBackupException([String message = 'هذه النسخة مشفرة وتتطلب كلمة سر لفك تشفيرها'])
+      : super(
+          key: 'password_required_for_backup',
+          message: message,
+          code: 'PASSWORD_REQUIRED_FOR_BACKUP',
         );
 }

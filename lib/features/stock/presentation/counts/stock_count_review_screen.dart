@@ -254,6 +254,7 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
     final reviewAsync = ref.watch(stockCountReviewDataProvider(widget.countId));
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: const Text('مراجعة نتائج الجرد'),
         actions: [
@@ -408,14 +409,53 @@ class _StockCountReviewScreenState extends ConsumerState<StockCountReviewScreen>
     final diffItems = [...review.shortages, ...review.overages];
 
     if (diffItems.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.check_circle_outline, color: BrandColors.brandGreen, size: 54),
-            SizedBox(height: 12),
-            Text('جميع الأصناف المجرودة مطابقة تماماً لرصيد النظام!', style: TextStyle(fontWeight: FontWeight.bold)),
-          ],
+      if (review.countedItems.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.inventory_2_outlined, color: BrandColors.onSurfaceVariant, size: 54),
+                SizedBox(height: 12),
+                Text(
+                  'لم يتم جرد أي صنف في هذه المسودة بعد',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'ارجع لشاشة الجرد لمسح الباركود أو ابدأ بإدخال الكميات، كما يمكنك مراجعة الأصناف المطلوب جردها في التبويب الثاني (لم يتم جردها).',
+                  style: TextStyle(fontSize: 13, color: BrandColors.onSurfaceVariant),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.check_circle_outline, color: BrandColors.brandGreen, size: 54),
+              const SizedBox(height: 12),
+              Text(
+                'تم جرد ${review.countedItems.length} صنف، وجميعها مطابقة تماماً لرصيد النظام!',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'لا توجد أي فروقات عجز أو زيادة في الأصناف المجرودة.',
+                style: TextStyle(fontSize: 13, color: BrandColors.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       );
     }

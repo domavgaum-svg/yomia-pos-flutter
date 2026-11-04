@@ -283,4 +283,12 @@ Wholesale operations (Client B) require comprehensive reporting across customers
 **Consequences:**
 Wholesale management gains full financial, stock, and credit clarity without internet dependencies, respecting privacy and role permissions.
 
+## ADR-028 — Android Target Floor: Android 6.0 (API 23) minimum — accepted — 2026-11-04
+**Context:** Client testing attempted installation on legacy Android 5.1.1 (API 22) devices (e.g. OPPO A37fw). Modern Flutter runtime engines (Flutter 3.24+) are compiled with `DT_GNU_HASH` ELF dynamic symbol tables, whereas Android 5.1's Bionic C linker (`/system/bin/linker`) only supports legacy `DT_HASH` tables, resulting in immediate fatal runtime crash (`Fatal signal 6 (SIGABRT)`).
+**Decision:**
+1. Set `minSdk = 23` in `android/app/build.gradle.kts`.
+2. Officially document Android 6.0 (Marshmallow / API 23) as the minimum supported Android OS floor for the project.
+3. Remove all Android 5.x `tools:overrideLibrary` manifests and MinSdkCheck bypass hacks from the codebase to keep the build pure and native.
+**Consequences:** Complete runtime stability across supported devices (Android 6.0 through Android 16), zero native linker crashes, and clean Gradle builds.
+
 

@@ -43,7 +43,7 @@ class FakeBackupService extends BackupService {
   bool createBackupCalled = false;
 
   @override
-  Future<File> createBackup({bool isAuto = false}) async {
+  Future<File> createBackup({bool isAuto = false, String? password}) async {
     createBackupCalled = true;
     final file = File(p.join(backupDirectory.path, 'sample_created.db'));
     file.writeAsStringSync('backup data');

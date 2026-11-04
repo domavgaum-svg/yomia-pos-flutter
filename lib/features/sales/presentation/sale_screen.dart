@@ -125,6 +125,15 @@ class _SaleScreenState extends ConsumerState<SaleScreen>
               ],
             ),
 
+            // Quick lock action
+            IconButton(
+              icon: const Icon(Icons.lock_outline),
+              tooltip: 'قفل سريع',
+              onPressed: () {
+                ref.read(authServiceProvider).lock();
+              },
+            ),
+
             // Popup menu: park or clear cart
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert),

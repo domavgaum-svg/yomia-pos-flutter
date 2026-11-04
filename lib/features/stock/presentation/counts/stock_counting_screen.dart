@@ -249,12 +249,16 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
               IconButton(
                 icon: const Icon(Icons.playlist_add_check),
                 tooltip: 'مراجعة الجرد',
-                onPressed: () => context.push('/stock/counts/${count.id}/review'),
+                onPressed: () {
+                  FocusScope.of(context).unfocus();
+                  context.push('/stock/counts/${count.id}/review');
+                },
               ),
               if (isDraft)
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, color: BrandColors.error),
-                  tooltip: 'إلغاء الجرد بالكامل',
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: BrandColors.error),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('إلغاء', style: TextStyle(fontWeight: FontWeight.bold)),
                   onPressed: _showCancelDialog,
                 ),
             ],
@@ -473,7 +477,10 @@ class _StockCountingScreenState extends ConsumerState<StockCountingScreen> {
                     FilledButton.icon(
                       icon: const Icon(Icons.check, size: 20),
                       label: const Text('مراجعة واعتماد الجرد'),
-                      onPressed: () => context.push('/stock/counts/${count.id}/review'),
+                      onPressed: () {
+                        FocusScope.of(context).unfocus();
+                        context.push('/stock/counts/${count.id}/review');
+                      },
                     ),
                   ],
                 ),

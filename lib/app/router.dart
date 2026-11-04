@@ -18,6 +18,7 @@ import '../features/customers/presentation/debts_overview_screen.dart';
 import '../features/debug/presentation/scan_test_screen.dart';
 import '../features/reports/presentation/dashboard_screen.dart';
 import '../features/reports/presentation/end_of_day_screen.dart';
+import '../features/reports/presentation/exceptions_report_screen.dart';
 import '../features/reports/presentation/wholesale_reports_screen.dart';
 import '../features/sales/domain/models/invoice_with_details.dart';
 import '../features/sales/presentation/invoices_screen.dart';
@@ -172,6 +173,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/reports/wholesale',
         builder: (context, state) => const WholesaleReportsScreen(),
+      ),
+      GoRoute(
+        path: '/reports/exceptions',
+        builder: (context, state) => const ExceptionsReportScreen(),
       ),
       GoRoute(
         path: '/backup',
@@ -357,6 +362,14 @@ class MorePlaceholderScreen extends ConsumerWidget {
             subtitle: const Text('مبيعات العملاء، أرباح الأصناف، التوريدات ورأس المال'),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () => context.push('/reports/wholesale'),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.rule_folder_outlined),
+            title: const Text('تقرير الاستثناءات والرقابة'),
+            subtitle: const Text('الفواتير الملغاة، المرتجعات، الخصومات وفروقات الخزينة'),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () => context.push('/reports/exceptions'),
           ),
           const Divider(),
           ListTile(

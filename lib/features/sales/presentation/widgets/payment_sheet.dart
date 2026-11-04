@@ -373,6 +373,41 @@ class _PaymentSheetState extends ConsumerState<PaymentSheet> {
             ),
             const SizedBox(height: 14),
 
+            // Exact cash one-tap action (when cash mode)
+            if (_mode == SalePaymentMode.cash) ...[
+              SizedBox(
+                height: 48,
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: BrandColors.primaryContainer,
+                    foregroundColor: BrandColors.onPrimaryContainer,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(BrandRadii.button),
+                    ),
+                  ),
+                  onPressed: _isProcessing
+                      ? null
+                      : () {
+                          final totalPounds = cartState.totals.total.pounds;
+                          final rem = cartState.totals.total.remainingPiasters;
+                          _tenderedController.text = rem > 0
+                              ? '$totalPounds.${rem.toString().padLeft(2, '0')}'
+                              : '$totalPounds';
+                          _processPayment();
+                        },
+                  icon: const Icon(Icons.flash_on, size: 20),
+                  label: Text(
+                    'دفع نقداً بالظبط (${Money(totalPiasters).format()})',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+
             // Payment mode selector (if credit allowed)
             if (creditSalesEnabled) ...[
               SegmentedButton<SalePaymentMode>(

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../../core/db/app_database.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
+import '../domain/models/exceptions_report_models.dart';
 import '../domain/models/report_models.dart';
 import '../domain/models/wholesale_report_models.dart';
 
@@ -898,6 +899,142 @@ class ReportRepository {
       totalGrossProfit: Money(totalNetSales - totalCogs),
       totalStockValuation: metrics.stockValuationCost,
       totalReceivables: metrics.totalReceivables,
+    );
+  }
+
+  /// Fetches the exceptions report: voided invoices, returns, discounted sales, and shifts with differences.
+  Future<ExceptionsReportData> getExceptionsReport({
+    DateTime? from,
+    DateTime? to,
+  }) async {
+    final fromEpoch = from?.millisecondsSinceEpoch;
+    final toEpoch = to?.millisecondsSinceEpoch;
+
+    // Load users map for cashier & approver names
+    final userRows = await db.select(db.users).get();
+    final usersMap = {for (final u in userRows) u.id: u.name};
+
+    // Load original invoice numbers map
+    final invRows = await db.select(db.invoices).get();
+    final invoiceNumbersMap = {for (final inv in invRows) inv.id: inv.number};
+
+    // 1. Voided invoices
+    final voidedQuery = db.select(db.invoices)
+      ..where((tbl) {
+        var expr = tbl.status.equals('voided');
+        if (fromEpoch != null) {
+          expr = expr & tbl.createdAt.isBiggerOrEqualValue(fromEpoch);
+        }
+        if (toEpoch != null) {
+          expr = expr & tbl.createdAt.isSmallerThanValue(toEpoch);
+        }
+        return expr;
+      })
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]);
+
+    final voidedList = (await voidedQuery.get()).map((inv) {
+      return VoidedInvoiceSummary(
+        id: inv.id,
+        number: inv.number,
+        total: Money(inv.total),
+        createdAt: inv.createdAt,
+        voidedAt: inv.voidedAt ?? inv.createdAt,
+        cashierName: usersMap[inv.userId] ?? 'مستخدم #${inv.userId}',
+        voidedByName: inv.voidedBy != null
+            ? (usersMap[inv.voidedBy!] ?? 'مستخدم #${inv.voidedBy!}')
+            : 'مدير',
+        voidReason: inv.voidReason,
+      );
+    }).toList();
+
+    // 2. Returns
+    final returnsQuery = db.select(db.invoices)
+      ..where((tbl) {
+        var expr = tbl.type.equals('return');
+        if (fromEpoch != null) {
+          expr = expr & tbl.createdAt.isBiggerOrEqualValue(fromEpoch);
+        }
+        if (toEpoch != null) {
+          expr = expr & tbl.createdAt.isSmallerThanValue(toEpoch);
+        }
+        return expr;
+      })
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]);
+
+    final returnedList = (await returnsQuery.get()).map((inv) {
+      return ReturnedInvoiceSummary(
+        id: inv.id,
+        number: inv.number,
+        originalNumber: inv.originalInvoiceId != null
+            ? invoiceNumbersMap[inv.originalInvoiceId!]
+            : null,
+        totalRefund: Money(inv.total),
+        createdAt: inv.createdAt,
+        cashierName: usersMap[inv.userId] ?? 'مستخدم #${inv.userId}',
+        note: inv.note,
+      );
+    }).toList();
+
+    // 3. Discounted invoices (excluding voided)
+    final discountedQuery = db.select(db.invoices)
+      ..where((tbl) {
+        var expr = tbl.discountAmount.isBiggerThanValue(0) & tbl.status.isNotValue('voided');
+        if (fromEpoch != null) {
+          expr = expr & tbl.createdAt.isBiggerOrEqualValue(fromEpoch);
+        }
+        if (toEpoch != null) {
+          expr = expr & tbl.createdAt.isSmallerThanValue(toEpoch);
+        }
+        return expr;
+      })
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)]);
+
+    final discountedList = (await discountedQuery.get()).map((inv) {
+      return DiscountedInvoiceSummary(
+        id: inv.id,
+        number: inv.number,
+        subtotal: Money(inv.subtotal),
+        discountAmount: Money(inv.discountAmount),
+        total: Money(inv.total),
+        createdAt: inv.createdAt,
+        cashierName: usersMap[inv.userId] ?? 'مستخدم #${inv.userId}',
+      );
+    }).toList();
+
+    // 4. Shifts with differences (difference != 0 and closed)
+    final shiftsQuery = db.select(db.shifts)
+      ..where((tbl) {
+        var expr = tbl.status.equals('closed') &
+            tbl.difference.isNotNull() &
+            tbl.difference.isNotValue(0);
+        if (fromEpoch != null) {
+          expr = expr & tbl.openedAt.isBiggerOrEqualValue(fromEpoch);
+        }
+        if (toEpoch != null) {
+          expr = expr & tbl.openedAt.isSmallerThanValue(toEpoch);
+        }
+        return expr;
+      })
+      ..orderBy([(tbl) => OrderingTerm.desc(tbl.openedAt)]);
+
+    final shiftsList = (await shiftsQuery.get()).map((sh) {
+      return ShiftDifferenceSummary(
+        id: sh.id,
+        openedByName: usersMap[sh.openedBy] ?? 'مستخدم #${sh.openedBy}',
+        closedByName: sh.closedBy != null ? usersMap[sh.closedBy!] : null,
+        openedAt: sh.openedAt,
+        closedAt: sh.closedAt,
+        expectedCash: Money(sh.expectedCash ?? 0),
+        countedCash: Money(sh.countedCash ?? 0),
+        difference: Money(sh.difference ?? 0),
+      );
+    }).toList();
+
+    return ExceptionsReportData(
+      voidedInvoices: voidedList,
+      returnedInvoices: returnedList,
+      discountedInvoices: discountedList,
+      shiftsWithDifference: shiftsList,
     );
   }
 }

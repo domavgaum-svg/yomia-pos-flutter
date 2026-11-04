@@ -9,6 +9,7 @@ import '../../../../core/quantity/qty.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/money_text.dart';
 import '../../../shifts/data/shift_providers.dart';
+import '../../data/invoice_repository.dart';
 import '../../data/sales_providers.dart';
 import '../../domain/models/invoice_with_details.dart';
 import '../../domain/services/receipt_pdf_builder.dart';
@@ -151,6 +152,14 @@ class InvoiceDetailSheet extends ConsumerWidget {
                         if (isReturn && invoice.originalInvoiceId != null) ...[
                           const SizedBox(height: 4),
                           _metaRow('النوع', 'مرتجع مبيعات'),
+                          const SizedBox(height: 4),
+                          FutureBuilder<Invoice?>(
+                            future: ref.read(invoiceRepositoryProvider).getInvoiceById(invoice.originalInvoiceId!),
+                            builder: (context, snap) {
+                              final orig = snap.data;
+                              return _metaRow('فاتورة البيع الأصلية', orig != null ? '#${orig.number}' : '#${invoice.originalInvoiceId}');
+                            },
+                          ),
                         ],
                       ],
                     ),
@@ -353,27 +362,45 @@ class InvoiceDetailSheet extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: BrandColors.brandAmber,
-                              side: const BorderSide(color: BrandColors.brandAmber),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(BrandRadii.button),
-                              ),
-                            ),
-                            icon: const Icon(Icons.replay_rounded, size: 18),
-                            label: const Text('مرتجع'),
-                            onPressed: canReturn
-                                ? () {
-                                    Navigator.of(context).pop();
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => ReturnsScreen(initialInvoice: details),
-                                      ),
-                                    );
-                                  }
-                                : null,
+                          child: FutureBuilder<List<ReturnableLine>>(
+                            future: ref.read(invoiceRepositoryProvider).getReturnableLines(invoice.id),
+                            builder: (context, snap) {
+                              final lines = snap.data;
+                              final isFullyReturned = lines != null &&
+                                  lines.isNotEmpty &&
+                                  lines.every((l) => l.remainingQtyMilli <= 0);
+                              final isPartiallyReturned = lines != null &&
+                                  lines.any((l) => l.remainingQtyMilli < l.originalItem.qtyMilli);
+
+                              final isReturnAllowed = canReturn && !isFullyReturned;
+
+                              return OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: isFullyReturned ? Colors.grey : BrandColors.brandAmber,
+                                  side: BorderSide(color: isFullyReturned ? Colors.grey.shade400 : BrandColors.brandAmber),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(BrandRadii.button),
+                                  ),
+                                ),
+                                icon: const Icon(Icons.replay_rounded, size: 18),
+                                label: Text(
+                                  isFullyReturned
+                                      ? 'مسترجعة بالكامل'
+                                      : (isPartiallyReturned ? 'إرجاع باقي الأصناف' : 'مرتجع'),
+                                ),
+                                onPressed: isReturnAllowed
+                                    ? () {
+                                        Navigator.of(context).pop();
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute<void>(
+                                            builder: (_) => ReturnsScreen(initialInvoice: details),
+                                          ),
+                                        );
+                                      }
+                                    : null,
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -471,11 +498,8 @@ class InvoiceDetailSheet extends ConsumerWidget {
   }
 
   void _showPrintOptions(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -519,11 +543,8 @@ class InvoiceDetailSheet extends ConsumerWidget {
   void _showShareOptions(BuildContext context, WidgetRef ref) {
     final customerPhone = details.customer?.phone;
 
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

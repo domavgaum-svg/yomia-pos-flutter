@@ -323,5 +323,53 @@ void main() {
       expect(details, contains('preRestoreSafetyCopy'));
       restoredSqlite.close();
     });
+
+    test('AES-GCM encrypted backup: create with password, decrypt with correct/wrong password, and restore', () async {
+      const password = 'SecretPassword123!';
+
+      // 1. Create encrypted backup
+      final encFile = await backupService.createBackup(password: password);
+      expect(await encFile.exists(), isTrue);
+      expect(encFile.path, endsWith('.yomiabak'));
+
+      // 2. Verify magic header
+      final headerBytes = await encFile.openRead(0, 4).first;
+      expect(BackupService.isEncryptedBackupBytes(headerBytes), isTrue);
+
+      // 3. Inspecting without password throws PasswordRequiredForBackupException
+      expect(
+        () => backupService.inspectBackupFile(encFile),
+        throwsA(isA<PasswordRequiredForBackupException>()),
+      );
+
+      // 4. Inspecting with wrong password throws IncorrectBackupPasswordException
+      expect(
+        () => backupService.inspectBackupFile(encFile, password: 'WrongPassword'),
+        throwsA(isA<IncorrectBackupPasswordException>()),
+      );
+
+      // 5. Inspecting with correct password succeeds
+      final summary = await backupService.inspectBackupFile(encFile, password: password);
+      expect(summary.isValid, isTrue);
+      expect(summary.isEncrypted, isTrue);
+      expect(summary.productsCount, equals(1));
+      expect(summary.businessName, equals('سوبرماركت البركة'));
+
+      // 6. Restore encrypted backup onto a new destination file
+      final destFile = File(p.join(tempBackupDir.path, 'restored_from_encrypted.db'));
+      final restoreSummary = await backupService.restoreBackup(
+        backupFile: encFile,
+        userRole: UserRole.owner,
+        confirmationWord: 'استرجاع',
+        destinationDbFile: destFile,
+        password: password,
+      );
+      expect(restoreSummary.isValid, isTrue);
+      expect(await destFile.exists(), isTrue);
+
+      // Verify restored DB integrity
+      final checkOk = await backupService.verifyIntegrity(destFile);
+      expect(checkOk, isTrue);
+    });
   });
 }

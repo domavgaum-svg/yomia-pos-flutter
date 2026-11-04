@@ -66,6 +66,9 @@ void main() {
       // Change card shows 0.00 initially since tendered = total
       expect(find.text('الباقي للعميل'), findsOneWidget);
       expect(find.textContaining('0.00'), findsWidgets);
+
+      // Exact cash button is prominently available
+      expect(find.textContaining('دفع نقداً بالظبط'), findsOneWidget);
     });
 
     testWidgets('Selecting quick cash chip updates tendered and change', (tester) async {
