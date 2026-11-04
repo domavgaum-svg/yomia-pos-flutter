@@ -230,3 +230,26 @@ Client B operates a wholesale warehouse with thousands of cartons and high-veloc
 **Consequences:**
 Wholesale inventory auditing, physical warehouse counts, and stock ledger tracking are transparent, printable, exportable, and compliant with all Golden Rules.
 
+---
+
+### ADR-026: Multi-Page A4 Invoice Template, Customer Ledger Block, and WhatsApp Sharing (Step 8.6)
+
+- **Date:** 2026-11-04
+- **Status:** Accepted
+
+**Context:**
+Wholesale clients (Client B) issue invoices with dozens of line items that cannot fit onto a single fixed A4 page, requiring automatic multi-page pagination. They also require explicit customer ledger statements showing previous balance, new credit addition, and total outstanding debt, alongside commercial registration/tax numbers, customer/seller signature lines, and one-tap WhatsApp integration.
+
+**Decisions:**
+1. **Multi-Page Pagination (`pw.MultiPage`):** Migrated A4 invoice generation from fixed `pw.Page` to `pw.MultiPage` with Cairo font and Cairo Bold font. Implemented a full header on page 1 and a compact running header on page 2+ (`اسم المحل | فاتورة رقم INV-... (تابع صفحة X) | التاريخ`).
+2. **Customer Ledger Integration:** Displayed explicit breakdown of customer debt directly on the invoice: previous balance (`عليه` / `له`), credit added in this invoice, and total balance due after invoice.
+3. **Table & Styling:** Enhanced items table with zebra striping, explicit column widths, RTL alignment, and legal terms / warranty notes. Added dual signature blocks (`توقيع المستلم / المشتري` and `توقيع المسؤول / البائع`).
+4. **WhatsApp Sharing Integration:**
+   - Implemented `ReceiptService.buildWhatsAppMessage` composing formatted Egyptian Arabic greeting, invoice number, items total, paid/credit breakdown, and customer debt balance.
+   - Added direct WhatsApp launcher button (`Icons.chat_bubble_outline`) in `WholesaleInvoiceSuccessDialog` and `InvoiceDetailSheet` targeting the customer's phone number via `https://wa.me/20...`.
+5. **Layout Selection Sheet:** Added bottom sheet selectors in `InvoiceDetailSheet` allowing users to choose between full A4 PDF and 80mm thermal receipt formats for both reprint and sharing.
+
+**Consequences:**
+Enterprise-grade, multi-page Arabic wholesale invoice documentation fully adapted to Egyptian B2B commercial standards, with verified visual appeal and direct WhatsApp communication.
+
+
