@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`8.4` — Suppliers & goods receipts (docs/07 §8.4)**
+**`8.5` — Warehouse screens (docs/07 §8.5 & docs/04 Screen S9)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -86,7 +86,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 8.1 Wholesale mode infrastructure (2026-11-04)
 - [x] 8.2 Product packages (2026-11-04, 4fbe6ea)
 - [x] 8.3 Wholesale invoice screen (2026-11-04, 4351a07)
-- [ ] 8.4 Suppliers & goods receipts
+- [x] 8.4 Suppliers & goods receipts (2026-11-04, 8fb7f7a)
 - [ ] 8.5 Warehouse screens
 - [ ] 8.6 A4 invoice template & sharing polish
 - [ ] 8.7 Wholesale reports
@@ -156,6 +156,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.1 | 2026-11-04 | 8ad4cc0 | ModeSwitchService with balance dependency guards, adaptive Retail (4 tabs) & Wholesale (5 tabs per docs/04 §3) shell navigation, SettingsFeaturesScreen, 12 tests green (516 total) |
 | 8.2 | 2026-11-04 | 4fbe6ea | Product packages CRUD, auto-derived prices with half-up rounding, factor stock conversion, cross-table barcode uniqueness, mixed cart lines, soft deactivation on delete, 18 tests green |
 | 8.3 | 2026-11-04 | 4351a07 | Wholesale invoice screen (S6): customer-first workflow, package picker, line unit price & discount editing with supervisor PIN, live previous & new balance projection, A4 PDF preview/print/share, 8 tests green |
+| 8.4 | 2026-11-04 | 8fb7f7a | Suppliers CRUD & S15 screen, Goods receipts S10 with package multiplier conversion, atomic stock_movements purchase, last-cost policy & cost_change audit, purchase return, A4/80mm PDF export, 18 tests green |
 
 ## Tool inventory (fill at step 0.1)
 

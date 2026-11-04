@@ -184,3 +184,23 @@
 5. Extended `ReceiptPdfBuilder` and `ReceiptService` to support customer debt balances (`previousBalancePiasters` and new balance calculation) on A4 invoice format.
 6. Added `WholesaleInvoiceSuccessDialog` offering instant A4 PDF preview, direct WhatsApp sharing via Android intent, printing, and one-tap new invoice action.
 **Consequences:** A powerful, intuitive wholesale invoicing workflow for Client B matching Egyptian wholesale commercial practices, backed by transactional integrity, audit logging of overrides, and zero double-float calculations.
+
+
+---
+
+### ADR-024: Suppliers and Goods Receipts Implementation (Step 8.4)
+
+- **Date:** 2026-11-04
+- **Status:** Accepted
+
+**Context:**
+Client B (wholesale) and Client A (retail) require tracking suppliers and recording goods receipts (إذن استلام بضاعة) to replenish warehouse inventory, update product purchasing costs under the configurable cost policy (`cost_method: last`), and document purchase returns back to suppliers.
+
+**Decisions:**
+1. **Packaging Conversion:** When receiving packages (كرتونة / باكتة), quantities and unit costs are multiplied/divided by `package.piecesPerPackage` to strictly record `stock_movements` in integer milli-units (`baseUnitQty = item.qty.milli * pkg.piecesPerPackage`) and update `products.costPrice` in base unit piasters (`baseUnitCost = item.unitCost.roundDiv(pkg.piecesPerPackage)`).
+2. **Cost Policy Application:** Under `cost_method: last`, receiving goods updates `products.costPrice` and writes an audit log entry (`product.cost_change`).
+3. **Purchase Returns:** Managed through `StockReceiptService.createPurchaseReturn` with negative `stock_movements` (`type: 'purchase_return'`) referencing the original receipt.
+4. **Export & Print:** Cairo Arabic RTL goods receipts generated in both standard A4 and 80mm thermal formats for warehouse archives and supplier sign-offs.
+
+**Consequences:**
+Inventory replenishment and cost tracking are completely automated, reliable, auditable, and support both wholesale bulk packaging and direct retail units.
