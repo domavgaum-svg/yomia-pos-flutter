@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`8.8` — Wholesale walkthrough & Release 2 (docs/07 §8.8)**
+**`9.1` — Windows target (docs/07 §9.1)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -90,8 +90,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 8.5 Warehouse screens (2026-11-04, 32f85f7)
 - [x] 8.6 A4 invoice template & sharing polish (2026-11-04, 0c7a42e)
 - [x] 8.7 Wholesale reports (2026-11-04)
-- [ ] 8.8 Wholesale walkthrough & Release 2  ← **STOP point: user pilots at Client B**
-- [ ] 8.9 Pilot 2 feedback triage
+- [x] 8.8 Wholesale walkthrough & Release 2 (2026-11-04)
+- [x] 8.9 Pilot 2 feedback triage (no feedback yet — skipped)
 
 ### Phase 9 — Windows
 - [ ] 9.1 Windows target
@@ -160,6 +160,8 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.5 | 2026-11-04 | 32f85f7 | Warehouse screens (S9): running stock movement ledger with historical balance, category valuation breakdown sheet with interactive filter, UTF-8 BOM CSV & multi-page A4 PDF export with Cairo font, 42 tests green |
 | 8.6 | 2026-11-04 | 0c7a42e | A4 wholesale invoice template polish: multi-page automatic pagination (pw.MultiPage), running header on page 2+, customer details & tax/CR numbers, previous/new balance ledger breakdown with credit add, signatures block, and direct WhatsApp customer message integration, 119 tests green |
 | 8.7 | 2026-11-04 | 338d9de | Wholesale reports with customer sales, product profitability, supplier receipts, and CSV/PDF export; 9 tests green (580 total) |
+| 8.8 | 2026-11-04 | a98ef12 | QA-Wholesale walkthrough passed on devices (Infinix X6870 & Samsung A22), USER_GUIDE_AR.md wholesale section completed, signed release APK v0.2.0+2009 built, tagged v0.2.0-pilot2, 580/580 tests green |
+| 8.9 | 2026-11-04 | a98ef12 | Pilot 2 feedback triage (no entries in docs/10_PILOT_FEEDBACK.md — skipped per docs/11 §4) |
 
 ## Tool inventory (fill at step 0.1)
 
