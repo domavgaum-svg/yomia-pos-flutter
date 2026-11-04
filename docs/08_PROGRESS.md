@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`8.2` — Product packages (docs/07 §8.2)**
+**`8.3` — Wholesale invoice screen (docs/07 §8.3)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -84,7 +84,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ### Phase 8 — Wholesale mode
 - [x] 8.1 Wholesale mode infrastructure (2026-11-04)
-- [ ] 8.2 Product packages
+- [x] 8.2 Product packages (2026-11-04, 4fbe6ea)
 - [ ] 8.3 Wholesale invoice screen
 - [ ] 8.4 Suppliers & goods receipts
 - [ ] 8.5 Warehouse screens
@@ -154,6 +154,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 7.5 | 2026-11-03 | 84d6ea7 | CustomerStatementScreen with period filters, running balance timeline, A4 PDF builder & sharing, GoRouter route, 5 tests green (496 total) |
 | 7.6 | 2026-11-04 | 1eba0a5 | DebtsOverviewScreen with total receivables, aggregate aging buckets (0-30, 31-60, 61-90, 90+), debtor cards sorted descending, filter tabs, instant search, call & WhatsApp launcher, 8 tests green (504 total) |
 | 8.1 | 2026-11-04 | 8ad4cc0 | ModeSwitchService with balance dependency guards, adaptive Retail (4 tabs) & Wholesale (5 tabs per docs/04 §3) shell navigation, SettingsFeaturesScreen, 12 tests green (516 total) |
+| 8.2 | 2026-11-04 | 4fbe6ea | Product packages CRUD, auto-derived prices with half-up rounding, factor stock conversion, cross-table barcode uniqueness, mixed cart lines, soft deactivation on delete, 18 tests green |
 
 ## Tool inventory (fill at step 0.1)
 
