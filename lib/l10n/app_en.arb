@@ -178,5 +178,20 @@
       }
     }
   },
-  "viewProductsCta": "View Products"
+  "viewProductsCta": "View Products",
+  "packages": "Packages & Cartons",
+  "addPackage": "Add Package",
+  "editPackage": "Edit Package",
+  "deletePackage": "Delete Package",
+  "packageName": "Package Name",
+  "packageNameHint": "e.g. Carton 12, Dozen, Pack",
+  "packageFactor": "Quantity in Base Units",
+  "packageFactorHint": "e.g. 12",
+  "packageSellPrice": "Package Sell Price (Optional)",
+  "packageWholesalePrice": "Package Wholesale Price (Optional)",
+  "packageBarcode": "Package Barcode (Optional)",
+  "autoDerivedPrice": "Auto-derived from base unit",
+  "noPackages": "No packages defined for this product",
+  "selectUnitOrPackage": "Select Unit or Package",
+  "baseUnit": "Base Unit"
 }

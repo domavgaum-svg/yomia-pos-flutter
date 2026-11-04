@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/theme/brand_tokens.dart';
+import '../../../../core/db/app_database.dart';
+import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/money_text.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../catalog/data/catalog_providers.dart';
 import '../../../catalog/domain/models/product_models.dart';
+import '../../domain/services/cart_calculator.dart';
+
+typedef ProductSelectionCallback = void Function(
+  ProductWithDetails product, {
+  ProductPackage? package,
+});
 
 class ProductSearchSheet extends ConsumerStatefulWidget {
   const ProductSearchSheet({
@@ -12,7 +21,7 @@ class ProductSearchSheet extends ConsumerStatefulWidget {
     super.key,
   });
 
-  final ValueChanged<ProductWithDetails> onProductSelected;
+  final ProductSelectionCallback onProductSelected;
 
   @override
   ConsumerState<ProductSearchSheet> createState() => _ProductSearchSheetState();
@@ -117,6 +126,25 @@ class _ProductSearchSheetState extends ConsumerState<ProductSearchSheet> {
                                       fontSize: 12,
                                     ),
                                   ),
+                                  if (p.activePackages.isNotEmpty) ...[
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: BrandColors.paper,
+                                        borderRadius: BorderRadius.circular(4),
+                                        border: Border.all(color: BrandColors.outlineVariant),
+                                      ),
+                                      child: Text(
+                                        '${p.activePackages.length} عبوة',
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          color: BrandColors.brandGreen,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                   const SizedBox(width: 10),
                                   Text(
                                     'المخزون: ${(p.stockMilli / 1000).toStringAsFixed(1)}',
@@ -140,8 +168,12 @@ class _ProductSearchSheetState extends ConsumerState<ProductSearchSheet> {
                                 ),
                               ),
                               onTap: () {
-                                widget.onProductSelected(p);
-                                Navigator.of(context).pop();
+                                if (p.activePackages.isNotEmpty) {
+                                  _showPackageSelection(p);
+                                } else {
+                                  widget.onProductSelected(p);
+                                  Navigator.of(context).pop();
+                                }
                               },
                             ),
                           );
@@ -151,5 +183,71 @@ class _ProductSearchSheetState extends ConsumerState<ProductSearchSheet> {
         ],
       ),
     );
+  }
+
+  Future<void> _showPackageSelection(ProductWithDetails p) async {
+    final l10n = AppLocalizations.of(context)!;
+    final flags = ref.read(currentFeatureFlagsProvider);
+    const calc = CartCalculator();
+    final priceTier = flags.defaultPriceTier;
+
+    final result = await showModalBottomSheet<({bool selected, ProductPackage? package})>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BrandRadii.bottomSheet)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'اختر الوحدة لـ ${p.name}',
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              // Base Unit option
+              ListTile(
+                leading: const Icon(Icons.straighten, color: BrandColors.brandGreen),
+                title: Text('${l10n.baseUnit} (${p.unit.name})'),
+                trailing: MoneyText(
+                  piasters: calc.resolveUnitPrice(product: p.product, defaultPriceTier: priceTier).piasters,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                onTap: () => Navigator.of(ctx).pop((selected: true, package: null)),
+              ),
+              const Divider(),
+              // Package options
+              ...p.activePackages.map((pkg) {
+                final effectivePrice = calc.resolveUnitPrice(
+                  product: p.product,
+                  package: pkg,
+                  defaultPriceTier: priceTier,
+                );
+                final factorStr = (pkg.factorMilli / 1000)
+                    .toStringAsFixed(pkg.factorMilli % 1000 == 0 ? 0 : 2);
+                return ListTile(
+                  leading: const Icon(Icons.inventory_2_outlined, color: BrandColors.brandAmber),
+                  title: Text(pkg.name),
+                  subtitle: Text('تحتوي على $factorStr ${p.unit.name}'),
+                  trailing: MoneyText(
+                    piasters: effectivePrice.piasters,
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
+                  onTap: () => Navigator.of(ctx).pop((selected: true, package: pkg)),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (result?.selected == true && mounted) {
+      widget.onProductSelected(p, package: result!.package);
+      Navigator.of(context).pop();
+    }
   }
 }

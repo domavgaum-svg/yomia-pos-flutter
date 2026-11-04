@@ -407,4 +407,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get viewProductsCta => 'عرض الأصناف';
+
+  @override
+  String get packages => 'العبوات والكرتونة';
+
+  @override
+  String get addPackage => 'إضافة عبوة';
+
+  @override
+  String get editPackage => 'تعديل العبوة';
+
+  @override
+  String get deletePackage => 'حذف العبوة';
+
+  @override
+  String get packageName => 'اسم العبوة';
+
+  @override
+  String get packageNameHint => 'مثال: كرتونة 12، دستة، علبة';
+
+  @override
+  String get packageFactor => 'العدد بالوحدة الأساسية';
+
+  @override
+  String get packageFactorHint => 'مثال: 12';
+
+  @override
+  String get packageSellPrice => 'سعر بيع العبوة (اختياري)';
+
+  @override
+  String get packageWholesalePrice => 'سعر جملة العبوة (اختياري)';
+
+  @override
+  String get packageBarcode => 'باركود العبوة (اختياري)';
+
+  @override
+  String get autoDerivedPrice => 'تلقائي من الوحدة الأساسية';
+
+  @override
+  String get noPackages => 'لا توجد عبوات مسجلة لهذا المنتج';
+
+  @override
+  String get selectUnitOrPackage => 'اختر الوحدة أو العبوة';
+
+  @override
+  String get baseUnit => 'الوحدة الأساسية';
 }

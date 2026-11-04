@@ -184,5 +184,20 @@
       }
     }
   },
-  "viewProductsCta": "عرض الأصناف"
+  "viewProductsCta": "عرض الأصناف",
+  "packages": "العبوات والكرتونة",
+  "addPackage": "إضافة عبوة",
+  "editPackage": "تعديل العبوة",
+  "deletePackage": "حذف العبوة",
+  "packageName": "اسم العبوة",
+  "packageNameHint": "مثال: كرتونة 12، دستة، علبة",
+  "packageFactor": "العدد بالوحدة الأساسية",
+  "packageFactorHint": "مثال: 12",
+  "packageSellPrice": "سعر بيع العبوة (اختياري)",
+  "packageWholesalePrice": "سعر جملة العبوة (اختياري)",
+  "packageBarcode": "باركود العبوة (اختياري)",
+  "autoDerivedPrice": "تلقائي من الوحدة الأساسية",
+  "noPackages": "لا توجد عبوات مسجلة لهذا المنتج",
+  "selectUnitOrPackage": "اختر الوحدة أو العبوة",
+  "baseUnit": "الوحدة الأساسية"
 }

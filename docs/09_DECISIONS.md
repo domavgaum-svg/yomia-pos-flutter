@@ -156,3 +156,20 @@
    - `StatefulShellRoute` branches map seamlessly to the active mode destinations without restarting the app.
 5. Implemented `SettingsFeaturesScreen` with grouped toggles, explanations, mode switch dialog with full descriptions, and real-time reactive updates.
 **Consequences:** Flawless mode switching between Retail and Wholesale, zero restart bugs, strict protection against data/financial inconsistencies with outstanding credit balances, and full compliance with `docs/04` §3.
+
+## ADR-022 — Product packages: price derivation, stock conversion factor, and mixed cart lines — accepted — 2026-11-04
+**Context:** Step 8.2 requires `product_packages` CRUD, cross-table unique barcode lookup, derived default prices (retail and wholesale) with half-up rounding, stock conversion (`base_qty = qty × factor`), cart lines with package selection, and inventory movements strictly in base units while preserving sold unit snapshots on invoice items.
+**Decision:**
+1. `ProductPackageInput` and `ProductPackageX` extension provide conversions: `toBaseQtyMilli(packageQty)` uses `roundDiv(qty.milli * factor_milli, 1000)` ensuring exact integer milli-unit math.
+2. Prices for packages can be explicitly overridden or automatically derived from the base product price multiplied by the package factor (`roundDiv(basePrice.piasters * factor_milli, 1000)`).
+3. Barcodes are validated across products and packages for global uniqueness.
+4. When selling a package line:
+   - `invoice_items.qty_milli` stores the sold package quantity.
+   - `invoice_items.package_id` references the package.
+   - `invoice_items.unit_price` and `unit_cost` snapshot the package selling price and package cost.
+   - `invoice_items.base_qty_milli` stores the converted base quantity.
+   - `stock_movements.qty_milli` records negative movement in base units.
+   - `stock_movements.unit_cost` snapshots the base unit cost (`prod.costPrice`), maintaining inventory valuation accuracy.
+5. Deleting a package: if already referenced in `invoice_items`, the package is soft-deactivated (`isActive = false`) to preserve relational integrity and invoice history. If not referenced, it is safely deleted.
+6. Returns and voids restore base quantities to inventory.
+**Consequences:** Seamless wholesale carton/bulk sales with correct retail and wholesale tiered pricing, exact stock deductions in base units, and 100% adherence to Golden Rules 1, 2, 3, 5, 11.

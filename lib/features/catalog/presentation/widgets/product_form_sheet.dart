@@ -7,6 +7,7 @@ import '../../../../core/auth/role.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/money/money.dart';
 import '../../../../core/quantity/qty.dart';
+import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -63,6 +64,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
   late bool _isActive;
   late List<String> _barcodes;
   String? _primaryBarcode;
+  late List<ProductPackageInput> _packages;
 
   bool _isSaving = false;
   String? _errorMessage;
@@ -102,6 +104,18 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
 
     _barcodes = p?.barcodes.map((b) => b.barcode).toList() ?? [];
     _primaryBarcode = p?.primaryBarcodeString;
+    _packages = p?.packages
+            .map((pkg) => ProductPackageInput(
+                  id: pkg.id,
+                  name: pkg.name,
+                  factorMilli: pkg.factorMilli,
+                  sellPrice: pkg.sellPrice,
+                  wholesalePrice: pkg.wholesalePrice,
+                  barcode: pkg.barcode,
+                  isActive: pkg.isActive,
+                ))
+            .toList() ??
+        [];
 
     if (widget.initialBarcode != null && widget.initialBarcode!.trim().isNotEmpty) {
       final cleanInit = BarcodeNormalizer.normalize(widget.initialBarcode!);
@@ -175,6 +189,184 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
     });
   }
 
+  Future<void> _openPackageDialog({
+    ProductPackageInput? existing,
+    int? index,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final factorCtrl = TextEditingController(
+      text: existing != null
+          ? (existing.factorMilli / 1000).toStringAsFixed(existing.factorMilli % 1000 == 0 ? 0 : 2)
+          : '12',
+    );
+    final sellPriceCtrl = TextEditingController(
+      text: existing?.sellPrice != null ? _formatPiastersForInput(existing!.sellPrice!) : '',
+    );
+    final wholesalePriceCtrl = TextEditingController(
+      text: existing?.wholesalePrice != null ? _formatPiastersForInput(existing!.wholesalePrice!) : '',
+    );
+    final barcodeCtrl = TextEditingController(text: existing?.barcode ?? '');
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: Text(existing == null ? l10n.addPackage : l10n.editPackage),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (dialogError != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: BrandColors.error.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(BrandRadii.card),
+                      ),
+                      child: Text(
+                        dialogError!,
+                        style: const TextStyle(color: BrandColors.error, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                  // Package Name
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: InputDecoration(
+                      labelText: '${l10n.packageName} *',
+                      hintText: l10n.packageNameHint,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(BrandRadii.input)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Factor (Quantity in base units)
+                  TextField(
+                    controller: factorCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: '${l10n.packageFactor} *',
+                      hintText: l10n.packageFactorHint,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(BrandRadii.input)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Package Sell Price (Optional)
+                  TextField(
+                    controller: sellPriceCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: l10n.packageSellPrice,
+                      hintText: l10n.autoDerivedPrice,
+                      suffixText: l10n.currencySymbol,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(BrandRadii.input)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Package Wholesale Price (Optional)
+                  TextField(
+                    controller: wholesalePriceCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: l10n.packageWholesalePrice,
+                      hintText: l10n.autoDerivedPrice,
+                      suffixText: l10n.currencySymbol,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(BrandRadii.input)),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // Package Barcode (Optional)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: barcodeCtrl,
+                          decoration: InputDecoration(
+                            labelText: l10n.packageBarcode,
+                            hintText: l10n.barcodeHint,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(BrandRadii.input)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.qr_code_scanner, color: BrandColors.brandGreen),
+                        tooltip: 'مسح الباركود بالكاميرا',
+                        onPressed: () async {
+                          final scanned = await BarcodeScannerWidget.showScanner(
+                            context,
+                            title: 'مسح باركود العبوة بالكاميرا',
+                          );
+                          if (scanned != null && scanned.trim().isNotEmpty) {
+                            setDialogState(() {
+                              barcodeCtrl.text = scanned.trim();
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final name = nameCtrl.text.trim();
+                  if (name.isEmpty) {
+                    setDialogState(() => dialogError = 'اسم العبوة مطلوب');
+                    return;
+                  }
+                  final factorNum = double.tryParse(factorCtrl.text.trim());
+                  if (factorNum == null || factorNum <= 0) {
+                    setDialogState(() => dialogError = 'معامل التحويل يجب أن يكون رقماً أكبر من صفر');
+                    return;
+                  }
+                  final factorMilli = (factorNum * 1000).round();
+
+                  final sellMoney = Money.tryFromInput(sellPriceCtrl.text.trim());
+                  final wholesaleMoney = Money.tryFromInput(wholesalePriceCtrl.text.trim());
+                  final cleanBarcode = barcodeCtrl.text.trim().isNotEmpty
+                      ? BarcodeNormalizer.normalize(barcodeCtrl.text.trim())
+                      : null;
+
+                  final pkgInput = ProductPackageInput(
+                    id: existing?.id,
+                    name: name,
+                    factorMilli: factorMilli,
+                    sellPrice: sellMoney?.piasters,
+                    wholesalePrice: wholesaleMoney?.piasters,
+                    barcode: cleanBarcode,
+                    isActive: existing?.isActive ?? true,
+                  );
+
+                  setState(() {
+                    if (index != null && index >= 0 && index < _packages.length) {
+                      _packages[index] = pkgInput;
+                    } else {
+                      _packages.add(pkgInput);
+                    }
+                  });
+
+                  Navigator.of(ctx).pop();
+                },
+                child: Text(l10n.save),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -220,6 +412,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
         barcodes: _barcodes,
         primaryBarcode: _primaryBarcode,
         openingStockMilli: openingStockQty?.milli,
+        packages: _packages,
       );
 
       final service = ref.read(productServiceProvider);
@@ -265,6 +458,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
 
     final categoriesAsync = ref.watch(activeCategoriesStreamProvider);
     final unitsAsync = ref.watch(allUnitsStreamProvider);
+    final flags = ref.watch(currentFeatureFlagsProvider);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
@@ -638,6 +832,104 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                       ),
                     ),
                     const SizedBox(height: 16),
+
+                    // Packages Section (Wholesale / Packages enabled)
+                    if (flags.packagesEnabled) ...[
+                      Card(
+                        margin: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(BrandRadii.card),
+                          side: const BorderSide(color: BrandColors.outlineVariant),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.inventory_2_outlined, size: 20, color: BrandColors.brandGreen),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    l10n.packages,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    onPressed: () => _openPackageDialog(),
+                                    icon: const Icon(Icons.add, size: 16),
+                                    label: Text(
+                                      l10n.addPackage,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              if (_packages.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  child: Text(
+                                    l10n.noPackages,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                )
+                              else
+                                ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: _packages.length,
+                                  separatorBuilder: (_, _) => const Divider(height: 1),
+                                  itemBuilder: (context, index) {
+                                    final pkg = _packages[index];
+                                    final factorStr = (pkg.factorMilli / 1000)
+                                        .toStringAsFixed(pkg.factorMilli % 1000 == 0 ? 0 : 2);
+                                    final sellPriceStr = pkg.sellPrice != null
+                                        ? Money(pkg.sellPrice!).format()
+                                        : l10n.autoDerivedPrice;
+                                    return ListTile(
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(
+                                        pkg.name,
+                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                      subtitle: Text(
+                                        'التحويل: $factorStr قطعة | البيع: $sellPriceStr'
+                                        '${pkg.wholesalePrice != null ? ' | جملة: ${Money(pkg.wholesalePrice!).format()}' : ''}'
+                                        '${pkg.barcode != null ? ' | باركود: ${pkg.barcode}' : ''}',
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            icon: const Icon(Icons.edit_outlined, size: 18),
+                                            tooltip: l10n.editPackage,
+                                            onPressed: () => _openPackageDialog(existing: pkg, index: index),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(Icons.delete_outline, size: 18, color: BrandColors.error),
+                                            tooltip: l10n.deletePackage,
+                                            onPressed: () {
+                                              setState(() => _packages.removeAt(index));
+                                            },
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
 
                     // Inventory & Stock Controls
                     Card(

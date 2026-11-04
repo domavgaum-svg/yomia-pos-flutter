@@ -315,8 +315,8 @@ class _SaleScreenState extends ConsumerState<SaleScreen>
     showAppSheet<void>(
       context: context,
       builder: (_) => ProductSearchSheet(
-        onProductSelected: (product) {
-          ref.read(cartNotifierProvider.notifier).addProduct(product);
+        onProductSelected: (product, {package}) {
+          ref.read(cartNotifierProvider.notifier).addProduct(product, package: package);
         },
       ),
     );

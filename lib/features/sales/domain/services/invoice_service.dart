@@ -363,8 +363,18 @@ class InvoiceService {
               ..where((p) => p.id.equals(line.productId)))
             .getSingle();
 
-        // Audit 'invoice.price_override' when line unitPrice differs from product sellPrice
-        if (line.unitPrice.piasters != prod.sellPrice) {
+        // Audit 'invoice.price_override' when line unitPrice differs from standard unit or package price
+        int expectedPrice = prod.sellPrice;
+        if (line.packageId != null) {
+          final pkg = await (db.select(db.productPackages)
+                ..where((p) => p.id.equals(line.packageId!)))
+              .getSingleOrNull();
+          if (pkg != null) {
+            expectedPrice = pkg.sellPrice ??
+                Money.roundDiv(prod.sellPrice * pkg.factorMilli, 1000);
+          }
+        }
+        if (line.unitPrice.piasters != expectedPrice) {
           await auditService.log(
             action: 'invoice.price_override',
             entity: 'invoice',
@@ -373,14 +383,14 @@ class InvoiceService {
             details: {
               'productId': line.productId,
               'productName': line.productName,
-              'originalPrice': prod.sellPrice,
+              'originalPrice': expectedPrice,
               'overridePrice': line.unitPrice.piasters,
               'approverId': ?effectiveApproverId,
             },
           );
         }
 
-        // Deduct stock for tracked items
+        // Deduct stock for tracked items (qty in base units, cost per base unit)
         if (prod.trackStock) {
           await db.into(db.stockMovements).insert(
                 StockMovementsCompanion.insert(
@@ -390,7 +400,7 @@ class InvoiceService {
                   type: 'sale',
                   refType: const Value('invoice'),
                   refId: Value(invoiceId),
-                  unitCost: Value(line.unitCost.piasters),
+                  unitCost: Value(prod.costPrice),
                   userId: params.userId,
                   createdAt: clock.now(),
                 ),
@@ -551,7 +561,7 @@ class InvoiceService {
               type: 'void_reversal',
               refType: const Value('invoice'),
               refId: Value(invoice.id),
-              unitCost: Value(item.unitCost),
+              unitCost: Value(product.costPrice),
               userId: params.userId,
               note: Value('إلغاء فاتورة ${invoice.number}: $trimmedReason'),
               createdAt: clock.now(),
@@ -851,7 +861,7 @@ class InvoiceService {
                 type: 'sale_return',
                 refType: const Value('invoice'),
                 refId: Value(returnInvoiceId),
-                unitCost: Value(line.originalItem.unitCost),
+                unitCost: Value(prod.costPrice),
                 userId: params.userId,
                 note: Value('مرتجع فاتورة ${originalInvoice.number}'),
                 createdAt: clock.now(),

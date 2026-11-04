@@ -409,4 +409,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewProductsCta => 'View Products';
+
+  @override
+  String get packages => 'Packages & Cartons';
+
+  @override
+  String get addPackage => 'Add Package';
+
+  @override
+  String get editPackage => 'Edit Package';
+
+  @override
+  String get deletePackage => 'Delete Package';
+
+  @override
+  String get packageName => 'Package Name';
+
+  @override
+  String get packageNameHint => 'e.g. Carton 12, Dozen, Pack';
+
+  @override
+  String get packageFactor => 'Quantity in Base Units';
+
+  @override
+  String get packageFactorHint => 'e.g. 12';
+
+  @override
+  String get packageSellPrice => 'Package Sell Price (Optional)';
+
+  @override
+  String get packageWholesalePrice => 'Package Wholesale Price (Optional)';
+
+  @override
+  String get packageBarcode => 'Package Barcode (Optional)';
+
+  @override
+  String get autoDerivedPrice => 'Auto-derived from base unit';
+
+  @override
+  String get noPackages => 'No packages defined for this product';
+
+  @override
+  String get selectUnitOrPackage => 'Select Unit or Package';
+
+  @override
+  String get baseUnit => 'Base Unit';
 }

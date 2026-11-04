@@ -336,6 +336,55 @@ class ProductDetailSheet extends ConsumerWidget {
                   const SizedBox(height: 16),
                 ],
 
+                // Packages
+                if (p.packages.isNotEmpty) ...[
+                  Text(
+                    l10n.packages,
+                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  ...p.packages.map((pkg) {
+                    final factorStr = (pkg.factorMilli / 1000)
+                        .toStringAsFixed(pkg.factorMilli % 1000 == 0 ? 0 : 2);
+                    final sellPriceStr = pkg.sellPrice != null
+                        ? Money(pkg.sellPrice!).format()
+                        : l10n.autoDerivedPrice;
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: BrandColors.paper,
+                        borderRadius: BorderRadius.circular(BrandRadii.card),
+                        border: Border.all(color: BrandColors.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, size: 18, color: BrandColors.brandGreen),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pkg.name,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                ),
+                                Text(
+                                  'التحويل: $factorStr ${unit.name} | البيع: $sellPriceStr'
+                                  '${pkg.wholesalePrice != null ? ' | جملة: ${Money(pkg.wholesalePrice!).format()}' : ''}'
+                                  '${pkg.barcode != null ? ' | باركود: ${pkg.barcode}' : ''}',
+                                  style: const TextStyle(fontSize: 11, color: BrandColors.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                ],
+
                 // Notes
                 if (p.notes != null && p.notes!.isNotEmpty) ...[
                   Text(

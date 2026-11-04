@@ -120,6 +120,14 @@ class CartItemTile extends ConsumerWidget {
                               ),
                             ),
                           ),
+                          if (line.packageId != null && line.packageFactorMilli != 1000)
+                            Text(
+                              '(= ${(line.baseQty.milli / 1000).toStringAsFixed(line.baseQty.milli % 1000 == 0 ? 0 : 2)} وحدة)',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: BrandColors.onSurfaceVariant,
+                              ),
+                            ),
                           MoneyText(
                             piasters: line.unitPrice.piasters,
                             style: const TextStyle(

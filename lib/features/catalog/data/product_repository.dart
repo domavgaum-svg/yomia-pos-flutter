@@ -72,6 +72,25 @@ class ProductRepository {
             );
       }
 
+      // Insert packages
+      for (final pkg in input.packages) {
+        final cleanBarcode = pkg.barcode != null && pkg.barcode!.trim().isNotEmpty
+            ? BarcodeNormalizer.normalize(pkg.barcode!)
+            : null;
+
+        await _db.into(_db.productPackages).insert(
+              ProductPackagesCompanion.insert(
+                productId: productId,
+                name: pkg.name.trim(),
+                factorMilli: pkg.factorMilli,
+                sellPrice: Value(pkg.sellPrice),
+                wholesalePrice: Value(pkg.wholesalePrice),
+                barcode: Value(cleanBarcode),
+                isActive: Value(pkg.isActive),
+              ),
+            );
+      }
+
       // Record opening stock movement if specified (> 0)
       if (input.openingStockMilli != null && input.openingStockMilli! > 0) {
         final movementUuid = UuidGenerator.generate();
@@ -145,6 +164,64 @@ class ProductRepository {
                 createdAt: now,
               ),
             );
+      }
+
+      // Sync packages atomically
+      final existingPackages = await (_db.select(_db.productPackages)
+            ..where((p) => p.productId.equals(productId)))
+          .get();
+      final existingMap = {for (final p in existingPackages) p.id: p};
+
+      final retainedIds = <int>{};
+      for (final pkg in input.packages) {
+        final cleanBarcode = pkg.barcode != null && pkg.barcode!.trim().isNotEmpty
+            ? BarcodeNormalizer.normalize(pkg.barcode!)
+            : null;
+
+        if (pkg.id != null && existingMap.containsKey(pkg.id)) {
+          retainedIds.add(pkg.id!);
+          await (_db.update(_db.productPackages)..where((p) => p.id.equals(pkg.id!))).write(
+            ProductPackagesCompanion(
+              name: Value(pkg.name.trim()),
+              factorMilli: Value(pkg.factorMilli),
+              sellPrice: Value(pkg.sellPrice),
+              wholesalePrice: Value(pkg.wholesalePrice),
+              barcode: Value(cleanBarcode),
+              isActive: Value(pkg.isActive),
+            ),
+          );
+        } else {
+          final newId = await _db.into(_db.productPackages).insert(
+                ProductPackagesCompanion.insert(
+                  productId: productId,
+                  name: pkg.name.trim(),
+                  factorMilli: pkg.factorMilli,
+                  sellPrice: Value(pkg.sellPrice),
+                  wholesalePrice: Value(pkg.wholesalePrice),
+                  barcode: Value(cleanBarcode),
+                  isActive: Value(pkg.isActive),
+                ),
+              );
+          retainedIds.add(newId);
+        }
+      }
+
+      // Deactivate/delete packages that were removed
+      for (final existing in existingPackages) {
+        if (!retainedIds.contains(existing.id)) {
+          final isReferenced = await (_db.select(_db.invoiceItems)
+                ..where((item) => item.packageId.equals(existing.id)))
+              .get()
+              .then((items) => items.isNotEmpty);
+
+          if (isReferenced) {
+            await (_db.update(_db.productPackages)..where((p) => p.id.equals(existing.id))).write(
+              const ProductPackagesCompanion(isActive: Value(false)),
+            );
+          } else {
+            await (_db.delete(_db.productPackages)..where((p) => p.id.equals(existing.id))).go();
+          }
+        }
       }
     });
   }
@@ -222,6 +299,11 @@ class ProductRepository {
           ..orderBy([(b) => OrderingTerm(expression: b.isPrimary, mode: OrderingMode.desc)]))
         .get();
 
+    final packages = await (_db.select(_db.productPackages)
+          ..where((p) => p.productId.equals(id))
+          ..orderBy([(p) => OrderingTerm(expression: p.id, mode: OrderingMode.asc)]))
+        .get();
+
     final stockResult = await _db.customSelect(
       'SELECT COALESCE(SUM(qty_milli), 0) AS total_stock FROM stock_movements WHERE product_id = ?',
       variables: [Variable.withInt(id)],
@@ -235,6 +317,7 @@ class ProductRepository {
       unit: unit,
       category: category,
       barcodes: barcodes,
+      packages: packages,
       stockMilli: stockMilli,
     );
   }
@@ -410,6 +493,17 @@ class ProductRepository {
       barcodesByProduct.putIfAbsent(barcode.productId, () => []).add(barcode);
     }
 
+    // Fetch packages for all returned products
+    final allPackages = await (_db.select(_db.productPackages)
+          ..where((p) => p.productId.isIn(productIds))
+          ..orderBy([(p) => OrderingTerm(expression: p.id, mode: OrderingMode.asc)]))
+        .get();
+
+    final packagesByProduct = <int, List<ProductPackage>>{};
+    for (final pkg in allPackages) {
+      packagesByProduct.putIfAbsent(pkg.productId, () => []).add(pkg);
+    }
+
     // Fetch stock for all returned products
     final stockRows = await _db.customSelect(
       'SELECT product_id, COALESCE(SUM(qty_milli), 0) AS total_stock '
@@ -434,13 +528,14 @@ class ProductRepository {
         unit: unit,
         category: category,
         barcodes: barcodesByProduct[product.id] ?? const [],
+        packages: packagesByProduct[product.id] ?? const [],
         stockMilli: stockByProduct[product.id] ?? 0,
       );
     }).toList();
   }
 
   /// Watch products stream using [ProductFilter].
-  /// Reacts to changes in products, stock movements, barcodes, categories, and units.
+  /// Reacts to changes in products, stock movements, barcodes, packages, categories, and units.
   Stream<List<ProductWithDetails>> watchProducts(ProductFilter filter) {
     final triggerStream = _db.customSelect(
       'SELECT 1',
@@ -448,6 +543,7 @@ class ProductRepository {
         _db.products,
         _db.stockMovements,
         _db.productBarcodes,
+        _db.productPackages,
         _db.categories,
         _db.units,
       },
@@ -463,9 +559,71 @@ class ProductRepository {
         _db.products,
         _db.stockMovements,
         _db.productBarcodes,
+        _db.productPackages,
       },
     ).watch();
     return triggerStream.asyncMap((_) => getProductById(id));
+  }
+
+  /// Creates a single package for a product.
+  Future<int> createPackage(int productId, ProductPackageInput input) async {
+    final cleanBarcode = input.barcode != null && input.barcode!.trim().isNotEmpty
+        ? BarcodeNormalizer.normalize(input.barcode!)
+        : null;
+    return _db.into(_db.productPackages).insert(
+          ProductPackagesCompanion.insert(
+            productId: productId,
+            name: input.name.trim(),
+            factorMilli: input.factorMilli,
+            sellPrice: Value(input.sellPrice),
+            wholesalePrice: Value(input.wholesalePrice),
+            barcode: Value(cleanBarcode),
+            isActive: Value(input.isActive),
+          ),
+        );
+  }
+
+  /// Updates an existing package.
+  Future<void> updatePackage(int packageId, ProductPackageInput input) async {
+    final cleanBarcode = input.barcode != null && input.barcode!.trim().isNotEmpty
+        ? BarcodeNormalizer.normalize(input.barcode!)
+        : null;
+    await (_db.update(_db.productPackages)..where((p) => p.id.equals(packageId))).write(
+      ProductPackagesCompanion(
+        name: Value(input.name.trim()),
+        factorMilli: Value(input.factorMilli),
+        sellPrice: Value(input.sellPrice),
+        wholesalePrice: Value(input.wholesalePrice),
+        barcode: Value(cleanBarcode),
+        isActive: Value(input.isActive),
+      ),
+    );
+  }
+
+  /// Deletes a package, or deactivates it if referenced in sales.
+  Future<void> deletePackage(int packageId) async {
+    final isReferenced = await (_db.select(_db.invoiceItems)
+          ..where((item) => item.packageId.equals(packageId)))
+        .get()
+        .then((items) => items.isNotEmpty);
+
+    if (isReferenced) {
+      await (_db.update(_db.productPackages)..where((p) => p.id.equals(packageId))).write(
+        const ProductPackagesCompanion(isActive: Value(false)),
+      );
+    } else {
+      await (_db.delete(_db.productPackages)..where((p) => p.id.equals(packageId))).go();
+    }
+  }
+
+  /// Gets all packages for a product.
+  Future<List<ProductPackage>> getPackagesByProductId(int productId, {bool activeOnly = true}) async {
+    final query = _db.select(_db.productPackages)
+      ..where((p) => p.productId.equals(productId));
+    if (activeOnly) {
+      query.where((p) => p.isActive.equals(true));
+    }
+    return query.get();
   }
 
   /// Fetches recent stock movements for a product.

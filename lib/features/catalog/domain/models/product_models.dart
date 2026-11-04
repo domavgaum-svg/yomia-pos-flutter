@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../../../../core/db/app_database.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/money/money.dart';
 
 enum StockFilter {
   all,
@@ -65,6 +66,7 @@ class ProductWithDetails {
     required this.unit,
     this.category,
     this.barcodes = const [],
+    this.packages = const [],
     this.stockMilli = 0,
   });
 
@@ -72,6 +74,7 @@ class ProductWithDetails {
   final Unit unit;
   final Category? category;
   final List<ProductBarcode> barcodes;
+  final List<ProductPackage> packages;
   final int stockMilli;
 
   int get id => product.id;
@@ -95,6 +98,9 @@ class ProductWithDetails {
 
   String? get primaryBarcodeString => primaryBarcode?.barcode;
 
+  List<ProductPackage> get activePackages =>
+      packages.where((p) => p.isActive).toList();
+
   bool get isLowStock =>
       trackStock && minStockMilli > 0 && stockMilli <= minStockMilli && stockMilli >= 0;
   bool get isNegativeStock => trackStock && stockMilli < 0;
@@ -114,6 +120,78 @@ class ProductWithDetails {
 }
 
 @immutable
+class ProductPackageInput {
+  const ProductPackageInput({
+    this.id,
+    required this.name,
+    required this.factorMilli,
+    this.sellPrice,
+    this.wholesalePrice,
+    this.barcode,
+    this.isActive = true,
+  }) : assert(factorMilli > 0, 'Package factor must be positive');
+
+  final int? id;
+  final String name;
+  final int factorMilli; // e.g. 12000 for carton of 12
+  final int? sellPrice; // null = derive from base product sellPrice
+  final int? wholesalePrice; // null = derive from base product wholesalePrice
+  final String? barcode;
+  final bool isActive;
+
+  ProductPackageInput copyWith({
+    int? id,
+    String? name,
+    int? factorMilli,
+    int? sellPrice,
+    bool clearSellPrice = false,
+    int? wholesalePrice,
+    bool clearWholesalePrice = false,
+    String? barcode,
+    bool clearBarcode = false,
+    bool? isActive,
+  }) {
+    return ProductPackageInput(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      factorMilli: factorMilli ?? this.factorMilli,
+      sellPrice: clearSellPrice ? null : (sellPrice ?? this.sellPrice),
+      wholesalePrice:
+          clearWholesalePrice ? null : (wholesalePrice ?? this.wholesalePrice),
+      barcode: clearBarcode ? null : (barcode ?? this.barcode),
+      isActive: isActive ?? this.isActive,
+    );
+  }
+}
+
+extension ProductPackageX on ProductPackage {
+  /// Resolves effective package sell price: explicit price if set, else base sell price * factor (half-up).
+  int getEffectiveSellPrice(int baseSellPrice) {
+    if (sellPrice != null) return sellPrice!;
+    return Money.roundDiv(baseSellPrice * factorMilli, 1000);
+  }
+
+  /// Resolves effective package wholesale price: explicit price if set, else derived from base wholesale or sell price.
+  int getEffectiveWholesalePrice(int? baseWholesalePrice, int baseSellPrice) {
+    if (wholesalePrice != null) return wholesalePrice!;
+    if (baseWholesalePrice != null && baseWholesalePrice > 0) {
+      return Money.roundDiv(baseWholesalePrice * factorMilli, 1000);
+    }
+    return getEffectiveSellPrice(baseSellPrice);
+  }
+
+  /// Resolves effective package cost price: base cost price * factor (half-up).
+  int getEffectiveCostPrice(int baseCostPrice) {
+    return Money.roundDiv(baseCostPrice * factorMilli, 1000);
+  }
+
+  /// Converts quantity in packages to base unit milli-quantity.
+  int toBaseQtyMilli(int packageQtyMilli) {
+    return Money.roundDiv(packageQtyMilli * factorMilli, 1000);
+  }
+}
+
+@immutable
 class ProductInput {
   const ProductInput({
     required this.name,
@@ -129,6 +207,7 @@ class ProductInput {
     this.barcodes = const [],
     this.primaryBarcode,
     this.openingStockMilli,
+    this.packages = const [],
   });
 
   final String name;
@@ -144,6 +223,7 @@ class ProductInput {
   final List<String> barcodes;
   final String? primaryBarcode;
   final int? openingStockMilli;
+  final List<ProductPackageInput> packages;
 }
 
 @immutable

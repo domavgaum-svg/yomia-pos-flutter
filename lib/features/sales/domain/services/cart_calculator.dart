@@ -67,7 +67,7 @@ class CartCalculator {
   }
 
   /// Resolves effective unit sell price per rules §5:
-  /// - Package: package's `sellPrice` if defined, else `roundDiv(basePrice * factorMilli, 1000)`
+  /// - Package: wholesale package price or derived package wholesale if wholesale tier; else package `sellPrice` if defined, else `roundDiv(basePrice * factorMilli, 1000)`
   /// - Base product: wholesale price if tier is wholesale and `wholesalePrice` set, else `sellPrice`.
   Money resolveUnitPrice({
     required Product product,
@@ -75,6 +75,16 @@ class CartCalculator {
     String defaultPriceTier = 'retail',
   }) {
     if (package != null) {
+      if (defaultPriceTier == 'wholesale') {
+        if (package.wholesalePrice != null) {
+          return Money(package.wholesalePrice!);
+        }
+        if (product.wholesalePrice != null) {
+          return Money(
+            Money.roundDiv(product.wholesalePrice! * package.factorMilli, 1000),
+          );
+        }
+      }
       if (package.sellPrice != null) {
         return Money(package.sellPrice!);
       }

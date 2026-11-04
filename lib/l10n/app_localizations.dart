@@ -859,6 +859,96 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'عرض الأصناف'**
   String get viewProductsCta;
+
+  /// No description provided for @packages.
+  ///
+  /// In ar, this message translates to:
+  /// **'العبوات والكرتونة'**
+  String get packages;
+
+  /// No description provided for @addPackage.
+  ///
+  /// In ar, this message translates to:
+  /// **'إضافة عبوة'**
+  String get addPackage;
+
+  /// No description provided for @editPackage.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل العبوة'**
+  String get editPackage;
+
+  /// No description provided for @deletePackage.
+  ///
+  /// In ar, this message translates to:
+  /// **'حذف العبوة'**
+  String get deletePackage;
+
+  /// No description provided for @packageName.
+  ///
+  /// In ar, this message translates to:
+  /// **'اسم العبوة'**
+  String get packageName;
+
+  /// No description provided for @packageNameHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: كرتونة 12، دستة، علبة'**
+  String get packageNameHint;
+
+  /// No description provided for @packageFactor.
+  ///
+  /// In ar, this message translates to:
+  /// **'العدد بالوحدة الأساسية'**
+  String get packageFactor;
+
+  /// No description provided for @packageFactorHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'مثال: 12'**
+  String get packageFactorHint;
+
+  /// No description provided for @packageSellPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر بيع العبوة (اختياري)'**
+  String get packageSellPrice;
+
+  /// No description provided for @packageWholesalePrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'سعر جملة العبوة (اختياري)'**
+  String get packageWholesalePrice;
+
+  /// No description provided for @packageBarcode.
+  ///
+  /// In ar, this message translates to:
+  /// **'باركود العبوة (اختياري)'**
+  String get packageBarcode;
+
+  /// No description provided for @autoDerivedPrice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تلقائي من الوحدة الأساسية'**
+  String get autoDerivedPrice;
+
+  /// No description provided for @noPackages.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد عبوات مسجلة لهذا المنتج'**
+  String get noPackages;
+
+  /// No description provided for @selectUnitOrPackage.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختر الوحدة أو العبوة'**
+  String get selectUnitOrPackage;
+
+  /// No description provided for @baseUnit.
+  ///
+  /// In ar, this message translates to:
+  /// **'الوحدة الأساسية'**
+  String get baseUnit;
 }
 
 class _AppLocalizationsDelegate

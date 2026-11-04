@@ -2,6 +2,7 @@ import '../../../../core/audit/audit_service.dart';
 import '../../../../core/auth/permission.dart';
 import '../../../../core/auth/permission_service.dart';
 import '../../../../core/auth/role.dart';
+import '../../../../core/db/app_database.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../data/product_repository.dart';
 import '../models/product_models.dart';
@@ -29,8 +30,13 @@ class ProductService {
     _ensurePermission(userRole, Permission.manageCatalog);
     _validateProductInput(input);
 
-    // Validate barcode uniqueness
-    await _validateBarcodesUnique(input.barcodes);
+    // Validate barcode uniqueness across product barcodes and package barcodes
+    final allBarcodes = <String>[
+      ...input.barcodes,
+      for (final p in input.packages)
+        if (p.barcode != null && p.barcode!.trim().isNotEmpty) p.barcode!,
+    ];
+    await _validateBarcodesUnique(allBarcodes);
 
     final productId = await _repo.createProduct(input, userId: userId);
 
@@ -189,8 +195,13 @@ class ProductService {
       throw const NotFoundException(entity: 'product', message: 'المنتج المراد تعديله غير موجود');
     }
 
-    // Validate barcode uniqueness across OTHER products
-    await _validateBarcodesUnique(input.barcodes, excludeProductId: productId);
+    // Validate barcode uniqueness across OTHER products (including package barcodes)
+    final allBarcodes = <String>[
+      ...input.barcodes,
+      for (final p in input.packages)
+        if (p.barcode != null && p.barcode!.trim().isNotEmpty) p.barcode!,
+    ];
+    await _validateBarcodesUnique(allBarcodes, excludeProductId: productId);
 
     // Check for price changes and record audit before/with update
     if (existing.sellPrice != input.sellPrice) {
@@ -370,6 +381,208 @@ class ProductService {
         message: 'الرصيد الافتتاحي لا يمكن أن يكون سالباً',
       );
     }
+    for (final pkg in input.packages) {
+      final pkgName = pkg.name.trim();
+      if (pkgName.isEmpty) {
+        throw const ValidationException(
+          field: 'package.name',
+          key: 'package_name_empty',
+          message: 'اسم العبوة مطلوب',
+        );
+      }
+      if (pkgName.length > 80) {
+        throw const ValidationException(
+          field: 'package.name',
+          key: 'package_name_too_long',
+          message: 'اسم العبوة يجب ألا يتجاوز 80 حرفاً',
+        );
+      }
+      if (pkg.factorMilli <= 0) {
+        throw const ValidationException(
+          field: 'package.factorMilli',
+          key: 'package_factor_invalid',
+          message: 'معامل التحويل للعبوة يجب أن يكون أكبر من صفر',
+        );
+      }
+      if (pkg.sellPrice != null && pkg.sellPrice! < 0) {
+        throw const ValidationException(
+          field: 'package.sellPrice',
+          key: 'package_sell_price_negative',
+          message: 'سعر بيع العبوة لا يمكن أن يكون سالباً',
+        );
+      }
+      if (pkg.wholesalePrice != null && pkg.wholesalePrice! < 0) {
+        throw const ValidationException(
+          field: 'package.wholesalePrice',
+          key: 'package_wholesale_price_negative',
+          message: 'سعر جملة العبوة لا يمكن أن يكون سالباً',
+        );
+      }
+    }
+  }
+
+  /// Adds a package to an existing product.
+  Future<ProductPackage> createPackage(
+    int productId,
+    ProductPackageInput input, {
+    required int userId,
+    UserRole userRole = UserRole.manager,
+  }) async {
+    _ensurePermission(userRole, Permission.manageCatalog);
+
+    final product = await _repo.getProductById(productId);
+    if (product == null) {
+      throw const NotFoundException(entity: 'product', message: 'المنتج غير موجود');
+    }
+
+    if (input.name.trim().isEmpty) {
+      throw const ValidationException(
+        field: 'package.name',
+        key: 'package_name_empty',
+        message: 'اسم العبوة مطلوب',
+      );
+    }
+    if (input.factorMilli <= 0) {
+      throw const ValidationException(
+        field: 'package.factorMilli',
+        key: 'package_factor_invalid',
+        message: 'معامل التحويل للعبوة يجب أن يكون أكبر من صفر',
+      );
+    }
+    if (input.sellPrice != null && input.sellPrice! < 0) {
+      throw const ValidationException(
+        field: 'package.sellPrice',
+        key: 'package_sell_price_negative',
+        message: 'سعر بيع العبوة لا يمكن أن يكون سالباً',
+      );
+    }
+    if (input.wholesalePrice != null && input.wholesalePrice! < 0) {
+      throw const ValidationException(
+        field: 'package.wholesalePrice',
+        key: 'package_wholesale_price_negative',
+        message: 'سعر جملة العبوة لا يمكن أن يكون سالباً',
+      );
+    }
+
+    if (input.barcode != null && input.barcode!.trim().isNotEmpty) {
+      await _validateBarcodesUnique([input.barcode!], excludeProductId: productId);
+    }
+
+    final packageId = await _repo.createPackage(productId, input);
+
+    await _audit.log(
+      userId: userId,
+      action: 'package.create',
+      entity: 'product_package',
+      entityId: packageId,
+      details: {
+        'productId': productId,
+        'productName': product.name,
+        'packageName': input.name.trim(),
+        'factorMilli': input.factorMilli,
+        'sellPrice': input.sellPrice,
+        'wholesalePrice': input.wholesalePrice,
+        'barcode': input.barcode,
+      },
+    );
+
+    final packages = await _repo.getPackagesByProductId(productId, activeOnly: false);
+    return packages.firstWhere((p) => p.id == packageId);
+  }
+
+  /// Updates an existing package.
+  Future<void> updatePackage(
+    int productId,
+    int packageId,
+    ProductPackageInput input, {
+    required int userId,
+    UserRole userRole = UserRole.manager,
+  }) async {
+    _ensurePermission(userRole, Permission.manageCatalog);
+
+    final product = await _repo.getProductById(productId);
+    if (product == null) {
+      throw const NotFoundException(entity: 'product', message: 'المنتج غير موجود');
+    }
+
+    if (input.name.trim().isEmpty) {
+      throw const ValidationException(
+        field: 'package.name',
+        key: 'package_name_empty',
+        message: 'اسم العبوة مطلوب',
+      );
+    }
+    if (input.factorMilli <= 0) {
+      throw const ValidationException(
+        field: 'package.factorMilli',
+        key: 'package_factor_invalid',
+        message: 'معامل التحويل للعبوة يجب أن يكون أكبر من صفر',
+      );
+    }
+    if (input.sellPrice != null && input.sellPrice! < 0) {
+      throw const ValidationException(
+        field: 'package.sellPrice',
+        key: 'package_sell_price_negative',
+        message: 'سعر بيع العبوة لا يمكن أن يكون سالباً',
+      );
+    }
+    if (input.wholesalePrice != null && input.wholesalePrice! < 0) {
+      throw const ValidationException(
+        field: 'package.wholesalePrice',
+        key: 'package_wholesale_price_negative',
+        message: 'سعر جملة العبوة لا يمكن أن يكون سالباً',
+      );
+    }
+
+    if (input.barcode != null && input.barcode!.trim().isNotEmpty) {
+      await _validateBarcodesUnique([input.barcode!], excludeProductId: productId);
+    }
+
+    await _repo.updatePackage(packageId, input);
+
+    await _audit.log(
+      userId: userId,
+      action: 'package.update',
+      entity: 'product_package',
+      entityId: packageId,
+      details: {
+        'productId': productId,
+        'productName': product.name,
+        'packageName': input.name.trim(),
+        'factorMilli': input.factorMilli,
+        'sellPrice': input.sellPrice,
+        'wholesalePrice': input.wholesalePrice,
+        'barcode': input.barcode,
+      },
+    );
+  }
+
+  /// Deletes or deactivates a package.
+  Future<void> deletePackage(
+    int productId,
+    int packageId, {
+    required int userId,
+    UserRole userRole = UserRole.manager,
+  }) async {
+    _ensurePermission(userRole, Permission.manageCatalog);
+
+    final product = await _repo.getProductById(productId);
+    if (product == null) {
+      throw const NotFoundException(entity: 'product', message: 'المنتج غير موجود');
+    }
+
+    await _repo.deletePackage(packageId);
+
+    await _audit.log(
+      userId: userId,
+      action: 'package.delete',
+      entity: 'product_package',
+      entityId: packageId,
+      details: {
+        'productId': productId,
+        'productName': product.name,
+      },
+    );
   }
 
   Future<void> _validateBarcodesUnique(
