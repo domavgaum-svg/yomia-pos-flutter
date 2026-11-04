@@ -4,7 +4,7 @@
 
 ## CURRENT STEP
 
-**`8.7` — Wholesale reports (docs/07 §8.7 & docs/03 §12)**
+**`8.8` — Wholesale walkthrough & Release 2 (docs/07 §8.8)**
 
 Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
@@ -89,7 +89,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - [x] 8.4 Suppliers & goods receipts (2026-11-04, 8fb7f7a)
 - [x] 8.5 Warehouse screens (2026-11-04, 32f85f7)
 - [x] 8.6 A4 invoice template & sharing polish (2026-11-04, 0c7a42e)
-- [ ] 8.7 Wholesale reports
+- [x] 8.7 Wholesale reports (2026-11-04)
 - [ ] 8.8 Wholesale walkthrough & Release 2  ← **STOP point: user pilots at Client B**
 - [ ] 8.9 Pilot 2 feedback triage
 
@@ -159,6 +159,7 @@ Status legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | 8.4 | 2026-11-04 | 8fb7f7a | Suppliers CRUD & S15 screen, Goods receipts S10 with package multiplier conversion, atomic stock_movements purchase, last-cost policy & cost_change audit, purchase return, A4/80mm PDF export, 18 tests green |
 | 8.5 | 2026-11-04 | 32f85f7 | Warehouse screens (S9): running stock movement ledger with historical balance, category valuation breakdown sheet with interactive filter, UTF-8 BOM CSV & multi-page A4 PDF export with Cairo font, 42 tests green |
 | 8.6 | 2026-11-04 | 0c7a42e | A4 wholesale invoice template polish: multi-page automatic pagination (pw.MultiPage), running header on page 2+, customer details & tax/CR numbers, previous/new balance ledger breakdown with credit add, signatures block, and direct WhatsApp customer message integration, 119 tests green |
+| 8.7 | 2026-11-04 | 07f8c12 | Wholesale reports with customer sales, product profitability, supplier receipts, and CSV/PDF export; 9 tests green (580 total) |
 
 ## Tool inventory (fill at step 0.1)
 

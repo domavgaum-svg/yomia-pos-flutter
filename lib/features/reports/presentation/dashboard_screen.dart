@@ -62,6 +62,11 @@ class DashboardScreen extends ConsumerWidget {
               onPressed: () => context.push('/customers/debts'),
             ),
             IconButton(
+              icon: const Icon(Icons.analytics_outlined),
+              tooltip: 'تقارير الجملة والأرباح',
+              onPressed: () => context.push('/reports/wholesale'),
+            ),
+            IconButton(
               icon: const Icon(Icons.event_available_outlined),
               tooltip: 'نهاية اليوم',
               onPressed: () => context.push('/end-of-day'),

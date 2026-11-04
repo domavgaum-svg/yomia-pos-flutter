@@ -252,4 +252,35 @@ Wholesale clients (Client B) issue invoices with dozens of line items that canno
 **Consequences:**
 Enterprise-grade, multi-page Arabic wholesale invoice documentation fully adapted to Egyptian B2B commercial standards, with verified visual appeal and direct WhatsApp communication.
 
+---
+
+### ADR-027: Wholesale Reports, Product Profitability, Supplier Receipts Summary, and Multi-Format Export (Step 8.7)
+
+- **Date:** 2026-11-04
+- **Status:** Accepted
+
+**Context:**
+Wholesale operations (Client B) require comprehensive reporting across customers, items, suppliers, and balance sheet KPIs:
+1. Customer Sales: Gross sales, returns, net sales, collected cash, credit sold, and live derived balance from `customer_ledger`.
+2. Product Sales & Profitability: Units/packages sold, net sales revenue, Cost of Goods Sold (COGS) derived from snapshotted `invoice_items.cost_price`, gross profit, and profit margin %.
+3. Supplier Receipts: Total purchase receipts, shipment counts, and purchase spend by supplier.
+4. Capital & Receivables: Stock valuation, customer debts receivable, net period revenue, and overall gross profit margin.
+5. Permission Gating: Staff lacking `Permission.viewCostPricesProfit` must have cost prices, profit margins, and inventory valuation sanitized to 0.
+6. Export: Multi-page A4 PDF with Cairo Arabic font and CSV tables with UTF-8 BOM (`\uFEFF`) for Excel Arabic compatibility.
+
+**Decisions:**
+1. **Repository Aggregation (`ReportRepository`):**
+   - Implemented `getSalesByCustomer`, `getSalesByProduct`, and `getReceiptsSummaryBySupplier` filtering out voided invoices and respecting period boundaries.
+   - Reused `getDerivedCustomerBalances` from `customer_ledger` to guarantee 100% adherence to Golden Rule 4 (balance is derived, never stored).
+2. **Permission Sanitization (`ReportService`):**
+   - In `getWholesaleReportsData`, sanitized cost prices, gross profit, margin %, and inventory valuation to 0 / hidden when the acting user lacks `Permission.viewCostPricesProfit`.
+3. **UI Screen (`WholesaleReportsScreen`):**
+   - Added 4 tabs (العملاء, الأصناف والربحية, الموردين, رأس المال والديون), dynamic period selector chips (اليوم, أمس, هذا الأسبوع, هذا الشهر), and summary KPI cards.
+4. **Export Builder (`WholesaleReportExportBuilder`):**
+   - Multi-page A4 PDF export using `pw.MultiPage`, Cairo font, RTL alignment, KPI summaries, and zebra-striped data tables.
+   - Individual and combined CSV exports prefixed with UTF-8 BOM (`\uFEFF`) ensuring Excel on Windows displays Arabic names and numbers seamlessly.
+
+**Consequences:**
+Wholesale management gains full financial, stock, and credit clarity without internet dependencies, respecting privacy and role permissions.
+
 

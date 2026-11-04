@@ -7,7 +7,9 @@ import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_repository.dart';
 import '../../../sales/domain/services/receipt_pdf_builder.dart' show ReceiptBusinessInfo;
 import '../models/report_models.dart';
+import '../models/wholesale_report_models.dart';
 import 'report_pdf_builder.dart';
+import 'wholesale_report_export_builder.dart';
 
 /// Service managing PDF generation, printing, and sharing for Z-Reports and Day Reports.
 class ReportPdfService {
@@ -135,6 +137,45 @@ class ReportPdfService {
     await Printing.sharePdf(
       bytes: bytes,
       filename: 'day_report_${data.period.type.name}.pdf',
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wholesale Report
+  // ---------------------------------------------------------------------------
+
+  Future<Uint8List> generateWholesaleReportPdf({
+    required WholesaleReportsData data,
+    bool includeCosts = true,
+  }) async {
+    final builder = await WholesaleReportExportBuilder.create();
+    return builder.buildPdf(
+      data: data,
+      businessInfo: getBusinessInfo(),
+      includeCosts: includeCosts,
+    );
+  }
+
+  Future<void> printWholesaleReport({
+    required WholesaleReportsData data,
+    bool includeCosts = true,
+  }) async {
+    final bytes = await generateWholesaleReportPdf(data: data, includeCosts: includeCosts);
+    await Printing.layoutPdf(
+      onLayout: (_) async => bytes,
+      name: 'wholesale_report_${data.period.type.name}',
+      format: PdfPageFormat.a4,
+    );
+  }
+
+  Future<void> shareWholesaleReport({
+    required WholesaleReportsData data,
+    bool includeCosts = true,
+  }) async {
+    final bytes = await generateWholesaleReportPdf(data: data, includeCosts: includeCosts);
+    await Printing.sharePdf(
+      bytes: bytes,
+      filename: 'wholesale_report_${data.period.type.name}.pdf',
     );
   }
 }

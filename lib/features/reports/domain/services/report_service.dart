@@ -7,6 +7,7 @@ import '../../../../core/settings/settings_repository.dart';
 import '../../../../core/utils/clock.dart';
 import '../../data/report_repository.dart';
 import '../models/report_models.dart';
+import '../models/wholesale_report_models.dart';
 import 'report_period_helper.dart';
 
 class ReportService {
@@ -211,6 +212,52 @@ class ReportService {
       shifts: rawDayReport.shifts,
       topProducts: sanitizedTopProducts,
       expenses: rawDayReport.expenses,
+    );
+  }
+
+  /// Retrieves full wholesale reports data for [period] with role-based redactions.
+  Future<WholesaleReportsData> getWholesaleReportsData({
+    required BusinessPeriod period,
+    UserRole userRole = UserRole.owner,
+  }) async {
+    final rawData = await reportRepo.getWholesaleReportsData(period);
+
+    final flags = settingsRepo.getFeatureFlags();
+    final canViewCosts = permissionService.hasPermission(
+      role: userRole,
+      permission: Permission.viewCostPricesProfit,
+      flags: flags,
+    );
+
+    if (canViewCosts) {
+      return rawData;
+    }
+
+    // Redact COGS, profit, and stock valuation if role lacks permission
+    final sanitizedProductSales = rawData.productSales.map((p) {
+      return ProductSalesReportItem(
+        productId: p.productId,
+        productName: p.productName,
+        categoryName: p.categoryName,
+        unitName: p.unitName,
+        soldQty: p.soldQty,
+        netRevenue: p.netRevenue,
+        cogs: const Money(0),
+        grossProfit: const Money(0),
+        profitMarginPercent: 0.0,
+      );
+    }).toList();
+
+    return WholesaleReportsData(
+      period: period,
+      customerSales: rawData.customerSales,
+      productSales: sanitizedProductSales,
+      supplierReceipts: rawData.supplierReceipts,
+      totalNetSales: rawData.totalNetSales,
+      totalCogs: const Money(0),
+      totalGrossProfit: const Money(0),
+      totalStockValuation: const Money(0),
+      totalReceivables: rawData.totalReceivables,
     );
   }
 }

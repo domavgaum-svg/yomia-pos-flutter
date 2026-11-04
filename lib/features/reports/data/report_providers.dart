@@ -6,6 +6,7 @@ import '../../../../core/settings/settings_keys.dart';
 import '../../../../core/settings/settings_providers.dart';
 import '../../../../core/utils/providers.dart';
 import '../domain/models/report_models.dart';
+import '../domain/models/wholesale_report_models.dart';
 import '../domain/services/report_pdf_service.dart';
 import '../domain/services/report_service.dart';
 import 'report_repository.dart';
@@ -123,4 +124,36 @@ final dayReportDataProvider = FutureProvider<DayReportData>((ref) async {
     userRole: role,
   );
 });
+
+class WholesaleReportPeriodNotifier extends Notifier<ReportPeriodType> {
+  @override
+  ReportPeriodType build() => ReportPeriodType.thisMonth;
+
+  void setType(ReportPeriodType type) {
+    state = type;
+  }
+}
+
+final wholesaleReportPeriodProvider =
+    NotifierProvider<WholesaleReportPeriodNotifier, ReportPeriodType>(
+  WholesaleReportPeriodNotifier.new,
+);
+
+final wholesaleReportsDataProvider =
+    FutureProvider<WholesaleReportsData>((ref) async {
+  final reportService = ref.watch(reportServiceProvider);
+  final periodType = ref.watch(wholesaleReportPeriodProvider);
+  final currentUser = ref.watch(currentUserProvider);
+  final role = currentUser != null
+      ? UserRole.fromValue(currentUser.role)
+      : UserRole.owner;
+
+  final period = reportService.resolvePeriod(periodType);
+
+  return reportService.getWholesaleReportsData(
+    period: period,
+    userRole: role,
+  );
+});
+
 

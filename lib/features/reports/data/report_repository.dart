@@ -2,7 +2,9 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/db/app_database.dart';
 import '../../../../core/money/money.dart';
+import '../../../../core/quantity/qty.dart';
 import '../domain/models/report_models.dart';
+import '../domain/models/wholesale_report_models.dart';
 
 class ReportRepository {
   const ReportRepository({
@@ -646,6 +648,295 @@ class ReportRepository {
       expenses: expenses,
     );
   }
+
+  /// Retrieves aggregated sales, returns, and credit breakdown by customer for [period].
+  Future<List<CustomerSalesReportItem>> getSalesByCustomer(BusinessPeriod period) async {
+    final startEpoch = period.startEpoch;
+    final endEpoch = period.endEpoch;
+
+    // Select invoices with customers in the period (excluding voided)
+    final invoiceRows = await (db.select(db.invoices)
+          ..where((tbl) =>
+              tbl.status.isNotValue('voided') &
+              tbl.customerId.isNotNull() &
+              tbl.createdAt.isBiggerOrEqualValue(startEpoch) &
+              tbl.createdAt.isSmallerThanValue(endEpoch)))
+        .get();
+
+    if (invoiceRows.isEmpty) return const [];
+
+    // Group by customerId
+    final Map<int, _CustomerAgg> aggMap = {};
+    for (final inv in invoiceRows) {
+      final cId = inv.customerId!;
+      final agg = aggMap.putIfAbsent(cId, () => _CustomerAgg(customerId: cId));
+      if (inv.type == 'sale') {
+        agg.invoicesCount++;
+        agg.grossSalesPiasters += inv.total;
+        agg.cashCollectedPiasters += inv.paidAmount;
+        agg.creditSoldPiasters += inv.creditAmount;
+      } else if (inv.type == 'return') {
+        agg.returnTotalPiasters += inv.total;
+        agg.cashCollectedPiasters -= inv.paidAmount;
+        agg.creditSoldPiasters -= inv.creditAmount;
+      }
+    }
+
+    final customerIds = aggMap.keys.toList();
+    final customers = await (db.select(db.customers)..where((tbl) => tbl.id.isIn(customerIds))).get();
+    final customerMap = {for (final c in customers) c.id: c};
+
+    // Derived balances from customer_ledger
+    final balances = await getDerivedCustomerBalances(customerIds);
+
+    final results = <CustomerSalesReportItem>[];
+    for (final agg in aggMap.values) {
+      final customer = customerMap[agg.customerId];
+      if (customer == null) continue;
+
+      final netSales = agg.grossSalesPiasters - agg.returnTotalPiasters;
+      results.add(
+        CustomerSalesReportItem(
+          customerId: agg.customerId,
+          customerName: customer.name,
+          phone: customer.phone,
+          invoicesCount: agg.invoicesCount,
+          grossSales: Money(agg.grossSalesPiasters),
+          returnTotal: Money(agg.returnTotalPiasters),
+          netSales: Money(netSales),
+          cashCollected: Money(agg.cashCollectedPiasters),
+          creditSold: Money(agg.creditSoldPiasters),
+          currentBalance: Money(balances[agg.customerId] ?? 0),
+        ),
+      );
+    }
+
+    // Sort by netSales descending
+    results.sort((a, b) => b.netSales.piasters.compareTo(a.netSales.piasters));
+    return results;
+  }
+
+  /// Calculates derived live balances for a list of customers from customer_ledger.
+  Future<Map<int, int>> getDerivedCustomerBalances(List<int> customerIds) async {
+    if (customerIds.isEmpty) return {};
+    final sumExp = db.customerLedger.amount.sum();
+    final query = db.selectOnly(db.customerLedger)
+      ..addColumns([db.customerLedger.customerId, sumExp])
+      ..where(db.customerLedger.customerId.isIn(customerIds))
+      ..groupBy([db.customerLedger.customerId]);
+
+    final rows = await query.get();
+    final map = <int, int>{};
+    for (final row in rows) {
+      final cId = row.read(db.customerLedger.customerId);
+      final balance = row.read(sumExp) ?? 0;
+      if (cId != null) {
+        map[cId] = balance;
+      }
+    }
+    return map;
+  }
+
+  /// Retrieves sales, COGS, gross profit, and margin per product for [period].
+  Future<List<ProductSalesReportItem>> getSalesByProduct(BusinessPeriod period) async {
+    final startEpoch = period.startEpoch;
+    final endEpoch = period.endEpoch;
+
+    // Join invoice_items with invoices
+    final itemsQuery = db.select(db.invoiceItems).join([
+      innerJoin(
+        db.invoices,
+        db.invoices.id.equalsExp(db.invoiceItems.invoiceId),
+      ),
+    ])
+      ..where(
+        db.invoices.status.isNotValue('voided') &
+            db.invoices.createdAt.isBiggerOrEqualValue(startEpoch) &
+            db.invoices.createdAt.isSmallerThanValue(endEpoch),
+      );
+
+    final rows = await itemsQuery.get();
+    if (rows.isEmpty) return const [];
+
+    final Map<int, _ProductSalesAgg> aggMap = {};
+    for (final row in rows) {
+      final item = row.readTable(db.invoiceItems);
+      final inv = row.readTable(db.invoices);
+
+      final agg = aggMap.putIfAbsent(
+        item.productId,
+        () => _ProductSalesAgg(
+          productId: item.productId,
+          productName: item.productName,
+          unitName: item.unitName,
+        ),
+      );
+
+      // (baseQtyMilli * unitCost + 500) ~/ 1000 half-up
+      final itemCost = ((item.baseQtyMilli * item.unitCost) + 500) ~/ 1000;
+
+      if (inv.type == 'sale') {
+        agg.soldQtyMilli += item.qtyMilli;
+        agg.revenuePiasters += item.lineTotal;
+        agg.cogsPiasters += itemCost;
+      } else if (inv.type == 'return') {
+        agg.soldQtyMilli -= item.qtyMilli;
+        agg.revenuePiasters -= item.lineTotal;
+        agg.cogsPiasters -= itemCost;
+      }
+    }
+
+    final productIds = aggMap.keys.toList();
+    final productsWithCategories = await (db.select(db.products).join([
+      leftOuterJoin(db.categories, db.categories.id.equalsExp(db.products.categoryId)),
+    ])..where(db.products.id.isIn(productIds))).get();
+
+    final categoryMap = <int, String>{};
+    for (final row in productsWithCategories) {
+      final p = row.readTable(db.products);
+      final cat = row.readTableOrNull(db.categories);
+      categoryMap[p.id] = cat?.name ?? 'عام';
+    }
+
+    final results = <ProductSalesReportItem>[];
+    for (final agg in aggMap.values) {
+      final grossProfit = agg.revenuePiasters - agg.cogsPiasters;
+      final marginPct = agg.revenuePiasters > 0
+          ? (grossProfit / agg.revenuePiasters) * 100
+          : 0.0;
+
+      results.add(
+        ProductSalesReportItem(
+          productId: agg.productId,
+          productName: agg.productName,
+          categoryName: categoryMap[agg.productId] ?? 'عام',
+          unitName: agg.unitName,
+          soldQty: Qty(agg.soldQtyMilli),
+          netRevenue: Money(agg.revenuePiasters),
+          cogs: Money(agg.cogsPiasters),
+          grossProfit: Money(grossProfit),
+          profitMarginPercent: marginPct,
+        ),
+      );
+    }
+
+    // Sort by net revenue descending
+    results.sort((a, b) => b.netRevenue.piasters.compareTo(a.netRevenue.piasters));
+    return results;
+  }
+
+  /// Retrieves goods receipts summary grouped by supplier for [period].
+  Future<List<SupplierReceiptsReportItem>> getReceiptsSummaryBySupplier(BusinessPeriod period) async {
+    final startEpoch = period.startEpoch;
+    final endEpoch = period.endEpoch;
+
+    final receiptsQuery = db.select(db.stockReceipts).join([
+      innerJoin(db.suppliers, db.suppliers.id.equalsExp(db.stockReceipts.supplierId)),
+    ])
+      ..where(
+        db.stockReceipts.createdAt.isBiggerOrEqualValue(startEpoch) &
+            db.stockReceipts.createdAt.isSmallerThanValue(endEpoch),
+      );
+
+    final rows = await receiptsQuery.get();
+    if (rows.isEmpty) return const [];
+
+    final Map<int, _SupplierReceiptsAgg> aggMap = {};
+    for (final row in rows) {
+      final receipt = row.readTable(db.stockReceipts);
+      final supplier = row.readTable(db.suppliers);
+
+      final agg = aggMap.putIfAbsent(
+        supplier.id,
+        () => _SupplierReceiptsAgg(
+          supplierId: supplier.id,
+          supplierName: supplier.name,
+          phone: supplier.phone,
+        ),
+      );
+
+      agg.receiptsCount++;
+      agg.totalCostPiasters += receipt.totalCost;
+    }
+
+    final results = aggMap.values.map((agg) {
+      return SupplierReceiptsReportItem(
+        supplierId: agg.supplierId,
+        supplierName: agg.supplierName,
+        phone: agg.phone,
+        receiptsCount: agg.receiptsCount,
+        totalCost: Money(agg.totalCostPiasters),
+      );
+    }).toList();
+
+    results.sort((a, b) => b.totalCost.piasters.compareTo(a.totalCost.piasters));
+    return results;
+  }
+
+  /// Combines all wholesale reports into a unified summary data object.
+  Future<WholesaleReportsData> getWholesaleReportsData(BusinessPeriod period) async {
+    final customerSales = await getSalesByCustomer(period);
+    final productSales = await getSalesByProduct(period);
+    final supplierReceipts = await getReceiptsSummaryBySupplier(period);
+
+    final metrics = await computeDashboardMetrics(period);
+
+    int totalNetSales = 0;
+    int totalCogs = 0;
+    for (final p in productSales) {
+      totalNetSales += p.netRevenue.piasters;
+      totalCogs += p.cogs.piasters;
+    }
+
+    return WholesaleReportsData(
+      period: period,
+      customerSales: customerSales,
+      productSales: productSales,
+      supplierReceipts: supplierReceipts,
+      totalNetSales: Money(totalNetSales),
+      totalCogs: Money(totalCogs),
+      totalGrossProfit: Money(totalNetSales - totalCogs),
+      totalStockValuation: metrics.stockValuationCost,
+      totalReceivables: metrics.totalReceivables,
+    );
+  }
+}
+
+class _CustomerAgg {
+  _CustomerAgg({required this.customerId});
+  final int customerId;
+  int invoicesCount = 0;
+  int grossSalesPiasters = 0;
+  int returnTotalPiasters = 0;
+  int cashCollectedPiasters = 0;
+  int creditSoldPiasters = 0;
+}
+
+class _ProductSalesAgg {
+  _ProductSalesAgg({
+    required this.productId,
+    required this.productName,
+    required this.unitName,
+  });
+  final int productId;
+  final String productName;
+  final String unitName;
+  int soldQtyMilli = 0;
+  int revenuePiasters = 0;
+  int cogsPiasters = 0;
+}
+
+class _SupplierReceiptsAgg {
+  _SupplierReceiptsAgg({
+    required this.supplierId,
+    required this.supplierName,
+    this.phone,
+  });
+  final int supplierId;
+  final String supplierName;
+  final String? phone;
+  int receiptsCount = 0;
+  int totalCostPiasters = 0;
 }
 
 class _ProductAgg {
