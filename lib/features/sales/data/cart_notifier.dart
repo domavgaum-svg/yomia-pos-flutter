@@ -239,6 +239,85 @@ class CartNotifier extends Notifier<CartState> {
     );
   }
 
+  /// Sets unit price for a specific line.
+  void setLineUnitPrice(String lineId, Money newPrice) {
+    final updatedCart = state.cart.updateLine(
+      lineId,
+      (CartLine l) => l.copyWith(unitPrice: newPrice),
+      modifiedAt: _clock.now(),
+    );
+    final totals = _calculator.computeCart(
+      updatedCart,
+      maxCashierDiscountPct: _maxDiscountPct,
+    );
+    state = state.copyWith(cart: updatedCart, totals: totals);
+  }
+
+  /// Updates line details (price, discount, qty, note) in a single update.
+  void updateLineDetails({
+    required String lineId,
+    Money? unitPrice,
+    Money? lineDiscount,
+    Qty? qty,
+    String? note,
+  }) {
+    final updatedCart = state.cart.updateLine(
+      lineId,
+      (CartLine l) => l.copyWith(
+        unitPrice: unitPrice ?? l.unitPrice,
+        lineDiscount: lineDiscount ?? l.lineDiscount,
+        qty: qty ?? l.qty,
+        note: note ?? l.note,
+      ),
+      modifiedAt: _clock.now(),
+    );
+    final totals = _calculator.computeCart(
+      updatedCart,
+      maxCashierDiscountPct: _maxDiscountPct,
+    );
+    state = state.copyWith(cart: updatedCart, totals: totals);
+  }
+
+  /// Switches package / base unit for line [lineId].
+  void setLinePackage(
+    String lineId,
+    ProductWithDetails product,
+    ProductPackage? package,
+  ) {
+    final price = _calculator.resolveUnitPrice(
+      product: product.product,
+      package: package,
+      defaultPriceTier: state.priceTier,
+    );
+    final cost = _calculator.resolveUnitCost(
+      product: product.product,
+      package: package,
+    );
+    final barcode = package?.barcode ??
+        (product.barcodes.isNotEmpty ? product.barcodes.first.barcode : null);
+    final unitName = package?.name ?? product.unit.name;
+    final factorMilli = package?.factorMilli ?? 1000;
+
+    final updatedCart = state.cart.updateLine(
+      lineId,
+      (CartLine l) => l.copyWith(
+        packageId: package?.id,
+        clearPackage: package == null,
+        packageFactorMilli: factorMilli,
+        unitName: unitName,
+        unitPrice: price,
+        unitCost: cost,
+        barcode: barcode,
+      ),
+      modifiedAt: _clock.now(),
+    );
+    final totals = _calculator.computeCart(
+      updatedCart,
+      maxCashierDiscountPct: _maxDiscountPct,
+    );
+    state = state.copyWith(cart: updatedCart, totals: totals);
+  }
+
   /// Sets specific line discount.
   void setLineDiscount(String lineId, Money discount) {
     final updatedCart = state.cart.updateLine(
@@ -272,6 +351,12 @@ class CartNotifier extends Notifier<CartState> {
   /// Clears the unknown barcode event after S4 shows dialog/sheet.
   void clearUnknownBarcode() {
     state = state.copyWith(clearUnknownBarcode: true);
+  }
+
+  /// Sets the price tier explicitly ('retail' | 'wholesale').
+  void setPriceTier(String tier) {
+    if (state.priceTier == tier) return;
+    state = state.copyWith(priceTier: tier);
   }
 
   /// Toggles price tier between retail and wholesale.

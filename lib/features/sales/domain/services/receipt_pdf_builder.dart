@@ -55,6 +55,7 @@ class ReceiptPdfBuilder {
     ReceiptLayout layout = ReceiptLayout.thermal80mm,
     bool isReprint = false,
     int? tenderedPiasters,
+    int? previousBalancePiasters,
   }) async {
     final pdf = pw.Document();
 
@@ -93,6 +94,7 @@ class ReceiptPdfBuilder {
               businessInfo: businessInfo,
               isReprint: isReprint,
               tenderedPiasters: tenderedPiasters,
+              previousBalancePiasters: previousBalancePiasters,
             );
           }
         },
@@ -373,6 +375,7 @@ class ReceiptPdfBuilder {
     required ReceiptBusinessInfo businessInfo,
     required bool isReprint,
     int? tenderedPiasters,
+    int? previousBalancePiasters,
   }) {
     final invoice = details.invoice;
     final dateFormat = intl.DateFormat('yyyy/MM/dd  hh:mm a');
@@ -466,33 +469,78 @@ class ReceiptPdfBuilder {
           ),
           pw.SizedBox(height: 16),
 
-          // Totals block on the right/left
-          pw.Align(
-            alignment: pw.Alignment.centerLeft,
-            child: pw.Container(
-              width: 240,
-              padding: const pw.EdgeInsets.all(10),
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
-                borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
-              ),
-              child: pw.Column(
-                children: [
-                  _metaRow('إجمالي الأصناف:', Money(invoice.subtotal).formatPounds()),
-                  if (invoice.discountAmount > 0)
-                    _metaRow('الخصم:', '-${Money(invoice.discountAmount).formatPounds()}'),
-                  _metaRow(
-                    'الصافي المطلوب:',
-                    '${Money(invoice.total).formatPounds()} ج.م',
-                    isBold: true,
+          // Notes & Totals
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              // Notes block (if present)
+              if (invoice.note != null && invoice.note!.trim().isNotEmpty)
+                pw.Expanded(
+                  child: pw.Container(
+                    margin: const pw.EdgeInsets.only(left: 16),
+                    padding: const pw.EdgeInsets.all(10),
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+                      borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                    ),
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text(
+                          'ملاحظات:',
+                          style: pw.TextStyle(font: _boldFont, fontSize: 10, fontWeight: pw.FontWeight.bold),
+                        ),
+                        pw.SizedBox(height: 4),
+                        pw.Text(
+                          invoice.note!,
+                          style: const pw.TextStyle(fontSize: 9),
+                        ),
+                      ],
+                    ),
                   ),
-                  if (invoice.paidAmount > 0)
-                    _metaRow('المدفوع نقدًا:', Money(invoice.paidAmount).formatPounds()),
-                  if (invoice.creditAmount > 0)
-                    _metaRow('المتبقي آجل:', Money(invoice.creditAmount).formatPounds()),
-                ],
+                )
+              else
+                pw.Spacer(),
+
+              // Totals block
+              pw.Container(
+                width: 250,
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border.all(color: PdfColors.grey400, width: 0.5),
+                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                ),
+                child: pw.Column(
+                  children: [
+                    _metaRow('إجمالي الأصناف:', Money(invoice.subtotal).formatPounds()),
+                    if (invoice.discountAmount > 0)
+                      _metaRow('الخصم:', '-${Money(invoice.discountAmount).formatPounds()}'),
+                    _metaRow(
+                      'الصافي المطلوب:',
+                      '${Money(invoice.total).formatPounds()} ج.م',
+                      isBold: true,
+                    ),
+                    if (invoice.paidAmount > 0)
+                      _metaRow('المدفوع نقدًا:', Money(invoice.paidAmount).formatPounds()),
+                    if (invoice.creditAmount > 0)
+                      _metaRow('المتبقي آجل:', Money(invoice.creditAmount).formatPounds()),
+                    if (previousBalancePiasters != null) ...[
+                      pw.Divider(color: PdfColors.grey300, height: 8),
+                      _metaRow(
+                        'الرصيد السابق:',
+                        '${Money(previousBalancePiasters).formatPounds()} ج.م ${previousBalancePiasters >= 0 ? "عليه" : "له"}',
+                      ),
+                      _metaRow(
+                        'الرصيد بعد الفاتورة:',
+                        '${(Money(previousBalancePiasters) + Money(invoice.creditAmount)).formatPounds()} ج.م ${(previousBalancePiasters + invoice.creditAmount) >= 0 ? "عليه" : "له"}',
+                        isBold: true,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
+            ],
           ),
           pw.Spacer(),
 

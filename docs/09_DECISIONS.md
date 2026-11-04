@@ -173,3 +173,14 @@
 5. Deleting a package: if already referenced in `invoice_items`, the package is soft-deactivated (`isActive = false`) to preserve relational integrity and invoice history. If not referenced, it is safely deleted.
 6. Returns and voids restore base quantities to inventory.
 **Consequences:** Seamless wholesale carton/bulk sales with correct retail and wholesale tiered pricing, exact stock deductions in base units, and 100% adherence to Golden Rules 1, 2, 3, 5, 11.
+
+## ADR-023 — Wholesale invoice screen (S6): customer flow, line overrides, balance projection, and A4 PDF export — accepted — 2026-11-04
+**Context:** Step 8.3 requires implementing Screen S6 (`WholesaleInvoiceScreen`) per `docs/04` and `docs/07` §8.3. Wholesale sales require customer-driven workflow, package switching per line, line price and discount overrides with supervisor PIN guards, customer debt balances preview, and A4 PDF invoice export with one-tap WhatsApp sharing and printing.
+**Decision:**
+1. Implemented `WholesaleInvoiceScreen` (`lib/features/sales/presentation/wholesale_invoice_screen.dart`), dynamically launched from `ActiveSaleScreen` when `flags.isWholesale` is true.
+2. Enforced customer selection for credit and partial payments; provided clear "عميل نقدي" default for cash sales.
+3. Designed table-like line cards with unit/package picker sheet (`WholesaleUnitPackagePickerSheet`), stepper, line total, and unit price editor dialog (`EditLinePriceDialog`). Cashiers attempting price overrides or discounts exceeding cashier cap require supervisor PIN approval (`SupervisorPinDialog`).
+4. Integrated live previous balance and projected new balance calculations based on selected customer and requested credit.
+5. Extended `ReceiptPdfBuilder` and `ReceiptService` to support customer debt balances (`previousBalancePiasters` and new balance calculation) on A4 invoice format.
+6. Added `WholesaleInvoiceSuccessDialog` offering instant A4 PDF preview, direct WhatsApp sharing via Android intent, printing, and one-tap new invoice action.
+**Consequences:** A powerful, intuitive wholesale invoicing workflow for Client B matching Egyptian wholesale commercial practices, backed by transactional integrity, audit logging of overrides, and zero double-float calculations.

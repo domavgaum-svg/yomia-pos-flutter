@@ -452,4 +452,58 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get baseUnit => 'الوحدة الأساسية';
+
+  @override
+  String get wholesaleInvoiceTitle => 'فاتورة جملة';
+
+  @override
+  String get cashCustomer => 'عميل نقدي';
+
+  @override
+  String get selectCustomer => 'اختيار عميل';
+
+  @override
+  String get customerBalanceLabel => 'الرصيد الحالي';
+
+  @override
+  String get previousBalanceLabel => 'الرصيد السابق';
+
+  @override
+  String get newBalanceLabel => 'الرصيد بعد الفاتورة';
+
+  @override
+  String get editLinePriceTitle => 'تعديل سعر وخصم الصنف';
+
+  @override
+  String get invoiceNotes => 'ملاحظات الفاتورة';
+
+  @override
+  String get invoiceNotesHint => 'ملاحظات التسليم أو السائق أو العميل...';
+
+  @override
+  String get saveAndPrintA4 => 'حفظ الفاتورة وعرض A4';
+
+  @override
+  String get saveInvoiceSuccess => 'تم حفظ الفاتورة بنجاح';
+
+  @override
+  String get shareA4Pdf => 'مشاركة الفاتورة A4';
+
+  @override
+  String get printA4Pdf => 'طباعة A4';
+
+  @override
+  String get newInvoice => 'فاتورة جديدة';
+
+  @override
+  String get clearInvoiceConfirm => 'هل تريد مسح جميع الأصناف من الفاتورة؟';
+
+  @override
+  String get noItemsInInvoice => 'لا توجد أصناف بالفاتورة';
+
+  @override
+  String get addFirstItemHint => 'ابحث عن صنف أو امسح الباركود لإضافته';
+
+  @override
+  String get priceOverrideNotice => 'تعديل سعر الوحدة (يتطلب صلاحية)';
 }

@@ -454,4 +454,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get baseUnit => 'Base Unit';
+
+  @override
+  String get wholesaleInvoiceTitle => 'Wholesale Invoice';
+
+  @override
+  String get cashCustomer => 'Cash Customer';
+
+  @override
+  String get selectCustomer => 'Select Customer';
+
+  @override
+  String get customerBalanceLabel => 'Current Balance';
+
+  @override
+  String get previousBalanceLabel => 'Previous Balance';
+
+  @override
+  String get newBalanceLabel => 'New Balance';
+
+  @override
+  String get editLinePriceTitle => 'Edit Line Price & Discount';
+
+  @override
+  String get invoiceNotes => 'Invoice Notes';
+
+  @override
+  String get invoiceNotesHint => 'Delivery notes, driver, or customer notes...';
+
+  @override
+  String get saveAndPrintA4 => 'Save Invoice & View A4';
+
+  @override
+  String get saveInvoiceSuccess => 'Invoice saved successfully';
+
+  @override
+  String get shareA4Pdf => 'Share A4 Invoice';
+
+  @override
+  String get printA4Pdf => 'Print A4';
+
+  @override
+  String get newInvoice => 'New Invoice';
+
+  @override
+  String get clearInvoiceConfirm => 'Clear all items from the invoice?';
+
+  @override
+  String get noItemsInInvoice => 'No items in this invoice';
+
+  @override
+  String get addFirstItemHint => 'Search for a product or scan barcode to add';
+
+  @override
+  String get priceOverrideNotice => 'Price override (requires permission)';
 }

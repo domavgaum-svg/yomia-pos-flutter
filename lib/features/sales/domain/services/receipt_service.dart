@@ -42,6 +42,7 @@ class ReceiptService {
     ReceiptLayout layout = ReceiptLayout.thermal80mm,
     bool isReprint = false,
     int? tenderedPiasters,
+    int? previousBalancePiasters,
   }) async {
     final font = await _loadFont();
     final builder = ReceiptPdfBuilder(font: font);
@@ -53,6 +54,7 @@ class ReceiptService {
       layout: layout,
       isReprint: isReprint,
       tenderedPiasters: tenderedPiasters,
+      previousBalancePiasters: previousBalancePiasters,
     );
   }
 
@@ -61,12 +63,14 @@ class ReceiptService {
     ReceiptLayout layout = ReceiptLayout.thermal80mm,
     bool isReprint = false,
     int? tenderedPiasters,
+    int? previousBalancePiasters,
   }) async {
     final bytes = await generateReceiptPdf(
       details: details,
       layout: layout,
       isReprint: isReprint,
       tenderedPiasters: tenderedPiasters,
+      previousBalancePiasters: previousBalancePiasters,
     );
 
     final pageFormat = layout == ReceiptLayout.thermal80mm
@@ -89,12 +93,14 @@ class ReceiptService {
     ReceiptLayout layout = ReceiptLayout.thermal80mm,
     bool isReprint = false,
     int? tenderedPiasters,
+    int? previousBalancePiasters,
   }) async {
     final bytes = await generateReceiptPdf(
       details: details,
       layout: layout,
       isReprint: isReprint,
       tenderedPiasters: tenderedPiasters,
+      previousBalancePiasters: previousBalancePiasters,
     );
 
     await Printing.sharePdf(

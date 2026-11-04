@@ -22,6 +22,7 @@ import '../features/sales/domain/models/invoice_with_details.dart';
 import '../features/sales/presentation/invoices_screen.dart';
 import '../features/sales/presentation/returns_screen.dart';
 import '../features/sales/presentation/sale_screen.dart';
+import '../features/sales/presentation/wholesale_invoice_screen.dart';
 import '../features/settings/presentation/settings_features_screen.dart';
 import '../features/setup/presentation/setup_screen.dart';
 import '../features/shifts/presentation/shift_screen.dart';
@@ -168,6 +169,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BackupRestoreScreen(),
       ),
       GoRoute(
+        path: '/wholesale-invoice',
+        builder: (context, state) => const ShiftGuardWidget(
+          child: WholesaleInvoiceScreen(),
+        ),
+      ),
+      GoRoute(
         path: '/settings/features',
         builder: (context, state) => const SettingsFeaturesScreen(),
       ),
@@ -198,7 +205,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/',
                 builder: (context, state) => const ShiftGuardWidget(
-                  child: SaleScreen(),
+                  child: ActiveSaleScreen(),
                 ),
               ),
             ],
@@ -415,5 +422,18 @@ class MorePlaceholderScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class ActiveSaleScreen extends ConsumerWidget {
+  const ActiveSaleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flags = ref.watch(currentFeatureFlagsProvider);
+    if (flags.isWholesale) {
+      return const WholesaleInvoiceScreen();
+    }
+    return const SaleScreen();
   }
 }

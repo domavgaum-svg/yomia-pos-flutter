@@ -949,6 +949,114 @@ abstract class AppLocalizations {
   /// In ar, this message translates to:
   /// **'الوحدة الأساسية'**
   String get baseUnit;
+
+  /// No description provided for @wholesaleInvoiceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'فاتورة جملة'**
+  String get wholesaleInvoiceTitle;
+
+  /// No description provided for @cashCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'عميل نقدي'**
+  String get cashCustomer;
+
+  /// No description provided for @selectCustomer.
+  ///
+  /// In ar, this message translates to:
+  /// **'اختيار عميل'**
+  String get selectCustomer;
+
+  /// No description provided for @customerBalanceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد الحالي'**
+  String get customerBalanceLabel;
+
+  /// No description provided for @previousBalanceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد السابق'**
+  String get previousBalanceLabel;
+
+  /// No description provided for @newBalanceLabel.
+  ///
+  /// In ar, this message translates to:
+  /// **'الرصيد بعد الفاتورة'**
+  String get newBalanceLabel;
+
+  /// No description provided for @editLinePriceTitle.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل سعر وخصم الصنف'**
+  String get editLinePriceTitle;
+
+  /// No description provided for @invoiceNotes.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات الفاتورة'**
+  String get invoiceNotes;
+
+  /// No description provided for @invoiceNotesHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ملاحظات التسليم أو السائق أو العميل...'**
+  String get invoiceNotesHint;
+
+  /// No description provided for @saveAndPrintA4.
+  ///
+  /// In ar, this message translates to:
+  /// **'حفظ الفاتورة وعرض A4'**
+  String get saveAndPrintA4;
+
+  /// No description provided for @saveInvoiceSuccess.
+  ///
+  /// In ar, this message translates to:
+  /// **'تم حفظ الفاتورة بنجاح'**
+  String get saveInvoiceSuccess;
+
+  /// No description provided for @shareA4Pdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'مشاركة الفاتورة A4'**
+  String get shareA4Pdf;
+
+  /// No description provided for @printA4Pdf.
+  ///
+  /// In ar, this message translates to:
+  /// **'طباعة A4'**
+  String get printA4Pdf;
+
+  /// No description provided for @newInvoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'فاتورة جديدة'**
+  String get newInvoice;
+
+  /// No description provided for @clearInvoiceConfirm.
+  ///
+  /// In ar, this message translates to:
+  /// **'هل تريد مسح جميع الأصناف من الفاتورة؟'**
+  String get clearInvoiceConfirm;
+
+  /// No description provided for @noItemsInInvoice.
+  ///
+  /// In ar, this message translates to:
+  /// **'لا توجد أصناف بالفاتورة'**
+  String get noItemsInInvoice;
+
+  /// No description provided for @addFirstItemHint.
+  ///
+  /// In ar, this message translates to:
+  /// **'ابحث عن صنف أو امسح الباركود لإضافته'**
+  String get addFirstItemHint;
+
+  /// No description provided for @priceOverrideNotice.
+  ///
+  /// In ar, this message translates to:
+  /// **'تعديل سعر الوحدة (يتطلب صلاحية)'**
+  String get priceOverrideNotice;
 }
 
 class _AppLocalizationsDelegate
