@@ -59,3 +59,6 @@ android/key.properties
 .env
 *.rar
 *.zip
+*.apk
+*.aab
+*.pptx
