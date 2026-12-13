@@ -1,34 +1,30 @@
-# يومية (Yomia POS) — كل يوم تمام
+# Yomia POS — تطبيق يومية للمبيعات والمخزون (Flutter)
 
-تطبيق نقاط بيع (POS) وإدارة مخزون وحسابات آجل أوفلاين (Offline-First) مبني بإطار عمل Flutter، مصمم للأنشطة التجارية المتوسطة والصغيرة (تجزئة وجملة) في السوق المصري.
+![Flutter](https://img.shields.io/badge/Flutter-Dart-4B5D46?style=flat)
+![Offline-First](https://img.shields.io/badge/Architecture-Offline--First-A95135?style=flat)
+![RTL](https://img.shields.io/badge/UI-Arabic%20RTL-C6A66A?style=flat)
 
-## وثائق المشروع والتعليمات
+تطبيق موبايل أوفلاين (**Offline-First**) لنقاط البيع وإدارة المخزون وحسابات الآجل، مبني بـ **Flutter & Dart** وقاعدة بيانات محلية (**Drift / SQLite**) ومصمم للأنشطة التجارية الصغيرة والمتوسطة في السوق المصري.
 
-- انظر ملف [AGENTS.md](AGENTS.md) للقواعد العامة وبروتوكول التطوير.
-- جميع وثائق البنية، والبيانات، وقواعد الأعمال موجودة في مجلد [`docs/`](docs/).
+> **Live Portfolio:** [domavgaum-svg.github.io](https://domavgaum-svg.github.io/)
 
-## التشغيل والتطوير (How to run)
+---
 
+## لقطات من التطبيق الحقيقي (Real App Screenshots)
+
+| شاشة البيع السريع | لوحة المتابعة اليومية | إدارة المخزون |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/01_pos_sale.jpg" width="230" alt="Yomia POS Sale"> | <img src="docs/screenshots/02_dashboard.jpg" width="230" alt="Yomia Dashboard"> | <img src="docs/screenshots/03_inventory.jpg" width="230" alt="Yomia Inventory"> |
+
+---
+
+## أبرز المميزات
+- إدارة المبيعات والفواتير والمخزون وحسابات الآجل محلياً بدون الحاجة لاتصال دائم بالإنترنت.
+- واجهة عربية بالكامل (`RTL`) متجاوبة وسريعة للاستخدام اليومي.
+- قاعدة بيانات محلية منظمة مع اختبارات آلية (`flutter test`).
+
+## التشغيل المحلي
 ```bash
-# تشغيل التطبيق في وضع التطوير
+flutter pub get
 flutter run
-
-# تشغيل على جهاز أندرويد محدد
-flutter run -d <device_id>
-```
-
-## توليد الأكواد (Code Generation)
-
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
-## الاختبارات (Testing)
-
-```bash
-# تشغيل جميع الاختبارات
-flutter test
-
-# فحص جودة الكود والـ Analyzer
-flutter analyze
 ```
